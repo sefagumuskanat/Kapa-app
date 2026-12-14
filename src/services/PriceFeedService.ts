@@ -11,10 +11,17 @@ import { Currency, MetalKind, ValuationSource } from '@/types';
  * bile kurulmuyor). Küçük üçüncü taraf fiyat API'leri kayboluyor; uygulamanın
  * çekirdek işlevi tek bir tanesine bağlı olamaz.
  *
- *   Altın / gümüş  : Gramhane  → Truncgil → demo tablo
- *   Ziynet sikkeler: Gramhane  → Truncgil → gram aritmetiği
- *   Döviz          : Gramhane  → Truncgil → TCMB resmî → demo tablo
+ *   Altın / gümüş  : Truncgil  → Gramhane → demo tablo
+ *   Ziynet sikkeler: Truncgil  → Gramhane → gram aritmetiği
+ *     └ eski/yeni tarihli sikkelerde sıra TERS: Gramhane → Truncgil.
+ *       Sebebi getZiynet'te yazıyor: o soruyu yalnızca Gramhane cevaplıyor.
+ *   Döviz          : Truncgil  → Gramhane → TCMB resmî → demo tablo
  *   Kripto         : CoinGecko → demo tablo
+ *
+ * Birinci sıra neden Truncgil: Gramhane v1 1 Şubat 2027'de kapanıyor ve v2
+ * anahtarı alan adına bağlı. Telefon Referer/Origin göndermediği için alan
+ * adına kilitli anahtar uygulamada çalışmayabilir — yani Gramhane'nin
+ * modeli web siteleri için. Anahtara bağlı olmayan kaynağı öne aldık.
  *
  * Her katman patlarsa bir sonrakine düşer, en sonda demo tablo var; yani
  * uygulama her koşulda rakam gösterir. Verinin canlı olup olmadığı
@@ -169,6 +176,33 @@ function referenceSource(): ValuationSource {
     label: 'Demo referans fiyatı (canlı bağlantı yok)',
     timestamp: REFERENCE_TIME,
   };
+}
+
+/**
+ * ÖLÇEK HATASI YAKALAYICISI (yalnızca döviz).
+ *
+ * Neden var: Truncgil'in yen kuru 14 Aralık 2026'da 0,003157 ₺ geldi; TCMB
+ * aynı gün 0,3174 ₺ diyordu, yani tam 100 kat küçük. Diğer bütün kurları
+ * TCMB'yle örtüşüyordu (RUB 0,6144 / 0,61986, KWD 164,98 / 166,44), yani
+ * piyasa farkı değil, birim hatası. Bu sessizce geçseydi kullanıcının
+ * 500.000 yeni 158.690 ₺ yerine 1.578 ₺ görünecekti.
+ *
+ * Tek tek "JPY'yi atla" yazmak yerine sınıfın tamamını yakalıyoruz: canlı
+ * gelen kur, elimizdeki gerçek referans okumadan 25 KAT sapıyorsa bu bir
+ * piyasa hareketi olamaz — birim/ölçek hatasıdır. Eşik bilerek yüksek:
+ * TL'nin yıllık erimesi bu tabloyu yıllar içinde geride bırakır ama 25 katı
+ * bulması yedi sekiz yıl sürer, dolayısıyla sağlam veriyi reddetme riski
+ * yok. 100 ve 1000 katlık klasik birim hataları ise rahatça yakalanıyor.
+ *
+ * Yakalanan değer UYDURULMUYOR, yalnızca REDDEDİLİYOR: zincir bir sonraki
+ * sağlayıcıya geçiyor (yen'de Gramhane, o da yoksa TCMB resmî kuru).
+ * Referansı olmayan sembolde kontrol yapılmaz, o zaman da engel olmaz.
+ */
+function fxLooksMisscaled(symbol: string, price: number): boolean {
+  const reference = REFERENCE_FX[symbol.toUpperCase()];
+  if (!reference || reference <= 0 || !Number.isFinite(price) || price <= 0) return false;
+  const ratio = price / reference;
+  return ratio > 25 || ratio < 1 / 25;
 }
 
 function liveSource(label: string): ValuationSource {
@@ -359,25 +393,28 @@ const GRAMHANE_METAL_CODE: Record<MetalKind, string> = {
 /* ------------------------------------------------------------------ */
 
 /**
- * NEDEN VAR: Gramhane tek başına kaldığında altın tek bir küçük servise
- * bağlı oluyordu. Altın bu uygulamanın en önemli kalemi; o kaynak düşerse
- * ya da 1 Şubat 2027'de v1 kapanıp anahtar alınamazsa altın demo tabloya
- * düşer, yani canlı fiyat diye bir şey kalmaz. Truncgil anahtar istemiyor,
- * CORS'u açık (web sürümünde de çalışır) ve Gramhane'nin taşıdığı her şeyi
+ * BİRİNCİ KAYNAK. Altın bu uygulamanın en önemli kalemi ve Gramhane'ye
+ * bağlı kalması iki yönden riskliydi: v1 1 Şubat 2027'de kapanıyor, v2
+ * anahtarı ise alan adına bağlı (403 koşulu "kayıtlı alan adı dışından
+ * kullanılmış" diyor) — telefon Referer/Origin göndermediğinden böyle bir
+ * anahtar uygulamada hiç çalışmayabilir. Truncgil anahtar istemiyor, CORS'u
+ * açık (web sürümünde de çalışır) ve Gramhane'nin taşıdığı her şeyi
  * taşıyor — üstelik Gramhane'de bulunmayan reşat, hamit, beşli ve gremse
- * de burada var.
+ * de burada var. Gramhane yedeğe alındı; v1 yaşadığı sürece anahtarsız
+ * çalışmaya devam ediyor, kapandığında zincir kendiliğinden onsuz kalıyor.
  *
  * 14 Aralık 2026'da bu ortamdan ölçüldü: HTTP 200,
  * access-control-allow-origin: *, 87 kalem. Gram has 6.006,66 ₺,
  * gümüş 69,04 ₺, USD 51,221 ₺ (TCMB'nin 51,2305'iyle örtüşüyor).
  *
  * DİKKAT — iki sağlayıcı aynı şeyi söylemiyor: Truncgil'in çeyrek alışı
- * 9.854 ₺ iken Gramhane'ninki 9.480 ₺ idi (%4 fark). Truncgil erime
- * değerine yakın bir piyasa referansı veriyor, Gramhane ise kuyumcunun
- * gerçek alış fiyatını. İkisi de savunulabilir; bu yüzden Gramhane birinci
- * sırada kalıyor ve Truncgil yalnızca o cevap vermediğinde devreye giriyor.
- * Kaynak etiketi hangisinden geldiğini yazıyor, kullanıcı karanlıkta
- * kalmıyor.
+ * 9.854 ₺ iken Gramhane'ninki 9.480 ₺ ölçüldü (%4 fark). Truncgil erime
+ * değerine yakın bir piyasa referansı veriyor (çeyreğin saf ağırlığı
+ * 1,6512 g, gram has 6.004 ₺ iken erime değeri 9.914 ₺), Gramhane ise
+ * bunun belirgin altında. Hangisinin gerçek kuyumcu tezgâhına denk
+ * düştüğünü buradan ölçemiyoruz; ikisi de savunulabilir. Sıra değişince
+ * sikke değerleri yaklaşık %4 yükseliyor — bu bilinçli bir seçim, kaynak
+ * etiketi de hangisinden geldiğini ekranda yazıyor.
  */
 interface TruncgilSnapshot {
   /** Truncgil anahtarıyla: 'HAS', 'GRA', 'GUMUS', 'CEYREKALTIN', 'USD'… */
@@ -462,17 +499,37 @@ export function parseTruncgilBody(body: string): Record<string, unknown> | null 
   return Object.keys(rows).length > 0 ? rows : null;
 }
 
+/**
+ * Düşen sağlayıcıyı bir süre hiç aramıyoruz.
+ *
+ * Truncgil birinci sıraya geçtiği için, çöktüğü anlarda her fiyat isteği
+ * önce onun zaman aşımını bekliyor, ancak ondan sonra Gramhane'ye geçiyordu.
+ * İki deneme × 8 saniye, kullanıcı uygulamayı ilk açtığında ekranda
+ * bekliyor demek. Bir kez düştüyse az sonra yine düşmesi kuvvetle muhtemel
+ * (ölçtük: kesintiler dakikalarca sürüyor), o yüzden bu süre boyunca
+ * doğrudan bir alt halkaya geçiyoruz. Soğuma dolunca yeniden deneniyor;
+ * kaynak kalıcı olarak gözden çıkarılmıyor.
+ */
+const PROVIDER_COOLDOWN_MS = 2 * 60 * 1000;
+
 export class TruncgilClient {
   private snapshot: CacheEntry<TruncgilSnapshot> | null = null;
   private inFlight: Promise<TruncgilSnapshot | null> | null = null;
+  private failedAt: number | null = null;
 
   async getSnapshot(): Promise<TruncgilSnapshot | null> {
     if (this.snapshot && Date.now() - this.snapshot.at < CACHE_TTL_MS) return this.snapshot.value;
     if (this.inFlight) return this.inFlight;
+    if (this.failedAt != null && Date.now() - this.failedAt < PROVIDER_COOLDOWN_MS) return null;
 
     this.inFlight = this.fetchSnapshot()
       .then((value) => {
-        if (value) this.snapshot = { value, at: Date.now() };
+        if (value) {
+          this.snapshot = { value, at: Date.now() };
+          this.failedAt = null;
+        } else {
+          this.failedAt = Date.now();
+        }
         return value;
       })
       .finally(() => {
@@ -482,6 +539,27 @@ export class TruncgilClient {
   }
 
   private async fetchSnapshot(): Promise<TruncgilSnapshot | null> {
+    /**
+     * BİR KEZ tekrar deniyoruz. Ölçtük: soğuk başlayan bir süreçte
+     * Truncgil'in ilk isteği sık sık düşüyor, hemen ardından atılan ikinci
+     * istek tutuyor. Testte tam olarak şu görüldü — altın (ilk çağrı)
+     * Gramhane'ye düştü, hemen sonraki gümüş çağrısı Truncgil'den geldi.
+     * Bu kaynak artık birinci sırada olduğu için ilk denemede pes etmesi
+     * zinciri gereksiz yere aşağı itiyordu.
+     *
+     * Tek tekrar, sabit 400 ms: döngü yok, geri çekilme merdiveni yok.
+     * Tutmazsa zaten altında Gramhane ve demo tablo var; burada ısrar
+     * etmek kullanıcıyı bekletmekten başka işe yaramaz.
+     */
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) await delay(400);
+      const snapshot = await this.tryFetchSnapshot();
+      if (snapshot) return snapshot;
+    }
+    return null;
+  }
+
+  private async tryFetchSnapshot(): Promise<TruncgilSnapshot | null> {
     try {
       const body = await fetchTextWithHeaders('https://finans.truncgil.com/v4/today.json', {
         'user-agent': 'KAPAMETRE/1.0',
@@ -520,6 +598,8 @@ export class TruncgilClient {
 
   invalidate(): void {
     this.snapshot = null;
+    // Kullanıcı bilerek tazeliyor; soğumayı da kaldırıyoruz ki yeniden denensin.
+    this.failedAt = null;
   }
 }
 
@@ -613,28 +693,44 @@ export class LivePriceFeed implements IPriceFeed {
    * null dönerse çağıran taraf gram aritmetiğine düşer — çökmez.
    */
   async getZiynet(name: string): Promise<PriceQuote | null> {
-    const snapshot = await this.gramhane.getSnapshot();
-    const pair = snapshot?.ziynet[name];
-    if (pair) {
-      return {
-        unitPrice: pair.alis,
-        currency: 'TRY',
-        source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
-        isLive: true,
-      };
-    }
+    /**
+     * TEK İSTİSNA: eski/yeni tarihli sikkelerde Gramhane önce sorulur.
+     *
+     * Form kullanıcıya "Eski tarih mi, yeni tarih mi?" diye soruyor ve bu
+     * soruyu yalnızca Gramhane cevaplıyor — Truncgil sikke başına tek fiyat
+     * veriyor, tarih ayrımı yok (ölçüldü: Gramhane'de çeyrek yeni 9.475 ₺,
+     * eski 9.354 ₺, yani %1,3 fark). Sorduğumuz soruyu cevabı varken yok
+     * saymak olmaz; o yüzden bu kalemlerde sıra Gramhane → Truncgil.
+     * Tarihsiz kalemlerde ve diğer her şeyde sıra Truncgil → Gramhane.
+     */
+    const dated = /\((?:Yeni|Eski)\)\s*$/i.test(name);
+    const order = dated ? ['gramhane', 'truncgil'] : ['truncgil', 'gramhane'];
 
-    // Gramhane'de olmayan kalemler de var (reşat, beşli, hamit) — Truncgil'de var.
-    const code = TRUNCGIL_ZIYNET_CODE[stripMintDate(name)];
-    if (!code) return null;
-    const alt = (await this.truncgil.getSnapshot())?.rows[code];
-    if (!alt) return null;
-    return {
-      unitPrice: alt.alis,
-      currency: 'TRY',
-      source: liveSource('Piyasa fiyatı (Truncgil)'),
-      isLive: true,
-    };
+    for (const provider of order) {
+      if (provider === 'gramhane') {
+        const pair = (await this.gramhane.getSnapshot())?.ziynet[name];
+        if (pair) {
+          return {
+            unitPrice: pair.alis,
+            currency: 'TRY',
+            source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
+            isLive: true,
+          };
+        }
+      } else {
+        const code = TRUNCGIL_ZIYNET_CODE[stripMintDate(name)];
+        const alt = code ? (await this.truncgil.getSnapshot())?.rows[code] : undefined;
+        if (alt) {
+          return {
+            unitPrice: alt.alis,
+            currency: 'TRY',
+            source: liveSource('Piyasa fiyatı (Truncgil)'),
+            isLive: true,
+          };
+        }
+      }
+    }
+    return null;
   }
 
   async getMetalGram(metal: MetalKind): Promise<PriceQuote> {
@@ -642,25 +738,15 @@ export class LivePriceFeed implements IPriceFeed {
     const hit = this.cached(key);
     if (hit) return hit;
 
-    const snapshot = await this.gramhane.getSnapshot();
-    const pair = snapshot?.kurlar[GRAMHANE_METAL_CODE[metal]];
     /**
-     * Satarken ALIŞ fiyatı geçerli: kullanıcı elindekini bozduruyor,
-     * kuyumcunun satış fiyatından değil alış fiyatından para alıyor.
+     * Her iki sağlayıcıda da satıcının ALIŞ fiyatı kullanılır: kullanıcı
+     * elindekini bozduruyor, kuyumcunun satış fiyatından değil alış
+     * fiyatından para alıyor.
      */
-    if (pair) {
-      return this.store(key, {
-        unitPrice: pair.alis,
-        currency: 'TRY',
-        source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
-        isLive: true,
-      });
-    }
-
-    const alt = await this.truncgil.getSnapshot();
-    if (alt) {
+    const primary = await this.truncgil.getSnapshot();
+    if (primary) {
       for (const code of TRUNCGIL_METAL_CODE[metal]) {
-        const row = alt.rows[code];
+        const row = primary.rows[code];
         if (row) {
           return this.store(key, {
             unitPrice: row.alis,
@@ -670,6 +756,16 @@ export class LivePriceFeed implements IPriceFeed {
           });
         }
       }
+    }
+
+    const pair = (await this.gramhane.getSnapshot())?.kurlar[GRAMHANE_METAL_CODE[metal]];
+    if (pair) {
+      return this.store(key, {
+        unitPrice: pair.alis,
+        currency: 'TRY',
+        source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
+        isLive: true,
+      });
     }
 
     return this.fallback.getMetalGram(metal);
@@ -685,21 +781,9 @@ export class LivePriceFeed implements IPriceFeed {
       return quote ? this.store(key, quote) : this.fallback.getQuote(kind, symbol);
     }
 
-    // 1) Gramhane — serbest piyasa kuru, CORS açık
-    const snapshot = await this.gramhane.getSnapshot();
-    const pair = snapshot?.kurlar[symbol.toUpperCase()];
-    if (pair) {
-      return this.store(key, {
-        unitPrice: pair.alis,
-        currency: 'TRY',
-        source: liveSource('Serbest piyasa kuru (Gramhane)'),
-        isLive: true,
-      });
-    }
-
-    // 2) Truncgil — yine serbest piyasa, CORS açık (web'de de çalışır).
+    // 1) Truncgil — serbest piyasa kuru, anahtarsız, CORS açık
     const alt = (await this.truncgil.getSnapshot())?.rows[symbol.toUpperCase()];
-    if (alt) {
+    if (alt && !this.rejectMisscaled('Truncgil', symbol, alt.alis)) {
       return this.store(key, {
         unitPrice: alt.alis,
         currency: 'TRY',
@@ -708,10 +792,21 @@ export class LivePriceFeed implements IPriceFeed {
       });
     }
 
+    // 2) Gramhane — yine serbest piyasa, CORS açık (v1 1 Şubat 2027'de biter).
+    const pair = (await this.gramhane.getSnapshot())?.kurlar[symbol.toUpperCase()];
+    if (pair && !this.rejectMisscaled('Gramhane', symbol, pair.alis)) {
+      return this.store(key, {
+        unitPrice: pair.alis,
+        currency: 'TRY',
+        source: liveSource('Serbest piyasa kuru (Gramhane)'),
+        isLive: true,
+      });
+    }
+
     // 3) TCMB — resmî kur. Web'de CORS yüzünden sessizce başarısız olur.
     const rates = await this.tcmb.getRates();
     const official = rates?.[symbol.toUpperCase()];
-    if (official) {
+    if (official && !this.rejectMisscaled('TCMB', symbol, official)) {
       return this.store(key, {
         unitPrice: official,
         currency: 'TRY',
@@ -721,6 +816,18 @@ export class LivePriceFeed implements IPriceFeed {
     }
 
     return this.fallback.getQuote(kind, symbol);
+  }
+
+  /** Ölçeği bozuk kuru reddeder ve nedenini geliştirmede yazar. */
+  private rejectMisscaled(provider: string, symbol: string, price: number): boolean {
+    if (!fxLooksMisscaled(symbol, price)) return false;
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn(
+        `[KAPA] ${provider} ${symbol} kuru ${price} geldi; referans ` +
+          `${REFERENCE_FX[symbol.toUpperCase()]} — ölçek hatası sayılıp reddedildi.`,
+      );
+    }
+    return true;
   }
 
   /**
