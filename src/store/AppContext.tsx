@@ -259,6 +259,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void reload();
   }, [reload]);
 
+  /**
+   * Hatırlatmayı her açılışta yeniden kuruyoruz.
+   *
+   * Eskiden yalnızca hesap kurulurken bir kez planlanıyordu. Oysa Android
+   * planlanmış bildirimleri uygulama güncellenince düşürüyor ve cihaz
+   * yeniden başladığında da yeniden kurulmaları gerekiyor. Sonuç: ilk
+   * güncellemeden sonra hatırlatma sessizce bir daha hiç gelmiyordu —
+   * kapatılamaz denen bir özellik için kabul edilemez.
+   *
+   * schedule() önce planlanmış her şeyi iptal edip tek bir tetikleyici
+   * kurduğu için tekrar çağrılması zararsızdır; bildirim kanalı da orada
+   * açıldığından kanal da garantiye alınmış olur.
+   */
+  const hasProfile = state.profile != null;
+  const reminderFrequency = state.reminders.frequency;
+  useEffect(() => {
+    if (!hasProfile) return;
+    void reminderService.schedule(state.reminders);
+  }, [hasProfile, reminderFrequency]);
+
   const commitAssets = useCallback(
     async (assets: Asset[], isPremium: boolean) => {
       dispatch({ type: 'assets/set', assets });
