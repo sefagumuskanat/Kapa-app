@@ -80,9 +80,24 @@ class ReminderServiceImpl implements IReminderService {
     return next;
   }
 
+  /**
+   * Bu varlığın BAYATLAYABİLECEK bir değeri var mı.
+   *
+   * Sadece kullanıcının kendi girdiği rakam bayatlar. Eğer kullanıcı hiç
+   * değer girmediyse değer tahminden geliyordur; tahmin her hesaplamada
+   * TÜFE'den yeniden üretildiği için bayatlamaz ve "şu değeri güncellemedin"
+   * demek yanlış olur — ortada onun girdiği bir değer yok.
+   *
+   * `metal` ve `quote` canlı fiyatlı: premium'da hiç bayatlamaz, ücretsiz
+   * kademede ise kullanıcının girdiği değer üzerinden bayatlar.
+   */
   isManuallyPriced(asset: Asset): boolean {
     const type = getAssetType(asset.typeId);
-    return type != null && type.pricing !== 'metal';
+    if (type == null) return false;
+    const hasOwnValue =
+      (asset.declaredSaleValue != null && asset.declaredSaleValue > 0) ||
+      (asset.manualPrices != null && asset.manualPrices.normal > 0);
+    return hasOwnValue;
   }
 
   findStaleAssets(assets: Asset[], settings: ReminderSettings): Asset[] {

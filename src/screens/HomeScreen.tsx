@@ -22,7 +22,7 @@ import {
 import { Screen } from '@/components/Screen';
 import type { DonutSlice } from '@/components';
 import type { RootStackParamList, TabParamList } from '@/navigation/types';
-import { rankService } from '@/services';
+import { describeValuationSources, rankService } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { RankResult } from '@/types';
@@ -320,7 +320,7 @@ export function HomeScreen({ navigation }: Props) {
       </View>
 
       {portfolio ? (
-        <SourceStamp label="Rakamlar demo fiyat listesinden geldi" timestamp={portfolio.createdAt} />
+        <SourceStamp label={describeValuationSources(Object.values(valuations))} timestamp={portfolio.createdAt} />
       ) : null}
 
       <AdSlotView slot="home-footer" onPressCta={() => root.navigate('Paywall', { source: 'ad' })} />

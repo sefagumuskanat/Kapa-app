@@ -29,7 +29,14 @@ import {
   UNKNOWN_VALUE_CELEBRATION,
 } from '@/content/vibes';
 import type { RootStackParamList } from '@/navigation/types';
-import { adService, FREE_ASSET_LIMIT, valuationService } from '@/services';
+import {
+  adService,
+  estimateRetention,
+  formatYears,
+  FREE_ASSET_LIMIT,
+  inflationService,
+  valuationService,
+} from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { AcquisitionSource, Asset, AssetCondition } from '@/types';
@@ -85,6 +92,14 @@ export function AddAssetScreen({ navigation, route }: Props) {
   const [purchaseSource, setPurchaseSource] = useState<AcquisitionSource>(
     editing?.lots[0]?.source ?? 'purchase',
   );
+  /**
+   * Alış YILI. Tahmin motorunun olmazsa olmazı: bu olmadan "aldığım şey
+   * bugün ne eder" hesaplanamaz, her varlık sıfır yaşında sayılır.
+   * Gün/ay sormuyoruz — hedef kitle takvimle uğraşmasın, yıl yeter.
+   */
+  const [purchaseYear, setPurchaseYear] = useState(
+    editing?.lots[0]?.acquiredAt ? String(new Date(editing.lots[0].acquiredAt).getFullYear()) : '',
+  );
   const [saleValue, setSaleValue] = useState(
     editing?.declaredSaleValue != null ? String(editing.declaredSaleValue) : '',
   );
@@ -100,6 +115,46 @@ export function AddAssetScreen({ navigation, route }: Props) {
 
   // Alert her platformda görünmüyor (web'de hiç çıkmıyor); hatalar alan altında da yazılır.
   const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
+
+  /**
+   * Canlı tahmin önizlemesi. Kullanıcı alış fiyatı ve yılı girer girmez
+   * rakamı görsün — "bugün ne eder" sorusunun cevabı ekranda belirsin diye.
+   * Kaydetmeden önce gösteriyoruz ki girdiği kondisyonun etkisini görebilsin.
+   */
+  /** Kullanıcı kendi fiyatını girdi mi — girdiyse tahmin yalnızca bilgi amaçlı. */
+  const hasOwnPrice =
+    (parseNumber(saleValue) ?? 0) > 0 || (parseNumber(normalPrice) ?? 0) > 0;
+
+  const estimatePreview = useMemo(() => {
+    if (purchaseUnknown || !selectedType) return null;
+    const cost = parseNumber(purchasePrice);
+    const year = parseNumber(purchaseYear);
+    if (cost == null || cost <= 0) return null;
+    if (year == null || year < 1950 || year > CURRENT_YEAR) return null;
+
+    const acquiredAt = acquiredAtFromYear(year);
+    if (acquiredAt == null) return null;
+
+    const inflation = inflationService.factorBetween(acquiredAt);
+    const years = Math.max(0, (Date.now() - new Date(acquiredAt).getTime()) / (365.25 * 86_400_000));
+    const depreciation = estimateRetention(
+      selectedType.category,
+      (values.durum as AssetCondition) ?? 'good',
+      years,
+      values,
+    );
+    const quantity = parseNumber(values.adet) ?? 1;
+    return {
+      value: cost * quantity * inflation.factor * depreciation.retention,
+      years,
+      factors: [
+        `O günkü ${formatTl(cost * quantity)} bugün ${formatTl(
+          cost * quantity * inflation.factor,
+        )} ediyor`,
+        ...depreciation.factors,
+      ],
+    };
+  }, [purchaseUnknown, purchasePrice, purchaseYear, selectedType, values]);
   const [saving, setSaving] = useState(false);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [celebratedValue, setCelebratedValue] = useState<number | null>(null);
@@ -165,6 +220,23 @@ export function AddAssetScreen({ navigation, route }: Props) {
       errors.purchase = 'Kaça aldığını yaz ya da “valla hatırlamıyorum” işaretle.';
     }
 
+    const parsedYear = purchaseUnknown ? null : parseNumber(purchaseYear);
+    if (!purchaseUnknown) {
+      if (parsedYear == null) {
+        errors.year = 'Hangi yıl aldığını yaz — bugünkü değeri bundan hesaplıyoruz.';
+      } else if (parsedYear < 1950 || parsedYear > CURRENT_YEAR) {
+        errors.year = `1950 ile ${CURRENT_YEAR} arasında bir yıl yaz.`;
+      }
+    }
+
+    /**
+     * Alış fiyatı + yıl varsa bugünkü değeri TAHMİN edebiliyoruz, dolayısıyla
+     * güncel değeri sormak zorunda değiliz. Kullanıcı yine de girerse onunki
+     * geçerli olur — kendi bildiği fiyat her zaman modelden üstündür.
+     */
+    const canEstimate =
+      !purchaseUnknown && parsedPurchase != null && parsedPurchase > 0 && errors.year == null;
+
     let declaredSaleValue: number | null = null;
     let manualPrices: Asset['manualPrices'] = null;
 
@@ -172,7 +244,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
     // otomatik türler (premium olmadan piyasa fiyatı çekilmiyor).
     if (selectedType.pricing === 'manualSale' || (isAutoPriced && !isPremium)) {
       declaredSaleValue = parseNumber(saleValue);
-      if (declaredSaleValue == null || declaredSaleValue <= 0) {
+      if ((declaredSaleValue == null || declaredSaleValue <= 0) && !canEstimate) {
         errors.sale = 'Bugün satsan kaça gider? Bir rakam yaz.';
       }
     }
@@ -181,10 +253,10 @@ export function AddAssetScreen({ navigation, route }: Props) {
       const fast = parseNumber(fastPrice);
       const normal = parseNumber(normalPrice);
       const patient = parseNumber(patientPrice);
-      if (normal == null || normal <= 0) {
-        errors.normal = 'En azından “normal satarsam” rakamını yaz.';
-      } else {
+      if (normal != null && normal > 0) {
         manualPrices = { fast: fast ?? normal, normal, patient: patient ?? normal };
+      } else if (!canEstimate) {
+        errors.normal = 'En azından “normal satarsam” rakamını yaz.';
       }
     }
 
@@ -210,7 +282,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {
             id: editing?.lots[0]?.id ?? createId('lot'),
             assetId: id,
-            acquiredAt: editing?.lots[0]?.acquiredAt ?? nowIso(),
+            acquiredAt: acquiredAtFromYear(parsedYear) ?? editing?.lots[0]?.acquiredAt ?? nowIso(),
             quantity: 1,
             unitCost: parsedPurchase,
             currency: 'TRY',
@@ -432,12 +504,50 @@ export function AddAssetScreen({ navigation, route }: Props) {
               error={priceErrors.purchase}
             />
 
+            {/*
+              Alış yılı — tahminin can damarı. Elle yazmak yerine önce hızlı
+              şıklar veriyoruz; çoğu kullanıcı son birkaç yıl içinde almıştır.
+            */}
+            {!purchaseUnknown ? (
+              <View>
+                <Text style={[typography.caption, styles.muted]}>Ne zaman aldın?</Text>
+                <View style={styles.chipRow}>
+                  {[0, 1, 2, 3].map((back) => {
+                    const year = CURRENT_YEAR - back;
+                    return (
+                      <Chip
+                        key={year}
+                        label={back === 0 ? 'Bu sene' : back === 1 ? 'Geçen sene' : String(year)}
+                        selected={purchaseYear === String(year)}
+                        onPress={() => {
+                          setPurchaseYear(String(year));
+                          setPriceErrors((e) => ({ ...e, year: '' }));
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+                <Input
+                  label="Alış yılı"
+                  value={purchaseYear}
+                  onChangeText={(text) => {
+                    setPurchaseYear(text);
+                    setPriceErrors((e) => ({ ...e, year: '' }));
+                  }}
+                  keyboardType="number-pad"
+                  placeholder={String(CURRENT_YEAR)}
+                  hint="Daha eskiyse yılı buraya yaz."
+                  error={priceErrors.year}
+                />
+              </View>
+            ) : null}
+
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: purchaseUnknown }}
               onPress={() => {
                 setPurchaseUnknown((v) => !v);
-                setPriceErrors((e) => ({ ...e, purchase: '' }));
+                setPriceErrors((e) => ({ ...e, purchase: '', year: '' }));
               }}
               style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
             >
@@ -510,11 +620,12 @@ export function AddAssetScreen({ navigation, route }: Props) {
             <Card style={styles.section}>
               <Text style={[typography.subheading, styles.cardTitle]}>🏷️ Bugün kaça gider?</Text>
               <Text style={[typography.caption, styles.muted]}>
-                Bunun piyasa fiyatını otomatik bulamıyoruz, o yüzden sana soruyoruz.
-                Zaman zaman güncellemeni hatırlatacağız.
+                {estimatePreview
+                  ? 'Biliyorsan yaz, bilmiyorsan boş bırak — aşağıdaki tahmini kullanırız.'
+                  : 'Bunun piyasa fiyatını otomatik bulamıyoruz, o yüzden sana soruyoruz. Zaman zaman güncellemeni hatırlatacağız.'}
               </Text>
               <Input
-                label="Güncel satış değeri"
+                label={estimatePreview ? 'Güncel satış değeri (isteğe bağlı)' : 'Güncel satış değeri'}
                 value={saleValue}
                 onChangeText={setSaleValue}
                 keyboardType="decimal-pad"
@@ -527,10 +638,13 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {/* Üç fiyat soranlar: araç, elektronik, hobi… */}
           {selectedType.pricing === 'manual3' ? (
             <Card style={styles.section}>
-              <Text style={[typography.subheading, styles.cardTitle]}>🎯 Üç fiyat söyle</Text>
+              <Text style={[typography.subheading, styles.cardTitle]}>
+                {estimatePreview ? '🎯 Fiyatı sen biliyorsan' : '🎯 Üç fiyat söyle'}
+              </Text>
               <Text style={[typography.caption, styles.muted]}>
-                Marka-model listesi tutmak ciddi bir iş, o yüzden uydurmuyoruz. Sen söyle,
-                biz toplayalım.
+                {estimatePreview
+                  ? 'Boş bırakırsan aşağıdaki tahmini kullanırız. Piyasayı biliyorsan senin rakamın geçer.'
+                  : 'Marka-model listesi tutmak ciddi bir iş, o yüzden uydurmuyoruz. Sen söyle, biz toplayalım.'}
               </Text>
               <Input
                 label="🏃 Acil satarsam"
@@ -545,7 +659,11 @@ export function AddAssetScreen({ navigation, route }: Props) {
                 onChangeText={setNormalPrice}
                 keyboardType="decimal-pad"
                 suffix="₺"
-                hint="Karnende bu rakam kullanılır."
+                hint={
+                  estimatePreview
+                    ? 'Boş bırakırsan tahmin kullanılır.'
+                    : 'Karnende bu rakam kullanılır.'
+                }
                 error={priceErrors.normal}
               />
               <Input
@@ -555,6 +673,32 @@ export function AddAssetScreen({ navigation, route }: Props) {
                 keyboardType="decimal-pad"
                 suffix="₺"
               />
+            </Card>
+          ) : null}
+
+          {/*
+            Tahmin kartı — "aldığım şey bugün ne eder" sorusunun cevabı.
+            Kullanıcı kendi fiyatını girdiyse tahmin devreden çıkar, bunu
+            kartın kendisi söylüyor ki rakamın nereden geldiği belirsiz kalmasın.
+          */}
+          {estimatePreview ? (
+            <Card style={[styles.section, styles.estimateCard]}>
+              <Text style={[typography.subheading, styles.cardTitle]}>
+                🔮 Bize kalırsa bugün bu kadar eder
+              </Text>
+              <Text style={[typography.shout, styles.estimateValue]}>
+                {formatTl(estimatePreview.value)}
+              </Text>
+              {estimatePreview.factors.map((factor) => (
+                <Text key={factor} style={[typography.caption, styles.muted]}>
+                  · {factor}
+                </Text>
+              ))}
+              <Text style={[typography.caption, styles.estimateNote]}>
+                {hasOwnPrice
+                  ? 'Sen kendi fiyatını girdin, karnende o kullanılacak. Bu sadece bizim tahminimiz.'
+                  : 'Bu bir tahmin — enflasyon ve eskimeden hesaplandı, kesin fiyat değil. Gerçeğini biliyorsan yukarıya yaz, seninki geçerli olsun.'}
+              </Text>
             </Card>
           ) : null}
 
@@ -570,6 +714,24 @@ export function AddAssetScreen({ navigation, route }: Props) {
       ) : null}
     </Screen>
   );
+}
+
+function formatTl(value: number): string {
+  return `${Math.round(value).toLocaleString('tr-TR')} ₺`;
+}
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+/**
+ * Yıldan ISO tarih üretir. Gün/ay sormadığımız için ayı ortalıyoruz:
+ * 1 Ocak demek o yılın tamamını eskimiş saymak, 31 Aralık demek hiç
+ * eskimemiş saymak olurdu. İçinde bulunduğumuz yıl için "bugün" diyoruz,
+ * çünkü gelecekteki bir tarih üretmek saçma olur.
+ */
+function acquiredAtFromYear(year: number | null): string | null {
+  if (year == null) return null;
+  if (year >= CURRENT_YEAR) return nowIso();
+  return new Date(Date.UTC(year, 6, 1)).toISOString();
 }
 
 const PRICING_HINT: Record<string, string> = {
@@ -612,6 +774,9 @@ function parseNumber(input: string): number | null {
 }
 
 const styles = StyleSheet.create({
+  estimateCard: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
+  estimateValue: { color: colors.text, textAlign: 'center' },
+  estimateNote: { color: colors.textMuted, marginTop: spacing.xs },
   section: { gap: spacing.md },
   cardTitle: { color: colors.text },
   muted: { color: colors.textMuted },

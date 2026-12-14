@@ -39,6 +39,8 @@ export type ValuationSourceKind =
   | 'metal-price'
   | 'user-declared'
   | 'user-three-prices'
+  /** Alış fiyatı + enflasyon + eskime + kondisyondan türetilen tahmin. */
+  | 'estimated'
   | 'acquisition-fallback'
   | 'unavailable';
 

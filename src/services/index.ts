@@ -1,4 +1,4 @@
-export { valuationService, LIQUIDITY_PROFILES } from './ValuationService';
+export { valuationService, LIQUIDITY_PROFILES, describeValuationSources } from './ValuationService';
 export type { IValuationService } from './ValuationService';
 
 export {
@@ -38,3 +38,19 @@ export type { IPrivacyService, PrivacyPreferences, DataInventoryEntry } from './
 
 export { adService } from './AdService';
 export type { IAdService, AdSlot, AdCreative, AdRequest } from './AdService';
+
+export { inflationService, tufeIndexAt } from './InflationService';
+export type { IInflationService, InflationFactor } from './InflationService';
+
+export {
+  estimateRetention,
+  depreciationCurve,
+  conditionLabel,
+  formatYears,
+  formatMultiplier,
+  formatRetention,
+  ESTIMATE_RELIABILITY,
+  DEPRECIATION_CURVES,
+  CONDITION_MULTIPLIERS,
+} from './DepreciationModel';
+export type { DepreciationCurve, DepreciationResult } from './DepreciationModel';

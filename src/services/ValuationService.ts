@@ -1,3 +1,9 @@
+import {
+  estimateRetention,
+  ESTIMATE_RELIABILITY,
+  formatYears,
+} from './DepreciationModel';
+import { inflationService } from './InflationService';
 import { computePureWeight } from './MetalPriceService';
 import { priceFeed } from './PriceFeedService';
 import { getAssetType } from '@/catalog';
@@ -16,10 +22,20 @@ import { createId, nowIso } from '@/utils/id';
 /**
  * ValuationService — her varlık için 3 senaryo üretir.
  *
- * Fiyatlama moduna göre üç yol var:
+ * Fiyatlama moduna göre dört yol var:
  *  1. `metal`      — altın/gümüş: saf gram × maden fiyatı × piyasa çarpanı
- *  2. `manualSale` — kullanıcı güncel satış değerini girer, 3 senaryo türetilir
- *  3. `manual3`    — kullanıcı üç senaryoyu da kendi girer, aynen kullanılır
+ *  2. `quote`      — döviz/kripto: miktar × birim fiyat
+ *  3. `manualSale` — kullanıcı güncel satış değerini girer, 3 senaryo türetilir
+ *  4. `manual3`    — kullanıcı üç senaryoyu da kendi girer, aynen kullanılır
+ *
+ * Hiçbiri değer üretemezse TAHMİNE düşülür: alış fiyatı × enflasyon
+ * düzeltmesi × reel eskime × kondisyon. Kullanıcı "kaça aldım"dan başka bir
+ * şey bilmese bile bir rakam görür; bu rakam tahmin etiketiyle ve düşük
+ * güven skoruyla gelir.
+ *
+ * Öncelik sırası hiç değişmez — kullanıcının kendi girdiği fiyat her zaman
+ * modelden üstündür:
+ *   kullanıcının üç fiyatı > kullanıcının tek değeri > canlı piyasa > tahmin
  *
  * Kurallar değişmedi: Normal Satış ana metriktir, her sonuç güven skoru ve
  * kaynak taşır, uydurma kesinlik üretilmez.
@@ -101,13 +117,15 @@ class ValuationServiceImpl implements IValuationService {
     }
 
     /**
-     * Hangi yoldan gelirse gelsin, değer hesaplanamadıysa alış fiyatına düş.
-     * Sıfır göstermek kullanıcının malını yok saymak olur — özellikle eski
-     * sürümden göç etmiş kayıtlarda bu bir hataydı.
+     * Hangi yoldan gelirse gelsin, değer hesaplanamadıysa TAHMİNE düş.
+     * Sıfır göstermek kullanıcının malını yok saymak olur. Eskiden burada
+     * alış fiyatı olduğu gibi yazılıyordu; bu da yanlıştı — 2022'de alınan
+     * telefonu bugün hâlâ aynı rakamla göstermek hem TL'nin erimesini hem
+     * de eşyanın eskimesini yok sayıyordu.
      */
     if (priced.source.kind === 'unavailable') {
-      const fallback = this.priceFromPurchase(asset);
-      if (fallback.source.kind !== 'unavailable') priced = fallback;
+      const estimated = this.priceFromEstimate(asset);
+      if (estimated.source.kind !== 'unavailable') priced = estimated;
     }
 
     factors.push(...priced.factors);
@@ -115,7 +133,15 @@ class ValuationServiceImpl implements IValuationService {
     const acquisitionCost = this.acquisitionCost(asset);
     if (acquisitionCost == null) factors.push('Kaça aldığın bilinmiyor, kâr/zarar çıkmaz');
 
-    const staleness = this.stalenessDays(asset, type?.pricing, autoPriced && isPremium);
+    /**
+     * Tahminden gelen değer bayatlamaz: her hesaplamada TÜFE'den yeniden
+     * üretiliyor. Bayatlık yalnızca kullanıcının kendi girdiği rakam için
+     * anlamlı. (TÜFE serisinin kendi bayatlığı ayrıca factors'a yazılıyor.)
+     */
+    const staleness =
+      priced.source.kind === 'estimated'
+        ? null
+        : this.stalenessDays(asset, type?.pricing, autoPriced && isPremium);
     if (staleness != null && staleness > 45) {
       factors.push(`Bu değeri ${Math.round(staleness)} gündür güncellemedin`);
     }
@@ -134,9 +160,14 @@ class ValuationServiceImpl implements IValuationService {
       sourceTimestamp: priced.source.timestamp,
       acquisitionCost,
       /**
-       * Değer alış fiyatından türetildiyse kâr/zarar hesaplamıyoruz:
-       * alış fiyatını kendisiyle kıyaslayıp "0 kâr" demek bilgi değil, yanıltma
-       * olur. Kullanıcı güncel değeri girince gerçek rakam çıkar.
+       * Alış fiyatı olduğu gibi kullanıldıysa kâr/zarar hesaplamıyoruz:
+       * alış fiyatını kendisiyle kıyaslayıp "0 kâr" demek bilgi değil,
+       * yanıltma olur.
+       *
+       * `estimated` ise hesaplanıyor: enflasyon ve eskime uygulandıktan
+       * sonra çıkan rakam alış fiyatından gerçekten farklı ve kullanıcının
+       * sorduğu şeyin ta kendisi — "aldığım fiyata göre bugün ne durumdayım".
+       * Tahmin olduğu kaynak etiketinden ve güven skorundan belli.
        */
       unrealizedGain:
         acquisitionCost == null || priced.source.kind === 'acquisition-fallback'
@@ -268,28 +299,116 @@ class ValuationServiceImpl implements IValuationService {
   }
 
   /**
-   * Son çare: alış fiyatını bugünkü değer sayar.
-   * Doğru olduğunu iddia etmiyoruz — sıfır göstermekten iyi ve güven skoru düşük.
+   * TAHMİN — "aldığım şey bugün ne eder".
+   *
+   * Kullanıcının bildiği tek şey çoğu zaman kaça aldığı. Bunu bugüne
+   * taşımak için iki kuvveti birlikte hesaplıyoruz:
+   *
+   *   bugünkü değer = alış fiyatı × enflasyon çarpanı × reel oran
+   *
+   * Enflasyon çarpanı TÜFE'den (InflationService), reel oran kategori
+   * eğrisi + kondisyon + türe özel sorulardan (DepreciationModel) geliyor.
+   * Tek başına hiçbiri yetmez: enflasyonsuz hesap TL'nin erimesini,
+   * amortismansız hesap eşyanın eskimesini yok sayar.
+   *
+   * Her parti (lot) AYRI hesaplanır — aynı varlık farklı tarihlerde
+   * alınmış olabilir ve her partinin enflasyon çarpanı farklıdır.
    */
-  private priceFromPurchase(asset: Asset): PriceResult {
-    const cost = this.acquisitionCost(asset);
-    if (cost == null || cost <= 0) {
+  private priceFromEstimate(asset: Asset): PriceResult {
+    const lots = asset.lots.filter(
+      (lot) => lot.unitCost != null && (lot.unitCost as number) > 0 && lot.quantity > 0,
+    );
+    if (lots.length === 0) {
       return this.unavailable('Değeri henüz girmedin', asset);
     }
+
+    let total = 0;
+    let costOfEstimated = 0;
+    let weightedYears = 0;
+    let weightedInflation = 0;
+    let weightedRetention = 0;
+    let anyClamped = false;
+    let maxStale = 0;
+
+    for (const lot of lots) {
+      const cost = (lot.unitCost as number) * lot.quantity;
+      const inflation = inflationService.factorBetween(lot.acquiredAt);
+      const years = this.yearsSince(lot.acquiredAt);
+      const depreciation = estimateRetention(
+        asset.category,
+        asset.condition,
+        years,
+        asset.attributes,
+      );
+
+      total += cost * inflation.factor * depreciation.retention;
+      costOfEstimated += cost;
+      weightedYears += years * cost;
+      weightedInflation += inflation.factor * cost;
+      weightedRetention += depreciation.retention * cost;
+      if (inflation.clamped) anyClamped = true;
+      maxStale = Math.max(maxStale, inflation.monthsStale);
+    }
+
+    if (total <= 0) return this.unavailable('Tahmin hesaplanamadı', asset);
+
+    const avgYears = weightedYears / costOfEstimated;
+    const avgInflation = weightedInflation / costOfEstimated;
+    const avgRetention = weightedRetention / costOfEstimated;
+
+    /**
+     * Gösterilecek satırlar tek bir temsilî partiden alınıyor (ağırlıklı
+     * ortalama yerine okunabilir olsun diye). Çok partili varlıkta rakam
+     * yine her partinin kendi hesabından geliyor.
+     */
+    const sample = estimateRetention(asset.category, asset.condition, avgYears, asset.attributes);
+
+    /**
+     * Satırlar teknik çarpan yerine düz para diliyle yazılıyor: hedef kitle
+     * "×5,94" değil, "o günkü 15.000 ₺ bugün 89.100 ₺ ediyor" okumak istiyor.
+     */
+    const factors = [
+      `${formatCost(costOfEstimated)} ödemişsin, üstünden ${formatYears(avgYears)} geçmiş`,
+      `O günkü ${formatCost(costOfEstimated)} bugün ${formatCost(
+        costOfEstimated * avgInflation,
+      )} ediyor`,
+      ...sample.factors,
+    ];
+    if (anyClamped) factors.push('Alış tarihi enflasyon serisinin başından eski');
+    if (maxStale > 1) factors.push(`TÜFE verisi ${maxStale} ay geride`);
+    /**
+     * Altın/gümüş/döviz/kriptonun gerçek bir piyasa fiyatı var; eskime
+     * eğrisi uygulanmaz. Burada yalnızca enflasyona endeksliyoruz, bu da
+     * gerçek fiyatın yerine geçmez — kullanıcıya bunu söylüyoruz.
+     */
+    if (!sample.usesEstimate) {
+      factors.push('Bu kalemin gerçek piyasa fiyatı var — güncelle, tahmin devreden çıksın');
+    }
+
     const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
     return {
-      fast: cost * (1 - liquidity.fastDiscount),
-      normal: cost,
-      patient: cost * (1 + liquidity.patientPremium),
+      fast: total * (1 - liquidity.fastDiscount),
+      normal: total,
+      patient: total * (1 + liquidity.patientPremium),
       source: {
-        kind: 'acquisition-fallback',
-        label: 'Aldığın fiyat baz alındı — güncelle',
-        timestamp: asset.valueUpdatedAt ?? asset.updatedAt,
+        kind: 'estimated',
+        label: 'Tahmin — aldığın fiyattan hesaplandı',
+        timestamp: nowIso(),
       },
-      // Bilinçli olarak düşük: bu bir tahmin bile değil, eski fiyat.
-      reliability: 0.3,
-      factors: ['Güncel değeri girmedin, alış fiyatını kullandık'],
+      /**
+       * Canlı maden fiyatı 0.95 alıyor; bu model bilinçli olarak onun epey
+       * altında. Eski alışta belirsizlik daha da büyür.
+       */
+      reliability: Math.max(0.25, ESTIMATE_RELIABILITY - Math.min(avgYears * 0.02, 0.15)),
+      factors,
     };
+  }
+
+  /** Alıştan bu yana geçen yıl (ondalıklı). */
+  private yearsSince(iso: string): number {
+    const then = new Date(iso).getTime();
+    if (Number.isNaN(then)) return 0;
+    return Math.max(0, (Date.now() - then) / (365.25 * 86_400_000));
   }
 
   private unavailable(reason: string, asset: Asset): PriceResult {
@@ -433,8 +552,39 @@ class ValuationServiceImpl implements IValuationService {
   }
 }
 
+/**
+ * Portföydeki rakamların gerçekte nereden geldiğini özetler.
+ *
+ * Bu etiket eskiden ana sayfaya sabit yazılmıştı ("demo fiyat listesinden
+ * geldi"), ama artık tek bir kaynak yok: aynı listede canlı maden fiyatı,
+ * kullanıcının kendi girdiği rakam ve tahmin bir arada olabiliyor.
+ * Değer gösterilen her yerde kaynağın doğru yazması kuralı gereği
+ * etiketi değerlemelerin kendisinden türetiyoruz.
+ */
+export function describeValuationSources(valuations: ValuationSnapshot[]): string {
+  const kinds = new Set(valuations.map((v) => v.source.kind));
+  kinds.delete('unavailable');
+  if (kinds.size === 0) return 'Henüz değer hesaplanmadı';
+
+  const parts: string[] = [];
+  if (kinds.has('metal-price')) parts.push('piyasa fiyatı');
+  if (kinds.has('user-declared') || kinds.has('user-three-prices')) parts.push('senin girdiklerin');
+  if (kinds.has('estimated')) parts.push('tahmin');
+  if (kinds.has('acquisition-fallback')) parts.push('alış fiyatı');
+
+  if (parts.length === 1) {
+    return `Rakamlar ${parts[0]} üzerinden hesaplandı`;
+  }
+  const last = parts.pop() as string;
+  return `Rakamlar ${parts.join(', ')} ve ${last} karışımı`;
+}
+
 function round(value: number): number {
   return Math.round(value);
+}
+
+function formatCost(value: number): string {
+  return `${Math.round(value).toLocaleString('tr-TR')} ₺`;
 }
 
 function clamp(value: number, min: number, max: number): number {

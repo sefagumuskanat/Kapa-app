@@ -85,8 +85,11 @@ export function validateFields(
     }
     if (field.type === 'number' && value) {
       const parsed = Number(value.replace(',', '.'));
-      if (!Number.isFinite(parsed) || parsed <= 0) {
-        errors[field.key] = 'Sıfırdan büyük bir sayı yaz.';
+      const floor = field.allowZero ? 0 : Number.MIN_VALUE;
+      if (!Number.isFinite(parsed) || parsed < floor) {
+        errors[field.key] = field.allowZero
+          ? 'Eksi olmayan bir sayı yaz.'
+          : 'Sıfırdan büyük bir sayı yaz.';
       }
     }
   }

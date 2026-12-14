@@ -1,4 +1,4 @@
-import { AssetTypeDef, CONDITION_FIELD, SILVER_PURITY_OPTIONS } from './types';
+import { AssetTypeDef, CONDITION_FIELD, FieldDef, SILVER_PURITY_OPTIONS } from './types';
 
 /* ------------------------------------------------------------------ */
 /* GÜMÜŞ — altınla aynı mantık: gram mı, işçilikli mi                  */
@@ -285,12 +285,99 @@ export const PROPERTY_TYPES: AssetTypeDef[] = [
 /**
  * Marka/model listesi hazırlamak ciddi bir veri işi (ve sermaye) gerektirdiği
  * için araç, elektronik, koleksiyon gibi kalemlerde "listeden seç" yok.
- * Bunun yerine kullanıcı üç senaryoyu kendisi giriyor — uydurma fiyat
- * göstermektense dürüst olan bu.
+ *
+ * Ama kullanıcıyı fiyat bulmakla baş başa da bırakmıyoruz: alış fiyatı,
+ * alış yılı ve aşağıdaki kondisyon sorularından bugünkü değeri TAHMİN
+ * ediyoruz (bkz. DepreciationModel). Kullanıcı kendi fiyatını girerse
+ * onunki geçerli olur, tahmin devreden çıkar.
+ *
+ * Aşağıdaki sorular rastgele değil: her biri DepreciationModel'de bir
+ * katsayıya bağlı. Soru eklerken orada da karşılığını eklemek gerekir,
+ * yoksa cevap hiçbir işe yaramaz.
  */
-const MANUAL_BASE: Array<Pick<AssetTypeDef, 'id' | 'label' | 'category' | 'emoji' | 'keywords'>> = [
-  { id: 'manual_vehicle', label: 'Araç', category: 'vehicle', emoji: '🚗', keywords: ['araba', 'otomobil', 'motosiklet', 'araç'] },
-  { id: 'manual_electronics', label: 'Elektronik', category: 'electronics', emoji: '📱', keywords: ['telefon', 'bilgisayar', 'laptop', 'tablet', 'konsol'] },
+
+/** Araçta fiyatı kondisyon şıkkından çok bunlar belirler. */
+const VEHICLE_FIELDS: FieldDef[] = [
+  {
+    key: 'kilometre',
+    label: 'Kilometresi',
+    type: 'number',
+    suffix: 'km',
+    required: true,
+    allowZero: true,
+    hint: 'Yılda 15.000 km normal sayılır; azı değeri artırır, fazlası düşürür.',
+  },
+  {
+    key: 'hasar',
+    label: 'Hasar kaydı',
+    type: 'select',
+    required: true,
+    options: [
+      { value: 'yok', label: '✅ Hiç yok' },
+      { value: 'var', label: '🔧 Var ama hafif' },
+      { value: 'agir', label: '💥 Ağır hasar kaydı' },
+      { value: 'bilinmiyor', label: '🤷 Bilmiyorum' },
+    ],
+  },
+  { key: 'boyali', label: 'Kaç parça boyalı?', type: 'number', suffix: 'parça', defaultValue: '0', allowZero: true },
+  { key: 'degisen', label: 'Kaç parça değişen?', type: 'number', suffix: 'parça', defaultValue: '0', allowZero: true },
+];
+
+/** Elektronikte alıcının ilk sorduğu üç şey. */
+const ELECTRONICS_FIELDS: FieldDef[] = [
+  {
+    key: 'kutu',
+    label: 'Kutusu / faturası',
+    type: 'select',
+    options: [
+      { value: 'var', label: '📦 Duruyor' },
+      { value: 'yok', label: '🗑️ Yok' },
+    ],
+  },
+  {
+    key: 'ekran',
+    label: 'Ekran durumu',
+    type: 'select',
+    options: [
+      { value: 'saglam', label: '✨ Sağlam' },
+      { value: 'cizik', label: '🩹 Çizik var' },
+      { value: 'kirik', label: '💔 Kırık / değişmiş' },
+    ],
+  },
+  {
+    key: 'pil',
+    label: 'Pil sağlığı',
+    type: 'number',
+    suffix: '%',
+    hint: 'Telefon/laptop ise yaz, bilmiyorsan boş bırak.',
+  },
+];
+
+interface ManualBase extends Pick<AssetTypeDef, 'id' | 'label' | 'category' | 'emoji' | 'keywords'> {
+  /** Kategoriye özel kondisyon soruları. */
+  extra?: FieldDef[];
+  describeLabel?: string;
+}
+
+const MANUAL_BASE: ManualBase[] = [
+  {
+    id: 'manual_vehicle',
+    label: 'Araç',
+    category: 'vehicle',
+    emoji: '🚗',
+    keywords: ['araba', 'otomobil', 'motosiklet', 'araç'],
+    extra: VEHICLE_FIELDS,
+    describeLabel: 'Marka, model, yıl',
+  },
+  {
+    id: 'manual_electronics',
+    label: 'Elektronik',
+    category: 'electronics',
+    emoji: '📱',
+    keywords: ['telefon', 'bilgisayar', 'laptop', 'tablet', 'konsol'],
+    extra: ELECTRONICS_FIELDS,
+    describeLabel: 'Marka, model',
+  },
   { id: 'manual_photo', label: 'Fotoğraf / Kamera', category: 'photography', emoji: '📷', keywords: ['kamera', 'lens', 'objektif', 'fotoğraf'] },
   { id: 'manual_watch', label: 'Saat', category: 'watch', emoji: '⌚', keywords: ['saat', 'kol saati', 'rolex'] },
   { id: 'manual_bicycle', label: 'Bisiklet / Scooter', category: 'bicycle', emoji: '🚲', keywords: ['bisiklet', 'scooter', 'motor'] },
@@ -300,14 +387,22 @@ const MANUAL_BASE: Array<Pick<AssetTypeDef, 'id' | 'label' | 'category' | 'emoji
   { id: 'manual_other', label: 'Diğer (ne olursa)', category: 'other', emoji: '📦', keywords: ['diğer', 'başka'] },
 ];
 
-export const MANUAL_TYPES: AssetTypeDef[] = MANUAL_BASE.map((base) => ({
-  ...base,
-  unit: 'piece' as const,
-  pricing: 'manual3' as const,
-  fields: [
-    { key: 'aciklama', label: 'Nesi var, nasıl bir şey?', type: 'text' as const, placeholder: 'Marka, model, ne olduğu…' },
-    { key: 'adet', label: 'Kaç tane?', type: 'number' as const, suffix: 'adet', defaultValue: '1' },
-    CONDITION_FIELD,
-  ],
-  hint: 'Üç fiyatı sen belirlersin.',
-}));
+export const MANUAL_TYPES: AssetTypeDef[] = MANUAL_BASE.map(
+  ({ extra, describeLabel, ...base }) => ({
+    ...base,
+    unit: 'piece' as const,
+    pricing: 'manual3' as const,
+    fields: [
+      {
+        key: 'aciklama',
+        label: 'Nesi var, nasıl bir şey?',
+        type: 'text' as const,
+        placeholder: describeLabel ?? 'Marka, model, ne olduğu…',
+      },
+      { key: 'adet', label: 'Kaç tane?', type: 'number' as const, suffix: 'adet', defaultValue: '1' },
+      CONDITION_FIELD,
+      ...(extra ?? []),
+    ],
+    hint: 'Fiyatını bilmiyorsan tahmin ederiz; bilirsen sen söyle.',
+  }),
+);

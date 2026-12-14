@@ -28,6 +28,11 @@ export interface FieldDef {
   required?: boolean;
   /** Sayısal alanlar için varsayılan. */
   defaultValue?: string;
+  /**
+   * Sayısal alanda sıfır geçerli bir cevap mı.
+   * "Kaç parça boyalı?" için 0 anlamlı; "Kaç tane?" için değil.
+   */
+  allowZero?: boolean;
 }
 
 /**
