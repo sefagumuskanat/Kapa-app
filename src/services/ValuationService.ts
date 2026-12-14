@@ -106,7 +106,7 @@ class ValuationServiceImpl implements IValuationService {
       priced = this.unavailable('Tür tanımı bulunamadı', asset);
     } else if (autoPriced && !isPremium) {
       // Ücretsiz kademede piyasa fiyatı çekilmez; kullanıcının girdiği değer geçerli.
-      priced = this.priceFromDeclaredSale(asset, 'Ücretsiz kademe — fiyatı sen güncelliyorsun');
+      priced = this.priceFromDeclaredSale(asset, 'Senin girdiğin değer — otomatiği Premium’da');
     } else if (type.pricing === 'metal') {
       priced = await this.priceFromMetal(asset, currency);
     } else if (type.pricing === 'quote') {

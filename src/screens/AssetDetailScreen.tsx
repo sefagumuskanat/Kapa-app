@@ -40,14 +40,30 @@ const SOURCE_LABEL: Record<AcquisitionSource, string> = {
 
 export function AssetDetailScreen({ navigation, route }: Props) {
   const { assetId } = route.params;
-  const { assets, valuations, deleteAsset, offline } = useApp();
+  const { assets, valuations, deleteAsset, offline, isPremium } = useApp();
 
   const asset = useMemo(() => assets.find((item) => item.id === assetId) ?? null, [assets, assetId]);
   const valuation = valuations[assetId] ?? null;
   const assetType = getAssetType(asset?.typeId);
   const typeFields = assetType?.fields ?? [];
-  // Altın/gümüş otomatik; diğerleri kullanıcı elini değdirmeden bayatlar.
-  const needsManualUpdate = assetType != null && assetType.pricing !== 'metal';
+  /**
+   * Burada iki ayrı soru var ve eskiden tek bayrakla karıştırılıyordu:
+   *
+   *   1. Bu kalemin fiyatı piyasadan ÇEKİLEBİLİR Mİ?  → canAutoPrice
+   *      (altın, gümüş, döviz, kripto çekilebilir; ev, pırlanta, mobilya hayır)
+   *   2. Bu kullanıcıda ÇEKİLİYOR MU?                  → canAutoPrice && isPremium
+   *      (otomatik güncelleme premium özelliği)
+   *
+   * Eski kod yalnızca `pricing !== 'metal'` diye bakıyordu. Sonuçta iki yerde
+   * kullanıcıya yalan söylüyordu: ücretsiz kademedeki altın sahibine
+   * "fiyatını piyasadan çekemiyoruz" diyordu (çekebiliyoruz, çekmiyoruz —
+   * farklı şey), premium kullanıcının dövizine de aynısını diyordu (hâlbuki
+   * onunki canlı fiyattan hesaplanıyordu).
+   */
+  const canAutoPrice =
+    assetType != null && (assetType.pricing === 'metal' || assetType.pricing === 'quote');
+  const autoPriceOn = canAutoPrice && isPremium;
+  const needsManualUpdate = assetType != null && !autoPriceOn;
 
   if (!asset) {
     return (
@@ -246,8 +262,15 @@ export function AssetDetailScreen({ navigation, route }: Props) {
       {needsManualUpdate ? (
         <Card style={styles.card}>
           <Text style={[typography.subheading, styles.cardTitle]}>🔄 Değerini güncelle</Text>
+          {/*
+            İki ayrı doğru, iki ayrı cümle. Fiyatı çekilebilen kaleme
+            "çekemiyoruz" demek yalan; çekilemeyen kaleme "premium'la çekeriz"
+            demek de yalan. Hangisiyse onu yazıyoruz.
+          */}
           <Text style={[typography.body, styles.muted]}>
-            Bunun fiyatını piyasadan çekemiyoruz. Son güncelleme:{' '}
+            {canAutoPrice
+              ? 'Bunun fiyatını piyasadan çekebiliyoruz — otomatik güncellemesi Premium’da. Ücretsiz sürümde değeri sen giriyorsun. Son güncelleme: '
+              : 'Bunun piyasada tek tek takip edilen bir fiyatı yok; Premium’da da olmayacak. O yüzden değerini sana soruyoruz. Son güncelleme: '}
             {formatRelativeTime(asset.valueUpdatedAt ?? asset.updatedAt)}.
           </Text>
           <Button
@@ -257,6 +280,29 @@ export function AssetDetailScreen({ navigation, route }: Props) {
             icon="refresh"
             fullWidth
           />
+
+          {/*
+            Fiyatı çekilebilen ama ücretsiz kademede olduğu için çekilmeyen
+            kalem. Kullanıcıya neden elle girdiğini söylemezsek, uygulamanın
+            beceremediğini sanır. Söylerken de abartmıyoruz: premium'un
+            yaptığı iş bu kalemin fiyatını kendisinin güncellemesi, başka
+            bir şey vadetmiyoruz.
+          */}
+          {canAutoPrice ? (
+            <View style={styles.upsell}>
+              <Text style={[typography.caption, styles.upsellText]}>
+                ⚡ İstesek çekeriz: Premium alırsan bunu elle girmene gerek kalmaz,
+                güncel piyasa fiyatından kendimiz hesaplarız.
+              </Text>
+              <Button
+                label="Otomatik olsun (Premium)"
+                onPress={() => navigation.navigate('Paywall', { source: 'auto-price' })}
+                variant="secondary"
+                icon="sparkles-outline"
+                fullWidth
+              />
+            </View>
+          ) : null}
         </Card>
       ) : (
         <Card style={styles.card}>
@@ -293,6 +339,8 @@ const styles = StyleSheet.create({
   valueStack: { gap: spacing.sm },
   valueRow: { flexDirection: 'row', gap: spacing.sm },
   card: { gap: spacing.md },
+  upsell: { gap: spacing.sm },
+  upsellText: { color: colors.textMuted },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { color: colors.text },
   muted: { color: colors.textMuted },

@@ -25,10 +25,14 @@ import { Currency, MetalKind, ValuationSource } from '@/types';
  *      Anahtarsız, CORS açık. Gram altın, gram gümüş, ons, USD/EUR/GBP/CHF
  *      ve ziynet kalemleri (çeyrek/yarım/tam/ata, eski-yeni tarih ayrı) tek
  *      yanıtta geliyor. USD değeri TCMB'ninkiyle örtüşüyor.
- *      ⚠ v1, 1 Şubat 2027'de kapanacağını kendi yanıtında duyuruyor. v2
- *      ücretsiz ama anahtar istiyor → GRAMHANE_API_KEY doldurulursa v2'ye
- *      geçer. Anahtar girilmezse v1 denenir; o da kapanınca zincir TCMB ve
- *      demo tabloya düşer, uygulama çökmez.
+ *      ⚠ v1, 1 Şubat 2027'de kapanacağını kendi yanıtında duyuruyor ve o
+ *      tarihten sonra HTTP 410 dönecek. v2 de ücretsiz ama anahtar istiyor:
+ *      EXPO_PUBLIC_GRAMHANE_KEY doluysa /v2/prices.json?key=… çağrılır.
+ *      Yanıtın yapısı değişmiyor, yalnızca adres ve anahtar ekleniyor.
+ *      Anahtar girilmezse v1 denenir; o da kapanınca zincir TCMB ve demo
+ *      tabloya düşer, uygulama çökmez.
+ *      Hata kodları: 401 anahtar yok, 403 anahtar geçersiz ya da kayıtlı
+ *      olmadığı yerden çağrılmış, 429 kota aşıldı (Retry-After saniye verir).
  *
  *  - TCMB      https://www.tcmb.gov.tr/kurlar/today.xml
  *      Resmî, anahtarsız. Günde bir yayınlanır, canlı değildir.
@@ -62,16 +66,34 @@ export interface IPriceFeed {
 export const USE_LIVE_FEED = true;
 
 /**
- * Gramhane v2 anahtarı. Ücretsiz: https://api.gramhane.com/#anahtar
- * Boş bırakılırsa v1 kullanılır — v1 1 Şubat 2027'de kapanıyor, o yüzden
- * yayına çıkmadan önce buranın doldurulması gerekiyor.
+ * Gramhane v2 anahtarı.
  *
- * Not: mobil uygulamada anahtar istemciye gömülür, bu kaçınılmazdır
- * (uygulamanın sunucusu yok, olmaması da bilinçli bir tercih). Bu anahtar
- * halka açık bir fiyat servisinin ücretsiz kotası içindir, hassas bir
- * kimlik bilgisi değildir.
+ * NASIL ALINIR (bir defalık, ücretsiz, onay beklemek yok):
+ *   1. https://gramhane.com/register — hesap aç (yoksa).
+ *   2. https://gramhane.com/login?don=api — giriş yap.
+ *   3. Anahtar oluştururken "uygulama adı" sorulur → KAPAMETRE yaz.
+ *      (Web adresi alanı web siteleri için; bizimki mobil uygulama.)
+ *   4. Çıkan anahtarı proje kökündeki .env dosyasına yaz:
+ *         EXPO_PUBLIC_GRAMHANE_KEY=buraya_anahtar
+ *
+ * Anahtar KODA GÖMÜLMÜYOR, .env'den okunuyor ve .env git'e girmiyor.
+ * Expo `EXPO_PUBLIC_` ile başlayan değişkenleri derleme sırasında pakete
+ * koyar; yani telefona giden uygulamanın içinde yine bulunur. Bu
+ * kaçınılmaz: uygulamanın sunucusu yok (olmaması bilinçli tercih), istek
+ * doğrudan telefondan çıkıyor. Sakıncası da yok — bu, halka açık bir fiyat
+ * servisinin ücretsiz kota anahtarı; parola ya da kişisel veri değil.
+ * Yine de .env'de tutmamızın sebebi, anahtarın depoya ve ekran
+ * görüntülerine sızmaması ve gerektiğinde yeniden derlemeden önce tek
+ * yerden değiştirilebilmesi.
+ *
+ * Boş bırakılırsa v1 kullanılır. v1 1 ŞUBAT 2027'de kapanıyor ve sonrasında
+ * HTTP 410 dönüyor; o tarihten önce doldurulmazsa maden fiyatları demo
+ * tabloya düşer (uygulama çökmez ama rakamlar canlı olmaz).
+ *
+ * Kota: dakikada 60 istek / IP, aylık sınır yok. Bizim önbelleğimiz 5
+ * dakika, yani tek kullanıcı bu sınıra yaklaşamaz bile.
  */
-export const GRAMHANE_API_KEY = '';
+export const GRAMHANE_API_KEY = process.env.EXPO_PUBLIC_GRAMHANE_KEY ?? '';
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
@@ -258,7 +280,15 @@ export class GramhaneClient {
 
   private async fetchSnapshot(): Promise<GramhaneSnapshot | null> {
     try {
-      const data = (await fetchJson(this.url())) as {
+      /**
+       * Kendimizi tanıtıyoruz. Gramhane v2'yi anahtarlı yapma gerekçesi
+       * olarak "verinin kim tarafından, ne için çekildiğinin bilinmemesi"ni
+       * gösteriyor; bu başlık o isteğin karşılığı. Tarayıcıda User-Agent
+       * yasaklı başlıktır, sessizce yok sayılır ve preflight tetiklemez —
+       * yani web sürümünü bozmuyor, telefonda ise gidiyor. Kullanıcıya dair
+       * hiçbir şey taşımıyor, yalnızca uygulamanın adını.
+       */
+      const data = (await fetchJson(this.url(), { 'user-agent': 'KAPAMETRE/1.0' })) as {
         meta?: { status?: string };
         kurlar?: Record<string, unknown>;
         ziynet_ve_diger?: Record<string, unknown>;
@@ -278,7 +308,25 @@ export class GramhaneClient {
       if (Object.keys(kurlar).length === 0) return null;
 
       return { kurlar, ziynet, fetchedAt: new Date().toISOString() };
-    } catch {
+    } catch (error) {
+      /**
+       * Anahtar hatalarını yutmuyoruz. Zincir yine demo tabloya düşer ve
+       * uygulama çalışır ama geliştirici "neden canlı fiyat gelmiyor"u
+       * tahmin etmek zorunda kalmasın: 401 anahtar yok, 403 anahtar
+       * geçersiz/yanlış yerden, 429 kota aşıldı.
+       */
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        const message = error instanceof Error ? error.message : String(error);
+        const hint =
+          message.includes('401') || message.includes('403')
+            ? ' → EXPO_PUBLIC_GRAMHANE_KEY eksik ya da geçersiz (.env dosyasına bak)'
+            : message.includes('429')
+              ? ' → dakikalık kota aşıldı, önbellek süresi artırılmalı'
+              : message.includes('410')
+                ? ' → v1 kapanmış, v2 anahtarı girilmeli'
+                : '';
+        console.warn(`[KAPA] Gramhane isteği başarısız: ${message}${hint}`);
+      }
       return null;
     }
   }
@@ -522,8 +570,8 @@ export class LivePriceFeed implements IPriceFeed {
 
 /* ------------------------------------------------------------------ */
 
-async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetchWithTimeout(url);
+async function fetchJson(url: string, headers?: Record<string, string>): Promise<unknown> {
+  const response = await fetchWithTimeout(url, headers);
   return response.json();
 }
 
@@ -532,13 +580,16 @@ async function fetchText(url: string): Promise<string> {
   return response.text();
 }
 
-async function fetchWithTimeout(url: string): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  extraHeaders?: Record<string, string>,
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
-      headers: { accept: 'application/json, text/xml, */*' },
+      headers: { accept: 'application/json, text/xml, */*', ...extraHeaders },
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response;

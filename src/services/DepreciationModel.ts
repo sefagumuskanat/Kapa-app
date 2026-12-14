@@ -306,7 +306,27 @@ export function estimateRetention(
   const retention = clamp(curveRetention * conditionMultiplier * attributeProduct, 0.02, 1);
 
   const factors: string[] = [];
-  if (safeYears >= 0.1) {
+  /**
+   * Eskime cümlesini EĞRİNİN ŞEKLİ belirler, kategori adı değil.
+   *
+   * Eğri düzse (decay 0 ya da atZero = floor) geçen yılın değere hiçbir
+   * etkisi yoktur; o hâlde yılı anmak yanlış bilgi verir. İki örnek:
+   *   - Altın/gümüş/döviz/kripto: düz ve oran 1 → söylenecek bir şey yok.
+   *     Eskiden "3 yıl 5 ay eskimiş → reel olarak %100 kalmış" deniyordu,
+   *     yani kullanıcıya altının eskidiği ima ediliyordu.
+   *   - Koleksiyon: düz ama oran 0,95 → bu kesinti yaşlanmadan değil,
+   *     baştan kabul ettiğimiz paydan geliyor. Yılı anarak söylemek
+   *     "3 yılda %5 kaybetti" izlenimi veriyordu; hâlbuki 10 yıl da geçse
+   *     aynı oran çıkıyor.
+   */
+  const curveIsFlat = curve.decay === 0 || curve.atZero === curve.floor;
+  if (curveIsFlat) {
+    if (curveRetention < 1) {
+      factors.push(
+        `Yıllar geçmekle eskimiyor; reel olarak ${formatRetention(curveRetention)} kabul ediyoruz`,
+      );
+    }
+  } else if (safeYears >= 0.1) {
     /**
      * Ek kullanmıyoruz: yüzdeye gelen ek sayının OKUNUŞUNA göre değişiyor
      * (%15'i ama %47'si, %50'si ama %100'ü). Cümleyi eksiz kurmak,

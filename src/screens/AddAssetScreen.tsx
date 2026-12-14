@@ -143,14 +143,35 @@ export function AddAssetScreen({ navigation, route }: Props) {
       years,
       values,
     );
-    const quantity = parseNumber(values.adet) ?? 1;
+    /**
+     * Fiyatı piyasadan çekilebilen kalemde (altın, gümüş, döviz, kripto)
+     * enflasyon tahmini GÖSTERİLMEZ.
+     *
+     * Sebebi: bu kalemlerin fiyatı TÜFE'yi takip etmiyor, bambaşka
+     * hareket ediyor. Ölçtük — 2023 ortasında 27.000 ₺'ye alınmış 3 çeyrek
+     * için enflasyon tahmini 82.652 ₺ veriyordu, gerçek piyasa değeri ise
+     * ~28.400 ₺. Üç kat sapma. Üstelik bu sayı, kullanıcının doldurması
+     * gereken boş "güncel değer" kutusunun hemen üstünde duruyordu; yani
+     * yanlış rakamı kutuya kopyalaması için davetiye çıkarıyorduk.
+     *
+     * Bu kalemlerde doğru rakam zaten erişilebilir: premium'da biz
+     * çekiyoruz, ücretsiz sürümde kullanıcı kendi giriyor. Tahmin, gerçek
+     * fiyatın BİLİNMEDİĞİ kalemler (araç, elektronik, mobilya…) içindir.
+     */
+    if (!depreciation.usesEstimate) return null;
+
+    /**
+     * `cost` TOPLAM alış bedelidir, birim fiyat değil — alanın etiketi de
+     * öyle diyor. Burada eskiden ayrıca adetle çarpılıyordu; 3 çeyreği
+     * 27.000 ₺'ye alan kullanıcıya önizlemede 81.000 ₺ gösteriyordu.
+     * Kaydettikten sonraki rakam ise 27.000 ₺ çıkıyordu, yani kullanıcı
+     * kaydetmeden önce gördüğü sayıyı kaydettikten sonra bulamıyordu.
+     */
     return {
-      value: cost * quantity * inflation.factor * depreciation.retention,
+      value: cost * inflation.factor * depreciation.retention,
       years,
       factors: [
-        `O günkü ${formatTl(cost * quantity)} bugün ${formatTl(
-          cost * quantity * inflation.factor,
-        )} ediyor`,
+        `O günkü ${formatTl(cost)} bugün ${formatTl(cost * inflation.factor)} ediyor`,
         ...depreciation.factors,
       ],
     };
@@ -233,9 +254,17 @@ export function AddAssetScreen({ navigation, route }: Props) {
      * Alış fiyatı + yıl varsa bugünkü değeri TAHMİN edebiliyoruz, dolayısıyla
      * güncel değeri sormak zorunda değiliz. Kullanıcı yine de girerse onunki
      * geçerli olur — kendi bildiği fiyat her zaman modelden üstündür.
+     *
+     * Koşulu `estimatePreview`'ya bağlıyoruz, kendi başımıza yeniden
+     * kurmuyoruz: ekranda tahmin kartı görünmüyorsa kaydederken de tahmine
+     * güvenilmemeli. Eskiden iki yerde ayrı ayrı hesaplanıyordu ve
+     * ayrışmışlardı — altın/döviz/kripto için kart gösterilmiyor olmasına
+     * rağmen `canEstimate` true çıkıyor, böylece "güncel değer" alanı
+     * zorunlu olmaktan çıkıyordu. Sonuç: kullanıcı altınını değer girmeden
+     * kaydediyor, değerleme de enflasyon tahminine düşüyordu — 3 çeyrekte
+     * 82.652 ₺ yazan, gerçeği ~28.400 ₺ olan o rakam.
      */
-    const canEstimate =
-      !purchaseUnknown && parsedPurchase != null && parsedPurchase > 0 && errors.year == null;
+    const canEstimate = estimatePreview != null;
 
     let declaredSaleValue: number | null = null;
     let manualPrices: Asset['manualPrices'] = null;
@@ -266,7 +295,11 @@ export function AddAssetScreen({ navigation, route }: Props) {
     setSaving(true);
     try {
       const id = editing?.id ?? createId('asset');
-      const quantity = parseNumber(values.adet ?? values.gram) ?? 1;
+      // Sıfıra bölmeye karşı: miktar her zaman pozitif olmalı. Formda zaten
+      // sıfır kabul edilmiyor ama lot maliyeti buna bölündüğü için burada da
+      // güvence altına alıyoruz — Infinity bir kullanıcıya gösterilemez.
+      const parsedQuantity = parseNumber(values.adet ?? values.gram);
+      const quantity = parsedQuantity != null && parsedQuantity > 0 ? parsedQuantity : 1;
 
       const asset: Asset = {
         id,
@@ -283,8 +316,17 @@ export function AddAssetScreen({ navigation, route }: Props) {
             id: editing?.lots[0]?.id ?? createId('lot'),
             assetId: id,
             acquiredAt: acquiredAtFromYear(parsedYear) ?? editing?.lots[0]?.acquiredAt ?? nowIso(),
-            quantity: 1,
-            unitCost: parsedPurchase,
+            /**
+             * Lot'un miktarı varlığın miktarıdır. Eskiden buraya sabit 1
+             * yazılıyordu; 20 gram altının detayında "1. alım · 1 gram"
+             * görünüyordu. Modelde `unitCost` adı üstünde BİRİM maliyet ve
+             * toplam `unitCost × quantity` diye hesaplanıyor, o yüzden
+             * kullanıcının girdiği toplam bedeli miktara bölüyoruz —
+             * böylece hem ekranda doğru miktar yazıyor hem de toplam
+             * maliyet girilen rakamın aynısı çıkıyor.
+             */
+            quantity,
+            unitCost: parsedPurchase == null ? null : parsedPurchase / quantity,
             currency: 'TRY',
             source: purchaseUnknown ? 'unknown' : purchaseSource,
           },
@@ -494,7 +536,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
             </Text>
 
             <Input
-              label="Alış fiyatı"
+              label="Alış fiyatı (toplam)"
               value={purchaseUnknown ? '' : purchasePrice}
               onChangeText={setPurchasePrice}
               keyboardType="decimal-pad"
@@ -594,8 +636,9 @@ export function AddAssetScreen({ navigation, route }: Props) {
             <Card style={styles.section}>
               <Text style={[typography.subheading, styles.cardTitle]}>🏷️ Bugün kaç para eder?</Text>
               <Text style={[typography.caption, styles.muted]}>
-                Otomatik fiyat takibi premium özelliği. Ücretsiz sürümde değeri sen
-                giriyorsun, biz de ara ara güncellemeni hatırlatıyoruz.
+                Bunun fiyatını piyasadan çekebiliyoruz — istesek çekeriz, ama otomatik
+                güncellemesi Premium’da. Ücretsiz sürümde değeri sen giriyorsun, biz de
+                ara ara güncellemeni hatırlatıyoruz.
               </Text>
               <Input
                 label="Toplam güncel değeri"
