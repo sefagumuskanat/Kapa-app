@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { getAssetType } from '@/catalog';
 import { Asset, ValuationSnapshot } from '@/types';
 import { CATEGORY_EMOJI } from '@/content/vibes';
 import {
@@ -10,7 +11,8 @@ import {
   CONDITION_LABEL,
   formatCurrency,
   formatSignedCurrency,
-  UNIT_LABEL,
+  formatQuantity,
+  unitLabel,
 } from '@/utils/format';
 
 interface AssetRowProps {
@@ -44,7 +46,7 @@ export function AssetRow({ asset, valuation, onPress }: AssetRowProps) {
           {asset.name}
         </Text>
         <Text style={[typography.caption, styles.meta]} numberOfLines={1}>
-          {CATEGORY_LABEL[asset.category]} · {formatQuantity(asset)} · {CONDITION_LABEL[asset.condition]}
+          {CATEGORY_LABEL[asset.category]} · {describeQuantity(asset)} · {CONDITION_LABEL[asset.condition]}
         </Text>
       </View>
 
@@ -70,11 +72,9 @@ export function AssetRow({ asset, valuation, onPress }: AssetRowProps) {
   );
 }
 
-function formatQuantity(asset: Asset): string {
-  const quantity = Number.isInteger(asset.quantity)
-    ? asset.quantity.toString()
-    : asset.quantity.toString().replace('.', ',');
-  return `${quantity} ${UNIT_LABEL[asset.unit]}`;
+function describeQuantity(asset: Asset): string {
+  const symbol = getAssetType(asset.typeId)?.quote?.symbol;
+  return `${formatQuantity(asset.quantity)} ${unitLabel(asset.unit, symbol)}`;
 }
 
 const styles = StyleSheet.create({

@@ -27,6 +27,8 @@ import {
   formatRelativeTime,
   formatSignedCurrency,
   UNIT_LABEL,
+  formatQuantity,
+  unitLabel,
 } from '@/utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AssetDetail'>;
@@ -97,7 +99,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
   return (
     <Screen
       title={asset.name}
-      subtitle={`${CATEGORY_LABEL[asset.category]} · ${asset.quantity} ${UNIT_LABEL[asset.unit]} · ${
+      subtitle={`${CATEGORY_LABEL[asset.category]} · ${formatQuantity(asset.quantity)} ${unitLabel(asset.unit, assetType?.quote?.symbol)} · ${
         CONDITION_LABEL[asset.condition]
       }`}
       offline={offline}
@@ -157,7 +159,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
               <View key={lot.id} style={styles.lotRow}>
                 <View style={styles.lotBody}>
                   <Text style={[typography.bodyStrong, styles.lotTitle]}>
-                    {index + 1}. alım · {lot.quantity} {UNIT_LABEL[asset.unit]}
+                    {index + 1}. alım · {formatQuantity(lot.quantity)} {unitLabel(asset.unit, assetType?.quote?.symbol)}
                   </Text>
                   <Text style={[typography.caption, styles.muted]}>
                     {formatDate(lot.acquiredAt)} · {SOURCE_LABEL[lot.source]}
@@ -250,7 +252,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
                 {component.name}
               </Text>
               <Text style={[typography.caption, styles.muted]}>
-                {component.quantity} {UNIT_LABEL[component.unit]} ·{' '}
+                {formatQuantity(component.quantity)} {UNIT_LABEL[component.unit]} ·{' '}
                 {CONDITION_LABEL[component.condition]}
               </Text>
             </View>

@@ -14,6 +14,7 @@ export type { IAuthService, RegistrationInput } from './AuthService';
 
 export {
   reminderService,
+  primeNotifications,
   FREQUENCY_DAYS,
   FREQUENCY_LABEL,
   DEFAULT_REMINDER,

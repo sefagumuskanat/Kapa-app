@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { getAssetType } from '@/catalog';
 import { localStore, STORAGE_KEYS } from '@/data/storage';
 import { Asset, ReminderFrequency, ReminderSettings } from '@/types';
@@ -125,6 +127,22 @@ class ReminderServiceImpl implements IReminderService {
       }
       if (!granted) return false;
 
+      /**
+       * Android 8'den beri her bildirim bir kanala bağlı olmak zorunda.
+       * Kanal açılmadığında sistem bildirimi düşük öncelikli bir yedek
+       * kanala atıyor; kullanıcı sessize alınmış bir hatırlatma görüyor ya
+       * da hiç görmüyordu. Kanalı burada açıyoruz, kimlik de tetikleyiciye
+       * veriliyor.
+       */
+      if (Platform.OS === 'android') {
+        await notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+          name: 'Değer hatırlatmaları',
+          description: 'Elle girdiğin değerler bayatlayınca haber veririz.',
+          importance: notifications.AndroidImportance?.DEFAULT ?? 3,
+          sound: 'default',
+        });
+      }
+
       await notifications.cancelAllScheduledNotificationsAsync();
       const nudge = pickNudge();
       await notifications.scheduleNotificationAsync({
@@ -133,6 +151,7 @@ class ReminderServiceImpl implements IReminderService {
           type: 'timeInterval',
           seconds: FREQUENCY_DAYS[settings.frequency] * 86_400,
           repeats: true,
+          ...(Platform.OS === 'android' ? { channelId: REMINDER_CHANNEL_ID } : {}),
         },
       });
       return true;
@@ -150,6 +169,34 @@ class ReminderServiceImpl implements IReminderService {
     } catch {
       /* yoksay */
     }
+  }
+}
+
+/** Android bildirim kanalı kimliği. */
+const REMINDER_CHANNEL_ID = 'kapametre-hatirlatma';
+
+/**
+ * Uygulama açıkken gelen bildirimi de gösterir.
+ *
+ * Varsayılan davranışta ön plandaki bildirim hiç çizilmiyor: kullanıcı
+ * uygulamayı açık tutuyorsa hatırlatmayı hiç görmüyordu. Hatırlatma bu
+ * uygulamada kapatılamaz bir özellik olduğu için bu sessiz kayıp kabul
+ * edilemezdi.
+ */
+export async function primeNotifications(): Promise<void> {
+  const notifications = await loadNotifications();
+  if (!notifications?.setNotificationHandler) return;
+  try {
+    notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      }),
+    });
+  } catch {
+    /* bildirim altyapısı yoksa uygulama çalışmaya devam eder */
   }
 }
 

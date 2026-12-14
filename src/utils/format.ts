@@ -98,6 +98,30 @@ export const UNIT_LABEL: Record<MeasurementUnit, string> = {
   set: 'set',
 };
 
+/**
+ * Miktarı Türkçe yazımla gösterir: 0,25 · 1.234,5 · 1.000
+ *
+ * Detay ekranı eskiden sayıyı ham haliyle basıyordu, kriptoda "0.25 adet"
+ * görünüyordu. Küsurat en fazla 8 hane (kripto için gerekli), sondaki
+ * sıfırlar atılır.
+ */
+export function formatQuantity(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  if (Number.isInteger(value)) return groupDigits(value);
+  const fixed = value.toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
+  const [whole, frac] = fixed.split('.');
+  const grouped = groupDigits(Number(whole));
+  return frac ? `${grouped},${frac}` : grouped;
+}
+
+/**
+ * Birim etiketi. Döviz ve kriptoda "adet" demek yanlış: orada birim paranın
+ * kendisidir. Tür tanımında `quote.symbol` varsa (BTC, USD…) o kullanılır.
+ */
+export function unitLabel(unit: MeasurementUnit, symbol?: string | null): string {
+  return symbol ?? UNIT_LABEL[unit];
+}
+
 export const SCENARIO_LABEL: Record<ValuationScenario, string> = {
   fast: 'Hızlı Satış',
   normal: 'Normal Satış',

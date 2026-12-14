@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BRAND } from '@/content/vibes';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { primeNotifications } from '@/services';
 import { AppProvider } from '@/store/AppContext';
 import { colors, spacing } from '@/theme';
 import {
@@ -18,6 +19,15 @@ import {
 } from '@/theme/typography';
 
 export default function App() {
+  /**
+   * Bildirim davranışını açılışta bir kez kuruyoruz: uygulama ön plandayken
+   * gelen hatırlatma varsayılan olarak hiç çizilmiyor. Hatırlatma bu
+   * uygulamada kapatılamaz bir özellik olduğu için sessizce kaybolmamalı.
+   */
+  React.useEffect(() => {
+    void primeNotifications();
+  }, []);
+
   const [fontsLoaded, fontError] = useFonts({
     Baloo2_600SemiBold,
     Baloo2_700Bold,
