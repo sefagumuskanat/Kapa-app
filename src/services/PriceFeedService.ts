@@ -11,8 +11,10 @@ import { Currency, MetalKind, ValuationSource } from '@/types';
  * bile kurulmuyor). Küçük üçüncü taraf fiyat API'leri kayboluyor; uygulamanın
  * çekirdek işlevi tek bir tanesine bağlı olamaz.
  *
- *   Altın / gümüş / döviz : Gramhane  → TCMB (yalnız döviz) → demo tablo
- *   Kripto                : CoinGecko → demo tablo
+ *   Altın / gümüş  : Gramhane  → Truncgil → demo tablo
+ *   Ziynet sikkeler: Gramhane  → Truncgil → gram aritmetiği
+ *   Döviz          : Gramhane  → Truncgil → TCMB resmî → demo tablo
+ *   Kripto         : CoinGecko → demo tablo
  *
  * Her katman patlarsa bir sonrakine düşer, en sonda demo tablo var; yani
  * uygulama her koşulda rakam gösterir. Verinin canlı olup olmadığı
@@ -33,6 +35,16 @@ import { Currency, MetalKind, ValuationSource } from '@/types';
  *      tabloya düşer, uygulama çökmez.
  *      Hata kodları: 401 anahtar yok, 403 anahtar geçersiz ya da kayıtlı
  *      olmadığı yerden çağrılmış, 429 kota aşıldı (Retry-After saniye verir).
+ *
+ *  - Truncgil  https://finans.truncgil.com/v4/today.json
+ *      Anahtarsız, CORS açık, gzip. 87 kalem: döviz + gram has/gram altın +
+ *      gümüş + bütün ziynet sikkeleri. Gramhane'de olmayan reşat, hamit,
+ *      beşli ve gremse burada var. Gramhane düşerse ya da v2 anahtarı
+ *      alınamazsa altın bu sayede canlı kalır.
+ *      ⚠ Aynı kalemde iki sağlayıcı farklı rakam verebiliyor: çeyrek alışı
+ *      Truncgil'de 9.854 ₺, Gramhane'de 9.480 ₺ ölçüldü (%4). Truncgil
+ *      erime değerine yakın piyasa referansı, Gramhane kuyumcu alışı veriyor.
+ *      Bu yüzden Gramhane birinci, Truncgil yedek; etiket hangisi olduğunu yazar.
  *
  *  - TCMB      https://www.tcmb.gov.tr/kurlar/today.xml
  *      Resmî, anahtarsız. Günde bir yayınlanır, canlı değildir.
@@ -343,6 +355,175 @@ const GRAMHANE_METAL_CODE: Record<MetalKind, string> = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Truncgil — ikinci maden/sikke/döviz kaynağı (anahtarsız, CORS açık)    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * NEDEN VAR: Gramhane tek başına kaldığında altın tek bir küçük servise
+ * bağlı oluyordu. Altın bu uygulamanın en önemli kalemi; o kaynak düşerse
+ * ya da 1 Şubat 2027'de v1 kapanıp anahtar alınamazsa altın demo tabloya
+ * düşer, yani canlı fiyat diye bir şey kalmaz. Truncgil anahtar istemiyor,
+ * CORS'u açık (web sürümünde de çalışır) ve Gramhane'nin taşıdığı her şeyi
+ * taşıyor — üstelik Gramhane'de bulunmayan reşat, hamit, beşli ve gremse
+ * de burada var.
+ *
+ * 14 Aralık 2026'da bu ortamdan ölçüldü: HTTP 200,
+ * access-control-allow-origin: *, 87 kalem. Gram has 6.006,66 ₺,
+ * gümüş 69,04 ₺, USD 51,221 ₺ (TCMB'nin 51,2305'iyle örtüşüyor).
+ *
+ * DİKKAT — iki sağlayıcı aynı şeyi söylemiyor: Truncgil'in çeyrek alışı
+ * 9.854 ₺ iken Gramhane'ninki 9.480 ₺ idi (%4 fark). Truncgil erime
+ * değerine yakın bir piyasa referansı veriyor, Gramhane ise kuyumcunun
+ * gerçek alış fiyatını. İkisi de savunulabilir; bu yüzden Gramhane birinci
+ * sırada kalıyor ve Truncgil yalnızca o cevap vermediğinde devreye giriyor.
+ * Kaynak etiketi hangisinden geldiğini yazıyor, kullanıcı karanlıkta
+ * kalmıyor.
+ */
+interface TruncgilSnapshot {
+  /** Truncgil anahtarıyla: 'HAS', 'GRA', 'GUMUS', 'CEYREKALTIN', 'USD'… */
+  rows: Record<string, GramhanePair>;
+  fetchedAt: string;
+}
+
+/** Maden gram fiyatı. */
+const TRUNCGIL_METAL_CODE: Record<MetalKind, readonly string[]> = {
+  /**
+   * Önce HAS (gram has altın): bizim ağırlık modelimiz SAF gram üzerinden
+   * çalışıyor, dolayısıyla saf gram fiyatı doğru karşılık. GRA (gram altın)
+   * ufak bir prim taşıyor, yalnızca HAS gelmezse kullanılıyor.
+   */
+  gold: ['HAS', 'GRA'],
+  silver: ['GUMUS'],
+};
+
+/**
+ * Ziynet adlarının karşılığı. Soldaki anahtarlar Gramhane'nin adlandırması
+ * (katalogdaki feedKey'ler ona göre yazıldı); sağdakiler Truncgil'in.
+ * Truncgil eski/yeni tarih ayrımı yapmıyor, tek fiyat veriyor — gelen addaki
+ * "(Yeni)" / "(Eski)" eki bu yüzden ayıklanıyor.
+ */
+const TRUNCGIL_ZIYNET_CODE: Record<string, string> = {
+  'Çeyrek': 'CEYREKALTIN',
+  'Yarım': 'YARIMALTIN',
+  'Ziynet Lira': 'TAMALTIN',
+  'Tam': 'TAMALTIN',
+  'Cumhuriyet': 'CUMHURIYETALTINI',
+  'Ata': 'ATAALTIN',
+  'Reşat': 'RESATALTIN',
+  'Hamit': 'HAMITALTIN',
+  'Beşli': 'BESLIALTIN',
+  'Gremse': 'GREMSEALTIN',
+  "2.5'luk": 'IKIBUCUKALTIN',
+  'İkibuçuk': 'IKIBUCUKALTIN',
+  '22 Ayar Bilezik': 'YIA',
+};
+
+/** "Çeyrek (Yeni)" → "Çeyrek". Tarih ekini atar, boşlukları kırpar. */
+function stripMintDate(name: string): string {
+  return name.replace(/\s*\((?:Yeni|Eski)\)\s*$/i, '').trim();
+}
+
+/**
+ * Truncgil yanıtını ayrıştırır — YARIM GELEN GÖVDEYE TAHAMMÜLLÜ.
+ *
+ * Neden böyle bir şeye ihtiyaç var: bu ucu 14 Aralık 2026'da yarım saat
+ * boyunca izledik ve üç ayrı hâlde bulduk — (1) sağlam yanıt, 87 kalem;
+ * (2) bağlantının tamamen düşmesi; (3) gövdenin ortasından kesilmesi
+ * (6.760 bayt, son kayıt yarıda bittiği için JSON geçersiz). Üçüncüsünü
+ * curl de aynı şekilde aldı, yani kesen taraf bizim proxy'miz ya da
+ * çalışma ortamımız değil, sunucunun kendisi.
+ *
+ * Yanıt düz bir nesne: her kalem birbirinden bağımsız. Dolayısıyla kuyruğu
+ * kesilmiş bir gövdede kesilen kaydın ÖNCESİNDEKİ her şey sapasağlamdır.
+ * Önce normal JSON.parse denenir; patlarsa kalemler tek tek taranır ve
+ * yalnızca eksiksiz olanlar alınır. Veri uydurmuyoruz, yarım kalanı
+ * atıyoruz — eksik kalemler zaten zincirin bir alt halkasından gelir.
+ */
+export function parseTruncgilBody(body: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(body) as unknown;
+    if (parsed && typeof parsed === 'object') return parsed as Record<string, unknown>;
+    return null;
+  } catch {
+    /* aşağıda kalem kalem toplanıyor */
+  }
+
+  const rows: Record<string, unknown> = {};
+  // "ANAHTAR":{ ... }  — iç içe nesne yok, bu yüzden } ilk kapanışta biter.
+  const entry = /"([^"\\]+)"\s*:\s*\{([^{}]*)\}/g;
+  let match: RegExpExecArray | null;
+  while ((match = entry.exec(body)) != null) {
+    try {
+      rows[match[1]] = JSON.parse(`{${match[2]}}`);
+    } catch {
+      // yarıda kesilmiş kayıt; atlanır
+    }
+  }
+  return Object.keys(rows).length > 0 ? rows : null;
+}
+
+export class TruncgilClient {
+  private snapshot: CacheEntry<TruncgilSnapshot> | null = null;
+  private inFlight: Promise<TruncgilSnapshot | null> | null = null;
+
+  async getSnapshot(): Promise<TruncgilSnapshot | null> {
+    if (this.snapshot && Date.now() - this.snapshot.at < CACHE_TTL_MS) return this.snapshot.value;
+    if (this.inFlight) return this.inFlight;
+
+    this.inFlight = this.fetchSnapshot()
+      .then((value) => {
+        if (value) this.snapshot = { value, at: Date.now() };
+        return value;
+      })
+      .finally(() => {
+        this.inFlight = null;
+      });
+    return this.inFlight;
+  }
+
+  private async fetchSnapshot(): Promise<TruncgilSnapshot | null> {
+    try {
+      const body = await fetchTextWithHeaders('https://finans.truncgil.com/v4/today.json', {
+        'user-agent': 'KAPAMETRE/1.0',
+      });
+      const data = parseTruncgilBody(body);
+      if (!data) return null;
+
+      const rows: Record<string, GramhanePair> = {};
+      for (const [key, raw] of Object.entries(data)) {
+        if (typeof raw !== 'object' || raw == null) continue;
+        const row = raw as Record<string, unknown>;
+        const buying = Number(row.Buying);
+        const selling = Number(row.Selling);
+        /**
+         * Buying null ya da 0 gelen kalemler var (XU100, BRENT, ONS). Bunlar
+         * bizim işimize yaramıyor; sıfır fiyatı tabloya almıyoruz ki
+         * kullanıcının malı sessizce 0 ₺ değerlenmesin.
+         */
+        if (!Number.isFinite(buying) || buying <= 0) continue;
+        rows[key.toUpperCase()] = {
+          alis: buying,
+          satis: Number.isFinite(selling) && selling > 0 ? selling : buying,
+        };
+      }
+      if (Object.keys(rows).length === 0) return null;
+
+      return { rows, fetchedAt: new Date().toISOString() };
+    } catch (error) {
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn(`[KAPA] Truncgil isteği başarısız: ${message}`);
+      }
+      return null;
+    }
+  }
+
+  invalidate(): void {
+    this.snapshot = null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* TCMB — resmî döviz kuru (yalnızca yedek, web'de CORS yüzünden çalışmaz) */
 /* ------------------------------------------------------------------ */
 
@@ -422,19 +603,36 @@ export class LivePriceFeed implements IPriceFeed {
 
   constructor(
     private gramhane = new GramhaneClient(),
+    private truncgil = new TruncgilClient(),
     private tcmb = new TcmbFxClient(),
     private coingeckoUrl = 'https://api.coingecko.com/api/v3/simple/price',
   ) {}
 
-  /** Ziynet kalemlerinin gerçek piyasa fiyatı (çeyrek, tam, ata…). */
+  /**
+   * Ziynet kalemlerinin gerçek piyasa fiyatı (çeyrek, tam, ata…).
+   * null dönerse çağıran taraf gram aritmetiğine düşer — çökmez.
+   */
   async getZiynet(name: string): Promise<PriceQuote | null> {
     const snapshot = await this.gramhane.getSnapshot();
     const pair = snapshot?.ziynet[name];
-    if (!snapshot || !pair) return null;
+    if (pair) {
+      return {
+        unitPrice: pair.alis,
+        currency: 'TRY',
+        source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
+        isLive: true,
+      };
+    }
+
+    // Gramhane'de olmayan kalemler de var (reşat, beşli, hamit) — Truncgil'de var.
+    const code = TRUNCGIL_ZIYNET_CODE[stripMintDate(name)];
+    if (!code) return null;
+    const alt = (await this.truncgil.getSnapshot())?.rows[code];
+    if (!alt) return null;
     return {
-      unitPrice: pair.alis,
+      unitPrice: alt.alis,
       currency: 'TRY',
-      source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
+      source: liveSource('Piyasa fiyatı (Truncgil)'),
       isLive: true,
     };
   }
@@ -458,6 +656,22 @@ export class LivePriceFeed implements IPriceFeed {
         isLive: true,
       });
     }
+
+    const alt = await this.truncgil.getSnapshot();
+    if (alt) {
+      for (const code of TRUNCGIL_METAL_CODE[metal]) {
+        const row = alt.rows[code];
+        if (row) {
+          return this.store(key, {
+            unitPrice: row.alis,
+            currency: 'TRY',
+            source: liveSource('Piyasa fiyatı (Truncgil)'),
+            isLive: true,
+          });
+        }
+      }
+    }
+
     return this.fallback.getMetalGram(metal);
   }
 
@@ -483,7 +697,18 @@ export class LivePriceFeed implements IPriceFeed {
       });
     }
 
-    // 2) TCMB — resmî kur. Web'de CORS yüzünden sessizce başarısız olur.
+    // 2) Truncgil — yine serbest piyasa, CORS açık (web'de de çalışır).
+    const alt = (await this.truncgil.getSnapshot())?.rows[symbol.toUpperCase()];
+    if (alt) {
+      return this.store(key, {
+        unitPrice: alt.alis,
+        currency: 'TRY',
+        source: liveSource('Serbest piyasa kuru (Truncgil)'),
+        isLive: true,
+      });
+    }
+
+    // 3) TCMB — resmî kur. Web'de CORS yüzünden sessizce başarısız olur.
     const rates = await this.tcmb.getRates();
     const official = rates?.[symbol.toUpperCase()];
     if (official) {
@@ -564,6 +789,7 @@ export class LivePriceFeed implements IPriceFeed {
     this.cache.clear();
     this.cryptoCache = null;
     this.gramhane.invalidate();
+    this.truncgil.invalidate();
     this.tcmb.invalidate();
   }
 }
@@ -577,6 +803,14 @@ async function fetchJson(url: string, headers?: Record<string, string>): Promise
 
 async function fetchText(url: string): Promise<string> {
   const response = await fetchWithTimeout(url);
+  return response.text();
+}
+
+async function fetchTextWithHeaders(
+  url: string,
+  headers: Record<string, string>,
+): Promise<string> {
+  const response = await fetchWithTimeout(url, headers);
   return response.text();
 }
 

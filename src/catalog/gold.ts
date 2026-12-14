@@ -169,8 +169,12 @@ export const GOLD_TYPES: AssetTypeDef[] = [
     key: 'Cumhuriyet',
   }),
   // Beşli ve Reşat'ın beslemede kendi satırı yok; gram hesabı Ata oranıyla yapılır.
-  coin('gold_ata5', 'Beşli Ata Altın', 6.608 * 5, 0.9786, ['ata', 'beşli', 'beşibirlik']),
-  coin('gold_resat', 'Reşat Altın', 6.608, 0.9786, ['reşat', 'hamit']),
+  // Bu ikisi Gramhane'de yok ama Truncgil'de var; beslemede karşılıkları
+  // olduğu için gram aritmetiği yerine gerçek sikke fiyatı kullanılabiliyor.
+  coin('gold_ata5', 'Beşli Ata Altın', 6.608 * 5, 0.9786, ['ata', 'beşli', 'beşibirlik'], {
+    key: 'Beşli',
+  }),
+  coin('gold_resat', 'Reşat Altın', 6.608, 0.9786, ['reşat', 'hamit'], { key: 'Reşat' }),
   /**
    * Gremse ve İkibuçuk aynı ürün (2,5 liralık): ikisi de 16,52 g saf.
    * Kullanıcı hangi adı biliyorsa onu bulsun diye iki satır duruyor,
