@@ -9,8 +9,9 @@ kesiyor. Hedef kitle ciddi yatırımcı değil — merakından ya da eğlence ol
 bireysel kullanıcı. Ton buna göre: mahalle ağzı, şakacı, samimi.
 Expo SDK 57 + React Native 0.86 + React 19 + TypeScript.
 
-Bu depo **gerçek backend gerektirmeyen, tamamen tıklanabilir bir demo** üretir. Tüm servisler
-mock'tur; hiçbir canlı fiyat kaynağı, scraping veya gerçek API anahtarı içermez.
+Bu depo **gerçek backend gerektirmeyen** bir uygulama üretir: sunucu yok, hesap yok,
+scraping yok. Fiyatlar herkese açık uçlardan doğrudan çekilir ve her değerin yanında
+kaynağı yazar. Satın alma, reklam ve OCR katmanları hâlâ mock'tur.
 
 ---
 
@@ -65,6 +66,45 @@ npx expo start               # QR → Expo Go
 
 Proje güncel SDK'da olduğu için mağazadaki Expo Go doğrudan çalışır; ayrı bir
 geliştirme derlemesi (dev build) gerekmez.
+
+### Telefona kurulabilen APK
+
+`android/` ve `ios/` klasörleri **depoda tutulmaz**; `app.json`'dan üretilirler. APK'yı
+sıfırdan çıkarmak için gereken araç zinciri:
+
+| Araç | Sürüm | Nereden |
+| --- | --- | --- |
+| JDK | **17** | Gradle araç zinciri bunu ister, 21 yetmez |
+| Android SDK | platform 36 + build-tools 36.0.0 | `sdkmanager` |
+| NDK | 27.1.12297006 | `react-native/gradle/libs.versions.toml` bunu sabitler |
+| CMake | 3.30.5 | `ReactAndroid/build.gradle.kts` bunu ister |
+
+```bash
+export ANDROID_HOME=/yol/android-sdk
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" \
+           "ndk;27.1.12297006" "cmake;3.30.5"
+
+npx expo prebuild --platform android      # android/ üretir
+echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+cd android && ./gradlew assembleRelease
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+Tek mimariyle denemek çok daha hızlıdır (4 yerine 1 kez C++ derlenir):
+
+```bash
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+Derleme ağ olarak şu hostları ister: `services.gradle.org`, `dl.google.com`,
+`repo.maven.apache.org`, `repo.reactnative.dev`, `www.jitpack.io`.
+
+> **İmza uyarısı.** Expo'nun şablonu `release` yapısını da **debug anahtarıyla** imzalar.
+> Elden kurup denemek için sorun değil; Play Store'a çıkmadan önce gerçek bir keystore
+> üretilmeli. Keystore depoya **girmez** (`.gitignore`: `*.jks`, `*.p12`, `*.key`).
+
+Bulut derlemesi için `eas.json` hazırdır: `preview` profili APK, `production` profili
+Play Store için AAB üretir (`eas build -p android --profile preview`). Expo hesabı ister.
 
 ### Kurulumsuz çalışan sürüm
 
@@ -134,15 +174,29 @@ Hiç girmemişse **alış fiyatına** düşer ve bunu açıkça yazar — sıfı
 
 ### Fiyat kaynakları
 
-Canlı uçlar `PriceFeedService` içinde hazır; `USE_LIVE_FEED` ile açılır. Uç hata verirse
-otomatik olarak referans tabloya düşer, uygulama çalışmaya devam eder.
+Canlı besleme varsayılan olarak **açıktır** (`USE_LIVE_FEED`). Her varlık türü için bir
+yedekleme zinciri vardır; bir uç düşerse sıradaki denenir, hepsi düşerse referans tabloya
+inilir ve değer `isLive: false` ile işaretlenir — uygulama çalışmaya devam eder, ama
+canlılık iddiasında bulunmaz.
 
-| Varlık | Uç | Ücret |
-| --- | --- | --- |
-| Altın/gümüş (Kapalıçarşı) | `kapalicarsi.apiluna.org` | Ücretsiz, anahtarsız, 1 istek/sn |
-| Döviz (serbest) | aynı uç | Ücretsiz |
-| Döviz (resmî) | `tcmb.gov.tr/kurlar/today.xml` | Ücretsiz, günde bir yayın |
-| Kripto | `api.coingecko.com` | Ücretsiz, anahtarsız |
+| Varlık | Zincir |
+| --- | --- |
+| Altın / gümüş | Truncgil → Gramhane → demo tablo |
+| Ziynet sikkeler | Truncgil → Gramhane → gram aritmetiği |
+| Eski/yeni tarihli sikkeler | **Gramhane → Truncgil** (sıra ters; o ayrımı yalnızca Gramhane veriyor) |
+| Döviz | Truncgil → Gramhane → TCMB resmî → demo tablo |
+| Kripto | CoinGecko → demo tablo |
+
+Uçların hepsi ücretsiz ve anahtarsızdır. Gramhane'nin v2'si anahtar ister; anahtar
+`EXPO_PUBLIC_GRAMHANE_KEY` ile verilir (bkz. `.env.example`), verilmezse v1 kullanılır.
+
+İki not:
+
+- **TCMB yalnızca native'de çalışır.** CORS başlığı göndermediği için tarayıcıda
+  engellenir; zincirde bu yüzden sonda durur.
+- **Ölçek koruması.** Bir uç bir kuru referans değerin 25 katından uzak verirse o değer
+  reddedilip sıradaki uca geçilir. Truncgil'in yeni kurunu 100 kat küçük vermesi böyle
+  yakalandı.
 
 **Altın modeli.** Ziynet altınlarında sabit saf ağırlık (tam 6,608 g; çeyrek onun 1/4'ü),
 işçilikli takıda `gram × ayar milyemi`. Ayar milyemleri sektör standardıdır
@@ -284,7 +338,8 @@ uçtan uca çalıştırılarak doğrulanmıştır; konsol hatası üretmez.
 
 ## Sınırlar
 
-- Fiyatlar demo referanslarıdır, piyasa verisi değildir.
+- Fiyatlar canlıdır, ama uçlar düşerse demo referans tabloya inilir; hangi değerin
+  canlı olduğu ekranda kaynak etiketiyle yazar.
 - Satın alma akışı gerçek bir mağaza işlemi başlatmaz.
 - OCR ekranı kamera açmaz; örnek alanlar üretir.
 - Şifreleme katmanı stub'dır (yukarıya bakınız).
