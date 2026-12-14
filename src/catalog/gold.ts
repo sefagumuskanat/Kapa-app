@@ -7,9 +7,20 @@ import { AssetTypeDef, KARAT_OPTIONS, MINT_DATE_OPTIONS } from './types';
  * (≈6,608 g saf) kabul edilir; çeyrek bunun 1/4'ü, yarım 1/2'sidir. Ata (Cumhuriyet)
  * altını aynı seride ama darphane primi biraz farklıdır.
  *
- * `marketFactor`:
- *  - sikkelerde 1'in üzerindedir (darphane/işçilik primi piyasada fiyata yansır)
- *  - işçilikli takıda 1'in altındadır (satarken işçiliğin tamamı geri alınmaz)
+ * `marketFactor` — 14 Aralık 2026'da canlı Kapalıçarşı fiyatlarıyla karşılaştırılıp
+ * düzeltildi. Eskiden sikkelerde 1'in ÜSTÜNDEYDİ ("darphane primi" gerekçesiyle)
+ * ve çeyreği %12 fazla değerliyordu. Hata şuydu: uygulama "satarsam ne alırım"
+ * hesaplıyor ve kuyumcunun ALIŞ fiyatını kullanıyor; kuyumcu ise eritme
+ * değerinin altından alır, üstünden değil. Prim satış fiyatında vardır, alışta yok.
+ *
+ * Gerçek veriden türetilen oranlar (alış ÷ saf gram karşılığı):
+ *   çeyrek/yarım/tam/2,5'luk (yeni tarih) : 0,9455
+ *   çeyrek (eski tarih)                   : 0,9334
+ *   Cumhuriyet (Ata)                      : 0,9786
+ *   22 ayar bilezik                       : 0,9778
+ *
+ * Bu çarpanlar artık yalnızca YEDEK: `feedKey` taşıyan kalemlerde doğrudan
+ * piyasa fiyatı kullanılıyor, gram hesabına hiç girilmiyor.
  */
 
 const ZIYNET_QUARTER_PURE = 1.652; // g saf altın (çeyrek)
@@ -20,6 +31,7 @@ function coin(
   pureGram: number,
   marketFactor: number,
   keywords: string[],
+  feed?: { key: string; hasMintDate?: boolean },
 ): AssetTypeDef {
   return {
     id,
@@ -35,6 +47,8 @@ function coin(
       fixedPureGram: pureGram,
       marketFactor,
       multiplierFields: ['tarih'],
+      feedKey: feed?.key,
+      feedKeyHasMintDate: feed?.hasMintDate,
     },
     fields: [
       { key: 'adet', label: 'Kaç tane?', type: 'number', suffix: 'adet', required: true, defaultValue: '1' },
@@ -139,14 +153,37 @@ export const GOLD_TYPES: AssetTypeDef[] = [
   },
 
   // --- Ziynet (sikke) altınları ---
-  coin('gold_ceyrek', 'Çeyrek Altın', ZIYNET_QUARTER_PURE, 1.06, ['çeyrek']),
-  coin('gold_yarim', 'Yarım Altın', ZIYNET_QUARTER_PURE * 2, 1.05, ['yarım']),
-  coin('gold_tam', 'Tam Altın', ZIYNET_QUARTER_PURE * 4, 1.04, ['tam', 'birlik']),
-  coin('gold_ata', 'Ata Altın (Cumhuriyet)', 6.608, 1.05, ['ata', 'cumhuriyet']),
-  coin('gold_ata5', 'Beşli Ata Altın', 6.608 * 5, 1.045, ['ata', 'beşli', 'beşibirlik']),
-  coin('gold_resat', 'Reşat Altın', 6.608, 1.12, ['reşat', 'hamit']),
-  coin('gold_gremse', 'Gremse Altın', 6.608 * 2.5, 1.05, ['gremse']),
-  coin('gold_ikibucuk', 'İkibuçuk Altın', ZIYNET_QUARTER_PURE * 10, 1.045, ['ikibuçuk', '2.5']),
+  coin('gold_ceyrek', 'Çeyrek Altın', ZIYNET_QUARTER_PURE, 0.9455, ['çeyrek'], {
+    key: 'Çeyrek',
+    hasMintDate: true,
+  }),
+  coin('gold_yarim', 'Yarım Altın', ZIYNET_QUARTER_PURE * 2, 0.9455, ['yarım'], {
+    key: 'Yarım',
+    hasMintDate: true,
+  }),
+  coin('gold_tam', 'Tam Altın', ZIYNET_QUARTER_PURE * 4, 0.9455, ['tam', 'birlik'], {
+    key: 'Ziynet Lira',
+    hasMintDate: true,
+  }),
+  coin('gold_ata', 'Ata Altın (Cumhuriyet)', 6.608, 0.9786, ['ata', 'cumhuriyet'], {
+    key: 'Cumhuriyet',
+  }),
+  // Beşli ve Reşat'ın beslemede kendi satırı yok; gram hesabı Ata oranıyla yapılır.
+  coin('gold_ata5', 'Beşli Ata Altın', 6.608 * 5, 0.9786, ['ata', 'beşli', 'beşibirlik']),
+  coin('gold_resat', 'Reşat Altın', 6.608, 0.9786, ['reşat', 'hamit']),
+  /**
+   * Gremse ve İkibuçuk aynı ürün (2,5 liralık): ikisi de 16,52 g saf.
+   * Kullanıcı hangi adı biliyorsa onu bulsun diye iki satır duruyor,
+   * fiyat beslemesinde ikisi de aynı kaleme bağlanıyor.
+   */
+  coin('gold_gremse', 'Gremse Altın', 6.608 * 2.5, 0.9455, ['gremse', '2.5'], {
+    key: "2.5'luk",
+    hasMintDate: true,
+  }),
+  coin('gold_ikibucuk', 'İkibuçuk Altın', ZIYNET_QUARTER_PURE * 10, 0.9455, ['ikibuçuk', '2.5'], {
+    key: "2.5'luk",
+    hasMintDate: true,
+  }),
 
   // --- İşçilikli takı ---
   jewelry('gold_bilezik', 'Altın Bilezik', '💫', 0.95, ['bilezik', 'burma', 'ajda', 'hasır']),

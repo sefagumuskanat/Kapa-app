@@ -81,6 +81,17 @@ export interface MetalPricing {
   gramField?: string;
   /** Seçilen opsiyonun `factor` değeriyle çarpılacak alanlar (ör. eski/yeni tarih). */
   multiplierFields?: string[];
+  /**
+   * Fiyat beslemesindeki gerçek ürün adı (ör. 'Çeyrek', 'Ziynet Lira').
+   * Varsa gram hesabı yerine DOĞRUDAN piyasa fiyatı kullanılır — sikkede
+   * gram üzerinden hesap yapmak hatalı sonuç veriyordu.
+   *
+   * `tarih` alanı eski/yeni ayrımı taşıyorsa besleme "(Yeni)"/"(Eski)"
+   * ekiyle sorgulanır.
+   */
+  feedKey?: string;
+  /** feedKey eski/yeni tarih ayrımı yapıyor mu. */
+  feedKeyHasMintDate?: boolean;
 }
 
 export interface AssetTypeDef {

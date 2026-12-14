@@ -5,8 +5,9 @@ import {
 } from './DepreciationModel';
 import { inflationService } from './InflationService';
 import { computePureWeight } from './MetalPriceService';
-import { priceFeed } from './PriceFeedService';
+import { priceFeed, ziynetPrice } from './PriceFeedService';
 import { getAssetType } from '@/catalog';
+import type { AssetTypeDef } from '@/catalog';
 import {
   Asset,
   AssetCategory,
@@ -188,10 +189,19 @@ class ValuationServiceImpl implements IValuationService {
 
   /* --------------------------------------------------------------- */
 
-  /** Altın / gümüş: saf gram × gram fiyatı × piyasa çarpanı. */
+  /** Altın / gümüş: önce gerçek ürün fiyatı, yoksa saf gram × gram fiyatı. */
   private async priceFromMetal(asset: Asset, currency: Currency): Promise<PriceResult> {
     const type = getAssetType(asset.typeId);
     if (!type?.metal) return this.unavailable('Maden bilgisi eksik', asset);
+
+    /**
+     * Sikkede gram hesabı yapmak hatalıydı: çeyreği %12 fazla değerliyordu.
+     * Beslemede o sikkenin kendi piyasa fiyatı varsa doğrudan onu kullan.
+     * Gram hesabı yalnızca beslemede karşılığı olmayan kalemler (Reşat,
+     * Beşli) ve bağlantı koptuğunda devreye giren yedek.
+     */
+    const direct = await this.priceFromFeedKey(asset, type);
+    if (direct) return direct;
 
     const weight = computePureWeight(type, asset.attributes);
     if (!weight) return this.unavailable('Gram veya ayar bilgisi eksik', asset);
@@ -219,6 +229,41 @@ class ValuationServiceImpl implements IValuationService {
       // Maden fiyatı en güvenilir kalem; canlı olmadığı için tavan yapmıyoruz.
       reliability: quote.isLive ? 0.95 : 0.8,
       factors,
+    };
+  }
+
+  /**
+   * Beslemedeki gerçek ürün fiyatı (çeyrek, yarım, tam, ata…).
+   * Eski/yeni tarih ayrımı olan kalemlerde kullanıcının seçimine göre
+   * doğru satır sorgulanır — eski tarih yeniden ~%1,3 ucuzdur.
+   */
+  private async priceFromFeedKey(asset: Asset, type: AssetTypeDef): Promise<PriceResult | null> {
+    const feedKey = type.metal?.feedKey;
+    if (!feedKey) return null;
+
+    const name = type.metal?.feedKeyHasMintDate
+      ? `${feedKey} (${asset.attributes.tarih === 'eski' ? 'Eski' : 'Yeni'})`
+      : feedKey;
+
+    const quote = await ziynetPrice(name);
+    if (!quote || quote.unitPrice <= 0) return null;
+
+    const count = Number(String(asset.attributes.adet ?? '1').replace(',', '.'));
+    const quantity = Number.isFinite(count) && count > 0 ? count : 1;
+    const base = quote.unitPrice * quantity;
+    const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
+
+    return {
+      fast: base * (1 - liquidity.fastDiscount),
+      normal: base,
+      patient: base * (1 + liquidity.patientPremium),
+      source: quote.source,
+      // Ürünün kendi piyasa fiyatı: hesaplanmış değil, okunmuş değer.
+      reliability: 0.95,
+      factors: [
+        `${quantity} × ${name} · tanesi ${Math.round(quote.unitPrice).toLocaleString('tr-TR')} ₺`,
+        'Kapalıçarşı fiyatı doğrudan okundu, gram hesabı yapılmadı',
+      ],
     };
   }
 

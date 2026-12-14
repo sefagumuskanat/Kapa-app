@@ -3,28 +3,41 @@ import { Currency, MetalKind, ValuationSource } from '@/types';
 /**
  * PriceFeedService — altın/gümüş, döviz ve kripto fiyatları.
  *
- * GERÇEK API'LER BAĞLANMAYA HAZIR
- * Aşağıdaki `HttpPriceFeed` sınıfı araştırılmış, ücretsiz ve anahtarsız
- * uçlara göre yazıldı:
+ * ──────────────────────────────────────────────────────────────────────
+ * KAYNAK ZİNCİRİ
  *
- *  - Altın/gümüş (Kapalıçarşı): https://kapalicarsi.apiluna.org/
- *      Anahtar yok, saniyede 1 istek sınırı. `code` alanları: ALTIN,
- *      CEYREK_YENI, GUMUSTRY vb. `alis`/`satis` string olarak gelir.
- *  - Döviz (resmi): https://www.tcmb.gov.tr/kurlar/today.xml
- *      Anahtar yok. Günde bir kez (15:30) yayınlanır — canlı değildir.
- *      Kapalıçarşı ucu serbest piyasa kuru da verdiği için döviz de
- *      oradan okunuyor; TCMB yedek olarak duruyor.
- *  - Kripto: https://api.coingecko.com/api/v3/simple/price
- *      Anahtarsız kullanılabilir, dakikada ~50 çağrı.
+ * Tek bir servise bağlanmıyoruz. Bunun bir sebebi var: bu dosyada eskiden
+ * `kapalicarsi.apiluna.org` yazıyordu ve o servis kapandı (artık bağlantı
+ * bile kurulmuyor). Küçük üçüncü taraf fiyat API'leri kayboluyor; uygulamanın
+ * çekirdek işlevi tek bir tanesine bağlı olamaz.
  *
- * VARSAYILAN NEDEN MOCK?
- * Bu ortamdan dış ağa çıkılamadığı için gerçek uçlar test edilemedi.
- * Test edilmemiş ağ kodunu varsayılan yapmak, uygulamanın ilk açılışta
- * çökmesi demek olurdu. Bu yüzden:
- *   - Varsayılan `mockPriceFeed` (referans tablo, isLive:false)
- *   - `USE_LIVE_FEED` true yapılınca `HttpPriceFeed` devreye girer
- *   - Canlı uç hata verirse otomatik mock'a düşer, uygulama çalışmaya devam eder
- * Her iki durumda da kullanıcı verinin canlı olup olmadığını ekranda görür.
+ *   Altın / gümüş / döviz : Gramhane  → TCMB (yalnız döviz) → demo tablo
+ *   Kripto                : CoinGecko → demo tablo
+ *
+ * Her katman patlarsa bir sonrakine düşer, en sonda demo tablo var; yani
+ * uygulama her koşulda rakam gösterir. Verinin canlı olup olmadığı
+ * `isLive` ile taşınır ve ekranda yazar — sahte canlılık iddiası yok.
+ *
+ * ──────────────────────────────────────────────────────────────────────
+ * UÇLAR (14 Aralık 2026'da bu ortamdan canlı doğrulandı)
+ *
+ *  - Gramhane  https://api.gramhane.com/v1/prices.json
+ *      Anahtarsız, CORS açık. Gram altın, gram gümüş, ons, USD/EUR/GBP/CHF
+ *      ve ziynet kalemleri (çeyrek/yarım/tam/ata, eski-yeni tarih ayrı) tek
+ *      yanıtta geliyor. USD değeri TCMB'ninkiyle örtüşüyor.
+ *      ⚠ v1, 1 Şubat 2027'de kapanacağını kendi yanıtında duyuruyor. v2
+ *      ücretsiz ama anahtar istiyor → GRAMHANE_API_KEY doldurulursa v2'ye
+ *      geçer. Anahtar girilmezse v1 denenir; o da kapanınca zincir TCMB ve
+ *      demo tabloya düşer, uygulama çökmez.
+ *
+ *  - TCMB      https://www.tcmb.gov.tr/kurlar/today.xml
+ *      Resmî, anahtarsız. Günde bir yayınlanır, canlı değildir.
+ *      ⚠ CORS BAŞLIĞI YOK: tarayıcıdan (web sürümü) çağrılamaz, telefonda
+ *      çalışır. Bu yüzden birincil değil, yalnızca dövizde yedek.
+ *
+ *  - CoinGecko https://api.coingecko.com/api/v3/simple/price
+ *      Anahtarsız, CORS açık, dakikada ~50 çağrı.
+ * ──────────────────────────────────────────────────────────────────────
  */
 
 export type QuoteKind = 'fx' | 'crypto';
@@ -45,69 +58,100 @@ export interface IPriceFeed {
   invalidate(): void;
 }
 
-/** Canlı uçları açmak için tek anahtar. */
-export const USE_LIVE_FEED = false;
-
-const CACHE_TTL_MS = 5 * 60 * 1000;
-const REFERENCE_TIME = '2026-08-17T09:42:00.000Z';
+/** Canlı uçları kapatmak için tek anahtar (hata ayıklarken işe yarar). */
+export const USE_LIVE_FEED = true;
 
 /**
- * Demo referans tablosu — 17 Ağustos 2026 civarındaki gerçekçi seviyeler.
- * Piyasa iddiası taşımaz, yalnızca uygulamanın anlamlı rakamlar göstermesi içindir.
+ * Gramhane v2 anahtarı. Ücretsiz: https://api.gramhane.com/#anahtar
+ * Boş bırakılırsa v1 kullanılır — v1 1 Şubat 2027'de kapanıyor, o yüzden
+ * yayına çıkmadan önce buranın doldurulması gerekiyor.
+ *
+ * Not: mobil uygulamada anahtar istemciye gömülür, bu kaçınılmazdır
+ * (uygulamanın sunucusu yok, olmaması da bilinçli bir tercih). Bu anahtar
+ * halka açık bir fiyat servisinin ücretsiz kotası içindir, hassas bir
+ * kimlik bilgisi değildir.
+ */
+export const GRAMHANE_API_KEY = '';
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 8000;
+const REFERENCE_TIME = '2026-12-14T21:41:00.000Z';
+
+/**
+ * Demo referans tablosu — 14 Aralık 2026'da canlı uçlardan OKUNAN gerçek
+ * seviyeler. Piyasa iddiası taşımaz; canlı bağlantı kurulamadığında
+ * uygulamanın saçma değil, makul rakamlar göstermesi içindir.
+ *
+ * Bu sayılar elle tahmin EDİLMEMELİ. İlk yazılışlarında tahminle
+ * doldurulmuştu ve canlı veriyle karşılaştırınca bazıları 6 kat sapıyordu
+ * (BNB 44.800 yazılmıştı, gerçeği 22.755). Güncellenecekse yine uçlardan
+ * okunarak güncellenmeli.
  */
 const REFERENCE_METAL_GRAM: Record<MetalKind, number> = {
-  gold: 6766,
-  silver: 78,
+  gold: 6063,
+  silver: 68,
 };
 
+/** TCMB'nin 14 Aralık 2026 kurları (satış, birim başına normalize). */
 const REFERENCE_FX: Record<string, number> = {
-  USD: 47.2,
-  EUR: 51.4,
-  GBP: 59.8,
-  CHF: 54.1,
-  SAR: 12.6,
-  JPY: 0.31,
-  AUD: 30.2,
-  CAD: 33.9,
-  RUB: 0.52,
-  AED: 12.85,
+  USD: 51.2305,
+  EUR: 55.1522,
+  GBP: 66.1551,
+  CHF: 59.3901,
+  SAR: 13.6451,
+  JPY: 0.3174,
+  AUD: 33.3823,
+  CAD: 35.6453,
+  RUB: 0.6199,
+  AED: 14.0265,
 };
 
+/** CoinGecko'dan 14 Aralık 2026'da okunan TL fiyatları. */
 const REFERENCE_CRYPTO: Record<string, number> = {
-  BTC: 4_950_000,
-  ETH: 168_000,
-  USDT: 47.2,
-  BNB: 34_500,
-  SOL: 9_800,
-  XRP: 128,
-  ADA: 42,
-  DOGE: 11.4,
-  AVAX: 1_680,
-  TRX: 14.2,
-  DOT: 315,
-  LTC: 4_850,
-  SHIB: 0.0013,
-  LINK: 890,
+  BTC: 2_391_544,
+  ETH: 74_076,
+  USDT: 51.19,
+  BNB: 22_755,
+  SOL: 2_920.15,
+  XRP: 39.26,
+  ADA: 6.18,
+  DOGE: 2.41,
+  AVAX: 291.58,
+  TRX: 14.25,
+  DOT: 27.97,
+  LTC: 2_076.07,
+  SHIB: 0.00016427,
+  LINK: 364.84,
 };
 
-interface CacheEntry {
-  quote: PriceQuote;
+interface CacheEntry<T> {
+  value: T;
   at: number;
 }
 
-function mockSource(label: string): ValuationSource {
-  return { kind: 'metal-price', label, timestamp: REFERENCE_TIME };
+function referenceSource(): ValuationSource {
+  return {
+    kind: 'metal-price',
+    label: 'Demo referans fiyatı (canlı bağlantı yok)',
+    timestamp: REFERENCE_TIME,
+  };
 }
 
-class MockPriceFeed implements IPriceFeed {
-  private cache = new Map<string, CacheEntry>();
+function liveSource(label: string): ValuationSource {
+  return { kind: 'metal-price', label, timestamp: new Date().toISOString() };
+}
 
+/* ------------------------------------------------------------------ */
+/* Demo tablo — zincirin son halkası                                    */
+/* ------------------------------------------------------------------ */
+
+class MockPriceFeed implements IPriceFeed {
   async getMetalGram(metal: MetalKind): Promise<PriceQuote> {
     await delay(120);
     return {
       unitPrice: REFERENCE_METAL_GRAM[metal],
       currency: 'TRY',
-      source: mockSource('Demo referans fiyatı (canlı bağlantı kapalı)'),
+      source: referenceSource(),
       isLive: false,
     };
   }
@@ -115,27 +159,192 @@ class MockPriceFeed implements IPriceFeed {
   async getQuote(kind: QuoteKind, symbol: string): Promise<PriceQuote> {
     await delay(120);
     const table = kind === 'fx' ? REFERENCE_FX : REFERENCE_CRYPTO;
-    const unitPrice = table[symbol] ?? 0;
+    const price = table[symbol];
+
+    // Katalogda olup tabloda olmayan bir sembol, sessizce 0 ₺ olarak
+    // değerlenirse kullanıcı malını yok sanır. Sessiz kalmıyoruz:
+    // geliştirmede uyarıyoruz, arayüzde de "fiyat yok" diye yazıyoruz.
+    if (price == null) {
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.warn(
+          `[KAPA] ${kind}/${symbol} için demo referans fiyatı tanımlı değil — ` +
+            'REFERENCE_FX / REFERENCE_CRYPTO tablosuna eklenmeli.',
+        );
+      }
+      return {
+        unitPrice: 0,
+        currency: 'TRY',
+        source: {
+          kind: 'metal-price',
+          label: `${symbol} için fiyat bulunamadı`,
+          timestamp: REFERENCE_TIME,
+        },
+        isLive: false,
+      };
+    }
+
     return {
-      unitPrice,
+      unitPrice: price,
       currency: 'TRY',
-      source: mockSource('Demo referans fiyatı (canlı bağlantı kapalı)'),
+      source: referenceSource(),
       isLive: false,
     };
   }
 
   invalidate(): void {
-    this.cache.clear();
+    /* tablo sabit, temizlenecek bir şey yok */
   }
 }
 
-/** Kapalıçarşı ucundaki kodlar. */
-const KAPALICARSI_CODE: Record<MetalKind, string> = {
+/* ------------------------------------------------------------------ */
+/* Gramhane                                                             */
+/* ------------------------------------------------------------------ */
+
+interface GramhanePair {
+  alis: number;
+  satis: number;
+}
+
+export interface GramhaneSnapshot {
+  /** 'ALTIN' (gram has), 'GUMUS', 'USD', 'ONS'… */
+  kurlar: Record<string, GramhanePair>;
+  /** 'Çeyrek (Yeni)', 'Cumhuriyet', '22 Ayar Bilezik'… */
+  ziynet: Record<string, GramhanePair>;
+  fetchedAt: string;
+}
+
+function toPair(raw: unknown): GramhanePair | null {
+  if (typeof raw !== 'object' || raw == null) return null;
+  const row = raw as Record<string, unknown>;
+  const alis = Number(row.alis);
+  const satis = Number(row.satis);
+  if (!Number.isFinite(alis) || alis <= 0) return null;
+  return { alis, satis: Number.isFinite(satis) && satis > 0 ? satis : alis };
+}
+
+export class GramhaneClient {
+  private snapshot: CacheEntry<GramhaneSnapshot> | null = null;
+  private inFlight: Promise<GramhaneSnapshot | null> | null = null;
+
+  /**
+   * Tüm tabloyu tek seferde çeker ve önbelleğe alır.
+   * Altın, gümüş ve dövizin hepsi aynı yanıtta geldiği için her kalem
+   * ayrı ayrı istek atmamalı — eskiden öyleydi, gereksiz yere her
+   * değerlemede ağa çıkıyordu.
+   */
+  async getSnapshot(): Promise<GramhaneSnapshot | null> {
+    if (this.snapshot && Date.now() - this.snapshot.at < CACHE_TTL_MS) {
+      return this.snapshot.value;
+    }
+    // Aynı anda gelen çağrılar tek isteği paylaşsın.
+    if (this.inFlight) return this.inFlight;
+
+    this.inFlight = this.fetchSnapshot()
+      .then((value) => {
+        if (value) this.snapshot = { value, at: Date.now() };
+        return value;
+      })
+      .finally(() => {
+        this.inFlight = null;
+      });
+    return this.inFlight;
+  }
+
+  private url(): string {
+    return GRAMHANE_API_KEY
+      ? `https://api.gramhane.com/v2/prices.json?key=${encodeURIComponent(GRAMHANE_API_KEY)}`
+      : 'https://api.gramhane.com/v1/prices.json';
+  }
+
+  private async fetchSnapshot(): Promise<GramhaneSnapshot | null> {
+    try {
+      const data = (await fetchJson(this.url())) as {
+        meta?: { status?: string };
+        kurlar?: Record<string, unknown>;
+        ziynet_ve_diger?: Record<string, unknown>;
+      };
+      if (data?.meta?.status && data.meta.status !== 'success') return null;
+
+      const kurlar: Record<string, GramhanePair> = {};
+      for (const [key, raw] of Object.entries(data.kurlar ?? {})) {
+        const pair = toPair(raw);
+        if (pair) kurlar[key.toUpperCase()] = pair;
+      }
+      const ziynet: Record<string, GramhanePair> = {};
+      for (const [key, raw] of Object.entries(data.ziynet_ve_diger ?? {})) {
+        const pair = toPair(raw);
+        if (pair) ziynet[key] = pair;
+      }
+      if (Object.keys(kurlar).length === 0) return null;
+
+      return { kurlar, ziynet, fetchedAt: new Date().toISOString() };
+    } catch {
+      return null;
+    }
+  }
+
+  invalidate(): void {
+    this.snapshot = null;
+  }
+}
+
+/** Gramhane'deki maden kodları. */
+const GRAMHANE_METAL_CODE: Record<MetalKind, string> = {
   gold: 'ALTIN',
-  silver: 'GUMUSTRY',
+  silver: 'GUMUS',
 };
 
-/** CoinGecko id eşlemesi (sembol → coin id). */
+/* ------------------------------------------------------------------ */
+/* TCMB — resmî döviz kuru (yalnızca yedek, web'de CORS yüzünden çalışmaz) */
+/* ------------------------------------------------------------------ */
+
+export class TcmbFxClient {
+  private cache: CacheEntry<Record<string, number>> | null = null;
+
+  async getRates(): Promise<Record<string, number> | null> {
+    if (this.cache && Date.now() - this.cache.at < CACHE_TTL_MS) return this.cache.value;
+    try {
+      const xml = await fetchText('https://www.tcmb.gov.tr/kurlar/today.xml');
+      const rates = parseTcmbXml(xml);
+      if (Object.keys(rates).length === 0) return null;
+      this.cache = { value: rates, at: Date.now() };
+      return rates;
+    } catch {
+      return null;
+    }
+  }
+
+  invalidate(): void {
+    this.cache = null;
+  }
+}
+
+/**
+ * TCMB XML'ini okur. DOMParser React Native'de yok, bu yüzden düzenli
+ * ifadeyle ayrıştırıyoruz — yapı sabit ve basit olduğu için güvenli.
+ *
+ * `Unit` alanı önemli: JPY gibi kurlar 100 birim üzerinden yayınlanır,
+ * bölünmezse 100 kat yanlış sonuç çıkar.
+ */
+export function parseTcmbXml(xml: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  const blocks = xml.match(/<Currency\b[\s\S]*?<\/Currency>/g) ?? [];
+  for (const block of blocks) {
+    const code = block.match(/CurrencyCode="([A-Z]{3})"/)?.[1];
+    if (!code) continue;
+    const unit = Number(block.match(/<Unit>\s*([\d.]+)\s*<\/Unit>/)?.[1] ?? '1');
+    const selling = Number(block.match(/<ForexSelling>\s*([\d.]+)\s*<\/ForexSelling>/)?.[1] ?? '');
+    if (!Number.isFinite(selling) || selling <= 0) continue;
+    const divisor = Number.isFinite(unit) && unit > 0 ? unit : 1;
+    out[code] = selling / divisor;
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* CoinGecko                                                            */
+/* ------------------------------------------------------------------ */
+
 const COINGECKO_ID: Record<string, string> = {
   BTC: 'bitcoin',
   ETH: 'ethereum',
@@ -153,48 +362,55 @@ const COINGECKO_ID: Record<string, string> = {
   LINK: 'chainlink',
 };
 
-export class HttpPriceFeed implements IPriceFeed {
-  private cache = new Map<string, CacheEntry>();
+/* ------------------------------------------------------------------ */
+/* Canlı besleme — zinciri yöneten sınıf                                */
+/* ------------------------------------------------------------------ */
+
+export class LivePriceFeed implements IPriceFeed {
   private fallback = new MockPriceFeed();
+  private cache = new Map<string, CacheEntry<PriceQuote>>();
+  private cryptoCache: CacheEntry<Record<string, number>> | null = null;
+  private cryptoInFlight: Promise<Record<string, number> | null> | null = null;
 
   constructor(
-    private kapalicarsiUrl = 'https://kapalicarsi.apiluna.org/',
+    private gramhane = new GramhaneClient(),
+    private tcmb = new TcmbFxClient(),
     private coingeckoUrl = 'https://api.coingecko.com/api/v3/simple/price',
   ) {}
+
+  /** Ziynet kalemlerinin gerçek piyasa fiyatı (çeyrek, tam, ata…). */
+  async getZiynet(name: string): Promise<PriceQuote | null> {
+    const snapshot = await this.gramhane.getSnapshot();
+    const pair = snapshot?.ziynet[name];
+    if (!snapshot || !pair) return null;
+    return {
+      unitPrice: pair.alis,
+      currency: 'TRY',
+      source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
+      isLive: true,
+    };
+  }
 
   async getMetalGram(metal: MetalKind): Promise<PriceQuote> {
     const key = `metal:${metal}`;
     const hit = this.cached(key);
     if (hit) return hit;
 
-    try {
-      const rows = (await this.fetchJson(this.kapalicarsiUrl)) as Array<{
-        code: string;
-        alis: string;
-        satis: string;
-        tarih?: string;
-      }>;
-      const row = rows.find((r) => r.code === KAPALICARSI_CODE[metal]);
-      if (!row) throw new Error('Kod bulunamadı');
-
-      // Satarken alış fiyatı geçerlidir; kullanıcı elindekini bozduruyor.
-      const price = Number(String(row.alis).replace(',', '.'));
-      if (!Number.isFinite(price) || price <= 0) throw new Error('Geçersiz fiyat');
-
+    const snapshot = await this.gramhane.getSnapshot();
+    const pair = snapshot?.kurlar[GRAMHANE_METAL_CODE[metal]];
+    /**
+     * Satarken ALIŞ fiyatı geçerli: kullanıcı elindekini bozduruyor,
+     * kuyumcunun satış fiyatından değil alış fiyatından para alıyor.
+     */
+    if (pair) {
       return this.store(key, {
-        unitPrice: price,
+        unitPrice: pair.alis,
         currency: 'TRY',
-        source: {
-          kind: 'metal-price',
-          label: 'Kapalıçarşı canlı fiyatı',
-          timestamp: new Date().toISOString(),
-        },
+        source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
         isLive: true,
       });
-    } catch {
-      // Canlı uç patlarsa uygulama çalışmaya devam etsin.
-      return this.fallback.getMetalGram(metal);
     }
+    return this.fallback.getMetalGram(metal);
   }
 
   async getQuote(kind: QuoteKind, symbol: string): Promise<PriceQuote> {
@@ -202,83 +418,144 @@ export class HttpPriceFeed implements IPriceFeed {
     const hit = this.cached(key);
     if (hit) return hit;
 
-    try {
-      if (kind === 'crypto') {
-        const id = COINGECKO_ID[symbol];
-        if (!id) throw new Error('Bilinmeyen kripto');
-        const data = (await this.fetchJson(
-          `${this.coingeckoUrl}?ids=${id}&vs_currencies=try`,
-        )) as Record<string, { try: number }>;
-        const price = data[id]?.try;
-        if (!Number.isFinite(price)) throw new Error('Fiyat yok');
-        return this.store(key, {
-          unitPrice: price,
-          currency: 'TRY',
-          source: {
-            kind: 'metal-price',
-            label: 'CoinGecko canlı fiyatı',
-            timestamp: new Date().toISOString(),
-          },
-          isLive: true,
-        });
-      }
+    if (kind === 'crypto') {
+      const quote = await this.fetchCrypto(symbol);
+      return quote ? this.store(key, quote) : this.fallback.getQuote(kind, symbol);
+    }
 
-      // Döviz de Kapalıçarşı ucundan (serbest piyasa kuru)
-      const rows = (await this.fetchJson(this.kapalicarsiUrl)) as Array<{
-        code: string;
-        alis: string;
-      }>;
-      const row = rows.find((r) => r.code === `${symbol}TRY` || r.code === symbol);
-      if (!row) throw new Error('Kur bulunamadı');
-      const price = Number(String(row.alis).replace(',', '.'));
-      if (!Number.isFinite(price) || price <= 0) throw new Error('Geçersiz kur');
-
+    // 1) Gramhane — serbest piyasa kuru, CORS açık
+    const snapshot = await this.gramhane.getSnapshot();
+    const pair = snapshot?.kurlar[symbol.toUpperCase()];
+    if (pair) {
       return this.store(key, {
-        unitPrice: price,
+        unitPrice: pair.alis,
         currency: 'TRY',
-        source: {
-          kind: 'metal-price',
-          label: 'Serbest piyasa kuru',
-          timestamp: new Date().toISOString(),
-        },
+        source: liveSource('Serbest piyasa kuru (Gramhane)'),
         isLive: true,
       });
-    } catch {
-      return this.fallback.getQuote(kind, symbol);
     }
+
+    // 2) TCMB — resmî kur. Web'de CORS yüzünden sessizce başarısız olur.
+    const rates = await this.tcmb.getRates();
+    const official = rates?.[symbol.toUpperCase()];
+    if (official) {
+      return this.store(key, {
+        unitPrice: official,
+        currency: 'TRY',
+        source: liveSource('TCMB resmî kuru'),
+        isLive: true,
+      });
+    }
+
+    return this.fallback.getQuote(kind, symbol);
   }
 
-  private async fetchJson(url: string): Promise<unknown> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
+  /**
+   * Kripto fiyatları TEK istekte, hepsi birden çekilir.
+   *
+   * Eskiden her kalem için ayrı istek atılıyordu; CoinGecko'nun ücretsiz
+   * kotası dakikada birkaç çağrı olduğu için 3-4 kripto ekleyen kullanıcıda
+   * istekler 429 yiyip sessizce demo tabloya düşüyordu. Testte tam olarak
+   * bu görüldü: BTC ve ETH canlı geldi, SOL ve DOGE demo'ya düştü.
+   */
+  private async fetchCryptoAll(): Promise<Record<string, number> | null> {
+    if (this.cryptoCache && Date.now() - this.cryptoCache.at < CACHE_TTL_MS) {
+      return this.cryptoCache.value;
     }
+    if (this.cryptoInFlight) return this.cryptoInFlight;
+
+    const ids = Object.values(COINGECKO_ID).join(',');
+    this.cryptoInFlight = (async () => {
+      try {
+        const data = (await fetchJson(`${this.coingeckoUrl}?ids=${ids}&vs_currencies=try`)) as
+          | Record<string, { try?: number }>
+          | undefined;
+        if (!data) return null;
+        const out: Record<string, number> = {};
+        for (const [symbol, id] of Object.entries(COINGECKO_ID)) {
+          const price = data[id]?.try;
+          if (Number.isFinite(price) && (price as number) > 0) out[symbol] = price as number;
+        }
+        if (Object.keys(out).length === 0) return null;
+        this.cryptoCache = { value: out, at: Date.now() };
+        return out;
+      } catch {
+        return null;
+      } finally {
+        this.cryptoInFlight = null;
+      }
+    })();
+    return this.cryptoInFlight;
+  }
+
+  private async fetchCrypto(symbol: string): Promise<PriceQuote | null> {
+    if (!COINGECKO_ID[symbol]) return null;
+    const all = await this.fetchCryptoAll();
+    const price = all?.[symbol];
+    if (price == null) return null;
+    return {
+      unitPrice: price,
+      currency: 'TRY',
+      source: liveSource('CoinGecko canlı fiyatı'),
+      isLive: true,
+    };
   }
 
   private cached(key: string): PriceQuote | null {
     const hit = this.cache.get(key);
-    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.quote;
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
     return null;
   }
 
   private store(key: string, quote: PriceQuote): PriceQuote {
-    this.cache.set(key, { quote, at: Date.now() });
+    this.cache.set(key, { value: quote, at: Date.now() });
     return quote;
   }
 
   invalidate(): void {
     this.cache.clear();
-    this.fallback.invalidate();
+    this.cryptoCache = null;
+    this.gramhane.invalidate();
+    this.tcmb.invalidate();
   }
 }
 
-export const priceFeed: IPriceFeed = USE_LIVE_FEED ? new HttpPriceFeed() : new MockPriceFeed();
+/* ------------------------------------------------------------------ */
+
+async function fetchJson(url: string): Promise<unknown> {
+  const response = await fetchWithTimeout(url);
+  return response.json();
+}
+
+async function fetchText(url: string): Promise<string> {
+  const response = await fetchWithTimeout(url);
+  return response.text();
+}
+
+async function fetchWithTimeout(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { accept: 'application/json, text/xml, */*' },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+export const priceFeed: IPriceFeed = USE_LIVE_FEED ? new LivePriceFeed() : new MockPriceFeed();
+
+/** Ziynet fiyatı yalnızca canlı beslemede var; mock'ta null döner. */
+export function ziynetPrice(name: string): Promise<PriceQuote | null> {
+  return priceFeed instanceof LivePriceFeed ? priceFeed.getZiynet(name) : Promise.resolve(null);
+}
+
+export { MockPriceFeed };
