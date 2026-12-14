@@ -177,6 +177,8 @@ export function AddAssetScreen({ navigation, route }: Props) {
     };
   }, [purchaseUnknown, purchasePrice, purchaseYear, selectedType, values]);
   const [saving, setSaving] = useState(false);
+  /** Beklenmeyen kaydetme hatası — sessiz kalmasın diye ekranda yazılır. */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [celebratedValue, setCelebratedValue] = useState<number | null>(null);
 
@@ -233,6 +235,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
 
   const save = async () => {
     if (!selectedType) return;
+    setSaveError(null);
 
     const errors: Record<string, string> = {};
 
@@ -298,7 +301,19 @@ export function AddAssetScreen({ navigation, route }: Props) {
       // Sıfıra bölmeye karşı: miktar her zaman pozitif olmalı. Formda zaten
       // sıfır kabul edilmiyor ama lot maliyeti buna bölündüğü için burada da
       // güvence altına alıyoruz — Infinity bir kullanıcıya gösterilemez.
-      const parsedQuantity = parseNumber(values.adet ?? values.gram);
+      /**
+       * Miktar alanının adı türe göre değişiyor: takıda `gram`, sikkede
+       * `adet`, döviz ve kriptoda `miktar`. Burada `miktar` okunmadığı için
+       * değer `undefined` kalıyor, parseNumber onun üstünde .replace()
+       * çağırınca hata fırlatıyordu. Hatanın etrafında catch olmadığından
+       * kullanıcı hiçbir şey görmüyordu: "Ekle gitsin"e basılıyor, ekran
+       * kıpırdamıyor, varlık eklenmiyordu. Bütün kripto ve dövizler bu
+       * yüzden hiç eklenemiyordu.
+       *
+       * Sıra korunuyor (adet → gram → miktar): hem gram hem adet tanımlayan
+       * türlerde (külçe, takı) eskiden olduğu gibi adet önceliklidir.
+       */
+      const parsedQuantity = parseNumber(values.adet ?? values.gram ?? values.miktar);
       const quantity = parsedQuantity != null && parsedQuantity > 0 ? parsedQuantity : 1;
 
       const asset: Asset = {
@@ -352,6 +367,20 @@ export function AddAssetScreen({ navigation, route }: Props) {
         snapshot.normalValue > 0 ? pickCelebration(snapshot.normalValue) : UNKNOWN_VALUE_CELEBRATION,
       );
       setCelebratedValue(snapshot.normalValue);
+    } catch (error) {
+      /**
+       * Eskiden burada yalnızca `finally` vardı. Kaydetme sırasında bir hata
+       * fırlarsa hiçbir yere yazılmıyor, kullanıcı da hiçbir şey görmüyordu —
+       * düğme boşa basılmış gibi duruyordu. Artık hata ekrana çıkıyor.
+       */
+      setSaveError(
+        error instanceof Error && error.message
+          ? `Kaydedilemedi: ${error.message}`
+          : 'Kaydedilemedi. Beklenmeyen bir hata oldu.',
+      );
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.error('[KAPA] varlık kaydedilemedi', error);
+      }
     } finally {
       setSaving(false);
     }
@@ -745,6 +774,10 @@ export function AddAssetScreen({ navigation, route }: Props) {
             </Card>
           ) : null}
 
+          {saveError ? (
+            <Text style={[typography.bodyStrong, styles.saveError]}>{saveError}</Text>
+          ) : null}
+
           <Button
             label={editing ? 'Kaydet' : 'Ekle gitsin'}
             onPress={() => void save()}
@@ -809,9 +842,34 @@ function StepBar({ current }: { current: Step }) {
   );
 }
 
-function parseNumber(input: string): number | null {
-  const normalized = input.replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
-  if (!normalized) return null;
+/**
+ * Türkçe yazımı okur: nokta binlik, virgül ondalık ayıracıdır.
+ *
+ * Ama herkes öyle yazmıyor. Eskiden bütün noktalar silindiği için nokta ile
+ * yazılan ondalıklar sessizce bozuluyordu: `0.5` → 5, `0.0015` → 15. Kripto
+ * küsuratla yazıldığı için bu 10.000 katlık hatalar demekti ve kullanıcıya
+ * hiçbir uyarı vermiyordu.
+ *
+ * Kural: virgül varsa Türkçe yazımdır. Yoksa noktadan önce yalnızca `0`
+ * varsa ondalıktır (kimse binliği 0 diye yazmaz), ya da noktadan sonra 3
+ * haneden farklı sayıda hane varsa ondalıktır (`12.5`). Geri kalanı
+ * binliktir (`1.234`, `1.234.567`).
+ */
+function parseNumber(input: string | null | undefined): number | null {
+  if (input == null) return null;
+  const cleaned = input.replace(/\s/g, '');
+  if (!cleaned) return null;
+
+  let normalized: string;
+  if (cleaned.includes(',')) {
+    normalized = cleaned.replace(/\./g, '').replace(',', '.');
+  } else {
+    const parts = cleaned.split('.');
+    const decimalDot =
+      parts.length === 2 && (parts[0] === '0' || parts[0] === '' || parts[1].length !== 3);
+    normalized = decimalDot ? cleaned : cleaned.replace(/\./g, '');
+  }
+
   const value = Number(normalized);
   return Number.isFinite(value) ? value : null;
 }
@@ -821,6 +879,7 @@ const styles = StyleSheet.create({
   estimateValue: { color: colors.text, textAlign: 'center' },
   estimateNote: { color: colors.textMuted, marginTop: spacing.xs },
   section: { gap: spacing.md },
+  saveError: { color: colors.red },
   cardTitle: { color: colors.text },
   muted: { color: colors.textMuted },
   link: { color: colors.green, fontFamily: fonts.bodySemi },
