@@ -11,7 +11,8 @@ Expo SDK 57 + React Native 0.86 + React 19 + TypeScript.
 
 Bu depo **gerçek backend gerektirmeyen** bir uygulama üretir: sunucu yok, hesap yok,
 scraping yok. Fiyatlar herkese açık uçlardan doğrudan çekilir ve her değerin yanında
-kaynağı yazar. Satın alma ve reklam katmanları hâlâ mock'tur.
+kaynağı yazar. Reklamlar gerçek AdMob'dur; abonelik gerçek Google Play Billing'dir
+(mağaza yokken demo mağazaya düşer ve ekran bunu yazar).
 
 ---
 
@@ -132,6 +133,38 @@ anahtarıyla imzalanır — yani anahtarı olmayan bir makinede derleme kırılm
 > Keystore ve `gradle.properties` depoya **girmez** (`.gitignore`: `*.jks`, `*.p12`,
 > `*.key`); ikisini de ayrıca yedekle.
 
+### Abonelik (Google Play Billing)
+
+Abonelik `expo-iap` üzerinden doğrudan Play Billing'e bağlıdır. Ürün kimlikleri
+`src/config/billing.ts` içinde:
+
+| | Kimlik |
+|---|---|
+| Aylık | `kapametre.premium.monthly` |
+| Yıllık | `kapametre.premium.yearly` |
+
+Çalışması için Play Console tarafında sırayla şunlar gerekir:
+
+1. Uygulama kaydı (`com.kapametre.app`) — **var**.
+2. Faturalandırma kitaplığı içeren bir AAB'nin bir teste yüklenmesi. Play, paket
+   yüklenmeden abonelik ürünü oluşturmaya izin vermiyor ("Yeni bir APK yükleyin").
+3. Yukarıdaki iki kimlikle abonelik ürünlerinin oluşturulması.
+4. Test için hesabın lisanslı test kullanıcısı olarak eklenmesi (aksi halde gerçek
+   para çekilir).
+
+Bunlar tamamlanana kadar uygulama **demo mağazaya** düşer: `prepare()` mağazadan fiyat
+alamazsa `mock-store` devreye girer, ekran "Demo mağaza · paran gitmiyor" yazar ve
+fiyatların yer tutucu olduğunu söyler. Yani eksik kurulum sessizce gerçek gibi görünmez.
+
+**Sunucu doğrulaması yok.** Satın alma, Play'in cihazdaki yanıtıyla kabul edilir ve
+`finishTransaction` hemen çağrılır (Android'de 3 gün içinde kapatılmayan satın alma
+otomatik iade edilir). Sunucu taraflı doğrulamadan zayıftır; "arka uç yok" kararının
+bilinçli sonucudur. Doğrulama sunucusu eklenirse `finishTransaction` çağrısı
+doğrulamadan **sonraya** alınmalıdır.
+
+İptal uygulama içinden yapılamaz (Google'ın kuralı): "Play'de yönet" düğmesi Play'in
+abonelik ekranını açar.
+
 Bulut derlemesi için `eas.json` hazırdır: `preview` profili APK, `production` profili
 Play Store için AAB üretir (`eas build -p android --profile preview`). Expo hesabı ister.
 
@@ -180,7 +213,7 @@ implementasyona geçmek için yalnızca export edilen örneği değiştirmek yet
 | `AuthService` | Yerel kayıt + "insan mısın" sorusu | Sunucu yok, e-posta yok, şifre yok |
 | `ReminderService` | Bayat fiyat tespiti + bildirim | Kapatılamaz, sıklığı ayarlanır |
 | `RankService` | Opt-in, kohort bazlı sıralama | Sunucu yok; kohort uygulamanın kendi cetveli |
-| `SubscriptionService` | Abonelik + restore purchases | Mock mağaza, demo fiyat |
+| `SubscriptionService` | Abonelik + geri yükleme | Gerçek Play Billing; mağaza/ürün yoksa demo mağaza |
 | `PrivacyService` | Tercihler, veri envanteri, tüm veriyi silme | Şifreleme stub'ı |
 | `AdService` | Reklam alanı | Bedavada kapanmaz, premium'da açılmaz |
 
@@ -325,7 +358,7 @@ Düzenlemede kutlama çıkmaz — yeni bir şey kazanılmadı.
 | 6 | Varlık detayı | 3 değer, güven + kaynak, bilgiler, alım, değeri güncelle |
 | 7 | Paylaşım | Sosyal medya kartı + paylaş |
 | 8 | Sıralama | Maskeli sıralama, premium teaser, gönderilen veri şeffaflığı |
-| 9 | Paywall | Mock fiyatlar, restore purchases stub |
+| 9 | Paywall | Play fiyatları (yoksa yer tutucu + uyarı), satın alma, geri yükleme |
 | 10 | Ayarlar | Hesap, hatırlatma sıklığı, gizlilik, veri silme |
 
 E-posta doğrulama ekranı **yoktur**: uygulama e-posta sormuyor, bu yüzden doğrulayacak

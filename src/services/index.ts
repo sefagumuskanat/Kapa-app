@@ -32,7 +32,12 @@ export {
   FREE_ASSET_LIMIT,
   FREE_ENTITLEMENT,
 } from './SubscriptionService';
-export type { ISubscriptionService, SubscriptionProduct } from './SubscriptionService';
+export type {
+  ISubscriptionService,
+  StoreKind,
+  StoreStatus,
+  SubscriptionProduct,
+} from './SubscriptionService';
 
 export { privacyService, DEFAULT_PREFERENCES } from './PrivacyService';
 export type { IPrivacyService, PrivacyPreferences, DataInventoryEntry } from './PrivacyService';

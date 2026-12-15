@@ -191,7 +191,11 @@ export interface SubscriptionEntitlement {
   productId: string | null;
   /** ISO-8601 veya null (ücretsiz kademe). */
   renewsAt: string | null;
-  source: 'mock-store';
+  /**
+   * Hakkın nereden geldiği. 'play-billing' gerçek Google Play aboneliği,
+   * 'mock-store' demo mağaza (ödeme alınmadı). Ekranda ayrı yazılıyor.
+   */
+  source: 'mock-store' | 'play-billing';
   features: PremiumFeature[];
 }
 
