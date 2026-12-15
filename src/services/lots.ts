@@ -27,9 +27,15 @@ export function quantityToInput(value: number): string {
   return String(Number(value.toFixed(8))).replace('.', ',');
 }
 
-/** Parayı form alanına yazar: kuruşa yuvarlar, ondalığı virgülle. */
+/**
+ * Parayı form alanına yazar: kuruşa yuvarlar, binlikleri noktayla ayırır,
+ * kuruşu virgülle. "127999" kutuda okunmuyor — 127 bin mi, 12 bin mi belli
+ * değil; "127.999" belli. `parseNumber` bu yazımı aynen geri okur.
+ */
 export function moneyToInput(value: number): string {
-  return String(Math.round(value * 100) / 100).replace('.', ',');
+  const [whole, fraction] = String(Math.round(value * 100) / 100).split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return fraction ? `${grouped},${fraction}` : grouped;
 }
 
 export function sumLotQuantity(lots: AcquisitionLot[]): number {

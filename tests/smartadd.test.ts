@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { draftHasAnything, parseLooseNumber, parsePurchaseText } from '@/services/SmartAddParser';
+import {
+  draftHasAnything,
+  parseLooseNumber,
+  parseMoney,
+  parsePurchaseText,
+  parseTurkishNumberWords,
+} from '@/services/SmartAddParser';
 
 /**
  * Akıllı ürün ekleme.
@@ -416,3 +422,138 @@ describe('yanlış alarm vermez', () => {
     expect(draft.notes.join(' ')).not.toContain('kalem');
   });
 });
+
+describe('para tutarı: kuruş en fazla iki hanedir', () => {
+  it.each([
+    ['127.999,00', 127_999],
+    ['127.999.00', 127_999], // virgül nokta okunmuş
+    ['127.99900', 127_999], // virgül kaçmış
+    ['127,999.00', 127_999], // İngilizce yazım
+    ['127,999,00', 127_999], // nokta virgül okunmuş
+    ['127999,00', 127_999], // binlik noktası kaçmış
+    ['127.999', 127_999],
+    ['127,999', 127_999],
+    ['1.250.000', 1_250_000],
+    ['1.250.000,50', 1_250_000.5],
+    ['2.699,00', 2699],
+    ['2.69900', 2699],
+    ['49,90', 49.9],
+    ['49.90', 49.9],
+    ['12,5', 12.5],
+    ['999', 999],
+    ['*54.999,00', 54_999],
+    ['₺1.299,90', 1299.9],
+  ])('%s → %d', (text, expected) => {
+    expect(parseMoney(text)).toBe(expected);
+  });
+
+  it('127.999 ₺ hiçbir yazımda 127 lira 999 kuruş olmaz', () => {
+    for (const spelled of ['127.999,00', '127.999.00', '127.99900', '127.999', '127. 999, 00', '127.999 TL']) {
+      const draft = parsePurchaseText(['IPHONE 17 PRO MAX', `Toplam: ${spelled}`], new Date('2026-12-15'));
+      expect(draft.totalCost, spelled).toBe(127_999);
+    }
+  });
+});
+
+describe('yazıyla tutar', () => {
+  it.each([
+    ['Yüzotuzbinaltıyüzdoksansekiz', 130_698],
+    ['Yüz', 100],
+    ['Bin', 1000],
+    ['Binbeşyüz', 1500],
+    ['Elli Dört Bin Dokuz Yüz Doksan Dokuz', 54_999],
+    ['Bir Milyon İki Yüz Elli Bin', 1_250_000],
+    ['İKİBİNALTIYÜZDOKSANDOKUZ', 2699],
+    ['Altmışaltı', 66],
+    ['Onbir', 11],
+  ])('%s → %d', (text, expected) => {
+    expect(parseTurkishNumberWords(text)).toBe(expected);
+  });
+
+  it('sayı olmayan yazıdan sayı çıkarmaz', () => {
+    expect(parseTurkishNumberWords('Teşekkür ederiz')).toBeNull();
+    expect(parseTurkishNumberWords('')).toBeNull();
+  });
+
+  it('rakamlar bozuk okunsa da yazıyla tutar toplamı verir', () => {
+    const draft = parsePurchaseText(
+      ['LAPTOP ABC 15', 'Toplam: 6O.OOO,OO', 'YALNIZ Altmışbin TL Sıfır Kr'],
+      new Date('2026-12-15'),
+    );
+    expect(draft.totalCost).toBe(60_000);
+  });
+
+  it('kuruşu da okur', () => {
+    const draft = parsePurchaseText(
+      ['KULAKLIK XYZ', 'Yalnız: Binikiyüzdoksandokuz TL Doksan Kr'],
+      new Date('2026-12-15'),
+    );
+    expect(draft.totalCost).toBe(1299.9);
+  });
+});
+
+describe('"YALNIZ … TL" yazmayan faturada da sağlam', () => {
+  const NOW3 = new Date('2026-12-15T12:00:00.000Z');
+  /** Aynı fatura, yazıyla tutar satırı YOK; tutarlar parametreyle yazılıyor. */
+  const invoice = (spell: (amount: string) => string, layout: 'column' | 'inline' = 'column') => {
+    const [phone, guard, vat, total, vat2, net] = [
+      '127.999,00', '2.699,00', '21.783,00', '130.698,00', '21.782,99', '108.915,00',
+    ].map(spell);
+    const head = [
+      'e-Arşiv Fatura',
+      'Ortakentyahşi Mh. Cumhuriyet Cd. No:6/1/1',
+      'Tarih:',
+      'Saat:',
+      '24. 07. 2026',
+      '18:24:28',
+      '40200940.1249246 AKILLI TELEFONLAR (APPLE)',
+      'APPLE.MFYN4TU/A IPHONE 17 PRO MAX 256GB C',
+      'Seri No: 351459293249945',
+      '40200940.1244641 EKRAN KORUMA AKILLI TELEFON',
+    ];
+    const tail = ['Diğer: Vadeli Satış', 'KDV Oranı', '% 20', 'KDV Tutarı', vat2, 'Net Mal Değeri:', net];
+    return layout === 'column'
+      ? [...head, '% 20', '% 20', 'KDV Toplam:', 'Toplam:', phone, guard, vat, total, total, ...tail]
+      : [...head, `% 20 ${phone}`, `% 20 ${guard}`, `KDV Toplam: ${vat}`, `Toplam: ${total}`, total, ...tail];
+  };
+
+  const SPELLINGS: [string, (amount: string) => string][] = [
+    ['olduğu gibi', (a) => a],
+    ['virgül nokta okunmuş (127.999.00)', (a) => a.replace(',', '.')],
+    ['virgül kaçmış (127.99900)', (a) => a.replace(',', '')],
+    ['araya boşluk girmiş (127. 999, 00)', (a) => a.replace(/\./g, '. ').replace(',', ', ')],
+    ['kuruş düşmüş (127.999)', (a) => (a.endsWith(',00') ? a.slice(0, -3) : a)],
+    ['İngilizce yazım (127,999.00)', (a) => a.replace(/\./g, '#').replace(',', '.').replace(/#/g, ',')],
+    ['sonuna TL eklenmiş', (a) => `${a} TL`],
+  ];
+
+  for (const layout of ['column', 'inline'] as const) {
+    for (const [label, spell] of SPELLINGS) {
+      it(`${layout === 'column' ? 'sütun' : 'satır'} düzeni, ${label}`, () => {
+        const draft = parsePurchaseText(invoice(spell, layout), NOW3);
+        expect(draft.typeId).toBe('manual_electronics');
+        expect(draft.dateText).toBe('24.07.2026');
+        expect(draft.totalCost).toBe(127_999);
+        expect(draft.notes.join(' ')).toContain('130.698');
+      });
+    }
+  }
+
+  it('toplam satırı hiç okunamasa da matrah + KDV toplamı verir', () => {
+    const lines = invoice((a) => a).filter((line) => line !== '130.698,00' && line !== 'Toplam:');
+    const draft = parsePurchaseText(lines, NOW3);
+    expect(draft.totalCost).toBe(127_999);
+    expect(draft.notes.join(' ')).toContain('130.698');
+  });
+
+  it('tek kalemli, kuruşsuz, etiketsiz sipariş ekranında tek rakamı alır', () => {
+    const draft = parsePurchaseText(['iPhone 17 Pro Max 256GB', 'Siparişiniz alındı', '127.999'], NOW3);
+    expect(draft.totalCost).toBe(127_999);
+  });
+
+  it('kuruşsuz birden fazla rakam varsa ve sağlaması yoksa uydurmaz', () => {
+    const draft = parsePurchaseText(['iPhone 17 Pro Max 256GB', '127.999', '99.999', '3.500'], NOW3);
+    expect(draft.totalCost).toBeNull();
+  });
+});
+

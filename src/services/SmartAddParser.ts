@@ -172,6 +172,51 @@ export function parseLooseNumber(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/**
+ * PARA tutarını okur. Miktardan farkı: liranın kuruşu en fazla iki hanedir.
+ *
+ * `parseLooseNumber` 0,0125 BTC gibi küsuratlı miktarlar için yazıldı;
+ * para için fazla serbest. Okuyucu virgülü kaçırıp "127.99900" verince onu
+ * 127 lira 999 kuruş sanıyordu — gerçek bir faturada 127.999 ₺'lik telefon
+ * böyle 128 ₺ oldu. Burada kural kuruşa göre kurulu:
+ *
+ *  - Son ayırıcıdan sonra 1-2 hane varsa o kuruştur, öncekilerin hepsi binlik:
+ *    127.999,00 · 127.999.00 (virgül nokta okunmuş) · 127,999.00
+ *  - 3 hane varsa binliktir: 127.999 · 1.250.000
+ *  - 4-5 hane varsa araya girmesi gereken virgül kaçmıştır: 127.99900 → 127.999,00
+ */
+export function parseMoney(text: string): number | null {
+  const cleaned = text.replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+  if (!/\d/.test(cleaned)) return null;
+
+  const groups = cleaned.split(/[.,]/);
+  if (groups.length === 1) return finite(Number(cleaned));
+
+  const head = groups.slice(0, -1).join('');
+  const tail = groups[groups.length - 1];
+  // "0,125" gibi sıfırla başlayan küsurat para değil, olduğu gibi kalsın.
+  if (/^0*$/.test(head)) return parseLooseNumber(text);
+
+  if (tail.length <= 2) return finite(Number(`${head}.${tail}`));
+  if (tail.length === 3) return finite(Number(head + tail));
+  if (tail.length <= 5) return finite(Number(`${head}${tail.slice(0, 3)}.${tail.slice(3)}`));
+  return parseLooseNumber(text);
+}
+
+function finite(value: number): number | null {
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Okuyucunun rakamların arasına soktuğu boşlukları kapatır: "127. 999, 00".
+ * Tarihe dokunmaz ("24. 07. 2026"da noktadan sonra üç hane yok).
+ */
+function tightenAmounts(line: string): string {
+  return line
+    .replace(/(\d)\.\s(?=\d{3}(?!\d))/g, '$1.')
+    .replace(/(\d),\s(?=\d{2}(?!\d))/g, '$1,');
+}
+
 const NUMBER = String.raw`\d[\d.,]*`;
 const LIRA = String.raw`(?:₺|TL|TRY)`;
 
@@ -186,8 +231,8 @@ function liraAmounts(line: string): number[] {
     String.raw`${LIRA}\s*(${NUMBER})|(${NUMBER})\s*${LIRA}(?![A-Za-zÇĞİÖŞÜçğıöşü])`,
     'gi',
   );
-  for (const match of line.matchAll(pattern)) {
-    const value = parseLooseNumber(match[1] ?? match[2]);
+  for (const match of tightenAmounts(line).matchAll(pattern)) {
+    const value = parseMoney(match[1] ?? match[2]);
     if (value != null && value > 0) found.push(value);
   }
   return found;
@@ -196,11 +241,43 @@ function liraAmounts(line: string): number[] {
 /** Para birimi yazmayan ama kuruşu olan sayılar: fişteki "*1.250,00". */
 function decimalAmounts(line: string): number[] {
   const found: number[] = [];
-  for (const match of line.matchAll(/\d[\d.]*,\d{2}(?!\d)|\d[\d,]*\.\d{2}(?!\d)/g)) {
-    const value = parseLooseNumber(match[0]);
+  /**
+   * Sırayla: 1.250,00 · 1.250.00 (virgül nokta okunmuş) · 1.25000 (virgül
+   * kaçmış) · 1,250.00 (İngilizce yazım). Kaçık virgüllü iki kalıp, stok
+   * kodu ve seri numarasıyla karışmasın diye rakamın başından tutuyor.
+   */
+  const pattern =
+    /\d[\d.]*,\d{2}(?!\d)|(?<![\d.,])\d{1,3}(?:\.\d{3})+\.\d{2}(?![\d.,])|(?<![\d.,])\d{1,3}(?:\.\d{3})+\d{2}(?![\d.,])|\d[\d,]*\.\d{2}(?!\d)/g;
+  for (const match of tightenAmounts(line).matchAll(pattern)) {
+    const value = parseMoney(match[0]);
     if (value != null && value > 0) found.push(value);
   }
   return found;
+}
+
+/**
+ * Kuruşsuz, para birimsiz ama binlik noktalı sayılar: "127.999".
+ * Okuyucu ",00"ı düşürünce ya da belge kuruş yazmayınca tutar böyle kalır.
+ * Tek başına zayıf bir işaret; o yüzden yalnızca sağlamada ve etiketli
+ * satırda kullanılıyor, "en büyük sayı toplamdır" tahmininde değil.
+ */
+function bareThousands(line: string): number[] {
+  const found: number[] = [];
+  const pattern = /(?<![\d.,/:-])\d{1,3}(?:\.\d{3})+(?![\d.,/:-])(?!\s*[A-Za-zÇĞİÖŞÜçğıöşü%])/g;
+  /**
+   * Ardından harf gelen sayı para değil, miktardır: "1.000 USD", "1.250 gram",
+   * "2.000 adet". (TL/₺ yazanları `liraAmounts` zaten alıyor.)
+   */
+  for (const match of tightenAmounts(line).matchAll(pattern)) {
+    const value = parseMoney(match[0]);
+    if (value != null && value > 0) found.push(value);
+  }
+  return found;
+}
+
+/** Satırdaki bütün para adayları, aynı rakam iki kalıba uysa da bir kez. */
+function anyAmounts(line: string): number[] {
+  return [...new Set([...liraAmounts(line), ...decimalAmounts(line), ...bareThousands(line)])];
 }
 
 /* ------------------------------------------------------------------ */
@@ -452,7 +529,7 @@ function amountOnLabelledLine(
       const normalized = normalizeTr(lines[index]);
       if (!label.test(normalized) || NOT_TOTAL.test(normalized)) continue;
 
-      const here = [...liraAmounts(lines[index]), ...decimalAmounts(lines[index])];
+      const here = anyAmounts(lines[index]);
       if (here.length > 0) {
         if (mode === 'column') continue;
         return Math.max(...here);
@@ -475,7 +552,7 @@ const AMOUNT_ONLY = /^[^A-Za-zÇĞİÖŞÜçğıöşü]*(?:₺|TL|TRY)?[^A-Za-z�
 
 function amountOnly(line: string | undefined): number | null {
   if (!line || !AMOUNT_ONLY.test(line)) return null;
-  const found = [...liraAmounts(line), ...decimalAmounts(line)];
+  const found = anyAmounts(line);
   return found.length > 0 ? Math.max(...found) : null;
 }
 
@@ -525,13 +602,22 @@ const VAT_RATES = [0.01, 0.08, 0.1, 0.18, 0.2];
 function findItemAmounts(lines: string[], total: number): number[] | null {
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02, b * 0.0005);
   const candidates = lines
-    // "Kargo" / "Ara Toplam" yazan satır da, hemen altına düşen rakamı da kalem değildir.
+    /**
+     * "Kargo" / "Ara Toplam" yazan satır da, hemen altına düşen rakamı da
+     * kalem değildir. Ama yalnızca etiket-rakam-etiket-rakam diye sıralı
+     * okunmuşsa: rakamlar blok hâlinde alt alta geliyorsa bir üstteki etiket
+     * o rakamın etiketi değildir, eleme yapmıyoruz.
+     */
     .filter(
       (line, index) =>
         !NOT_TOTAL.test(normalizeTr(line)) &&
-        !(labelOnly(lines[index - 1]) && NOT_TOTAL.test(normalizeTr(lines[index - 1]))),
+        !(
+          labelOnly(lines[index - 1]) &&
+          NOT_TOTAL.test(normalizeTr(lines[index - 1])) &&
+          amountOnly(lines[index + 1]) == null
+        ),
     )
-    .flatMap(decimalAmounts)
+    .flatMap(anyAmounts)
     .filter((amount) => amount < total && !near(amount, total))
     .filter(
       (amount) =>
@@ -578,9 +664,25 @@ function looksLikeStoreInvoice(lines: string[]): boolean {
  */
 function consistentTotal(lines: string[]): number | null {
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02, b * 0.0005);
-  const all = lines.flatMap(decimalAmounts);
+  const all = lines.flatMap(anyAmounts);
+  /**
+   * Toplamın kendi rakamı bozuk okunmuş olabilir. Matrah ile KDV'si ikisi de
+   * sayfadaysa (biri ötekinin %1/8/10/18/20'si) toplam onların toplamıdır —
+   * toplam satırını hiç okuyamasak bile.
+   */
+  const derived: number[] = [];
+  for (const net of all) {
+    for (const vat of all) {
+      if (vat < net && VAT_RATES.some((rate) => near(vat, net * rate))) {
+        derived.push(Math.round((net + vat) * 100) / 100);
+      }
+    }
+  }
   const candidates = [
-    ...new Set(lines.filter((line) => !NOT_TOTAL.test(normalizeTr(line))).flatMap(decimalAmounts)),
+    ...new Set([
+      ...lines.filter((line) => !NOT_TOTAL.test(normalizeTr(line))).flatMap(anyAmounts),
+      ...derived,
+    ]),
   ];
 
   let best: { total: number; score: number } | null = null;
@@ -598,7 +700,64 @@ function consistentTotal(lines: string[]): number | null {
   return best?.total ?? null;
 }
 
+/**
+ * Yazıyla tutar: "YALNIZ Yüzotuzbinaltıyüzdoksansekiz TL".
+ *
+ * Faturada toplam bir de yazıyla yazar ve orada nokta da virgül de yoktur;
+ * rakamı yanlış okumanın yolu kalmaz. Bulursak toplam odur.
+ */
+const NUMBER_WORDS: [string, number][] = [
+  ['milyar', 1e9], ['milyon', 1e6], ['bin', 1000], ['yuz', 100],
+  ['doksan', 90], ['seksen', 80], ['yetmis', 70], ['altmis', 60], ['elli', 50],
+  ['kirk', 40], ['otuz', 30], ['yirmi', 20], ['on', 10],
+  ['dokuz', 9], ['sekiz', 8], ['yedi', 7], ['alti', 6], ['bes', 5],
+  ['dort', 4], ['uc', 3], ['iki', 2], ['bir', 1],
+];
+
+export function parseTurkishNumberWords(text: string): number | null {
+  let rest = normalizeTr(text).replace(/[^a-z]/g, '');
+  if (!rest) return null;
+
+  let total = 0;
+  let group = 0; // binlik grubun içi (0-999)
+  let seen = false;
+  while (rest) {
+    const hit = NUMBER_WORDS.find(([word]) => rest.startsWith(word));
+    if (!hit) return null;
+    const [word, value] = hit;
+    rest = rest.slice(word.length);
+    seen = true;
+    if (value === 100) {
+      // "yüz" tek başına 100'dür, önünde rakam varsa onu yüzler: "altıyüz".
+      if (group === 0) group = 100;
+      else if (group < 10) group *= 100;
+      else return null;
+    } else if (value >= 1000) {
+      total += (group || 1) * value;
+      group = 0;
+    } else group += value;
+  }
+  return seen ? total + group : null;
+}
+
+function totalInWords(lines: string[]): number | null {
+  for (const line of lines) {
+    const match = normalizeTr(line).match(/yalniz\s*:?\s*(.+?)\s*(?:tl|turk lirasi|lira)(?![a-z])(.*)$/);
+    if (!match) continue;
+    const lira = parseTurkishNumberWords(match[1]);
+    if (lira == null || lira <= 0) continue;
+    const kurusText = match[2].match(/([a-z\s]+?)\s*(?:kurus|kr)(?![a-z])/);
+    const kurus = kurusText ? parseTurkishNumberWords(kurusText[1]) : null;
+    return lira + (kurus != null && kurus < 100 ? kurus / 100 : 0);
+  }
+  return null;
+}
+
 function findReceiptTotal(lines: string[]): number | null {
+  // 0) Yazıyla tutar varsa tartışma biter.
+  const inWords = totalInWords(lines);
+  if (inWords != null) return inWords;
+
   const strong = [
     /odenecek tutar|odenen tutar|genel toplam|vergiler dahil/,
     /toplam tutar|siparis tutari|odeme tutari/,
@@ -625,13 +784,20 @@ function findReceiptTotal(lines: string[]): number | null {
    * her birinden büyüktür; "verilen nakit" gibi daha büyük olabilecek
    * satırlar baştan eleniyor.
    */
-  const amounts = lines
-    .filter((line) => !NOT_TOTAL.test(normalizeTr(line)))
-    .flatMap((line) => {
-      const lira = liraAmounts(line);
-      return lira.length > 0 ? lira : decimalAmounts(line);
-    });
-  return amounts.length > 0 ? Math.max(...amounts) : null;
+  const usable = lines.filter((line) => !NOT_TOTAL.test(normalizeTr(line)));
+  const amounts = usable.flatMap((line) => {
+    const lira = liraAmounts(line);
+    return lira.length > 0 ? lira : decimalAmounts(line);
+  });
+  if (amounts.length > 0) return Math.max(...amounts);
+
+  /**
+   * Kuruşlu ya da "TL" yazan tek bir rakam yok. Kuruşsuz binlikli sayıya
+   * yalnızca TEK bir tane varsa güveniyoruz; birden fazlaysa hangisinin
+   * tutar olduğunu bilemeyiz, boş bırakmak uydurmaktan iyidir.
+   */
+  const bare = [...new Set(usable.flatMap(bareThousands))];
+  return bare.length === 1 ? bare[0] : null;
 }
 
 /**
