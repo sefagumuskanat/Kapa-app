@@ -335,6 +335,23 @@ describe('gerçek e-arşiv fatura (elektronik mağazası)', () => {
     expect(draft.notes.join(' ')).toContain('130.698');
   });
 
+  it('sağdaki rakam sütunu tek blok okunsa da toplamı bulur (telefonda böyle geldi)', () => {
+    const block = ['127.999,00', '2.699,00', '21.783,00', '130.698,00', '130.698,00'];
+    const without = INVOICE.filter((line) => !block.includes(line));
+    const at = without.indexOf('Toplam:') + 1;
+    const merged = [...without.slice(0, at), ...block, ...without.slice(at)];
+    const same = parsePurchaseText(merged, new Date('2026-12-15T12:00:00.000Z'));
+    expect(same.totalCost).toBe(127_999);
+    expect(same.notes.join(' ')).toContain('130.698');
+  });
+
+  it('rakamlar en sona, etiketlerden kopuk düşse de toplamı bulur', () => {
+    const block = ['127.999,00', '2.699,00', '21.783,00', '130.698,00', '130.698,00'];
+    const shuffled = [...INVOICE.filter((line) => !block.includes(line)), ...block.reverse()];
+    const same = parsePurchaseText(shuffled, new Date('2026-12-15T12:00:00.000Z'));
+    expect(same.totalCost).toBe(127_999);
+  });
+
   it('rakamlar etiketlerin yanında okunsa da aynı sonucu verir', () => {
     const inline = INVOICE.join('\n')
       .replace('KDV Toplam:\nToplam:\n21.783,00\n130.698,00', 'KDV Toplam: 21.783,00\nToplam: 130.698,00')
@@ -373,6 +390,21 @@ describe('yanlış alarm vermez', () => {
     );
     expect(draft.typeId).toBeNull();
     expect(draft.totalCost).toBe(1500);
+  });
+
+  it('resmî e-fatura düzeninde matrahı değil ödenecek tutarı alır', () => {
+    const draft = parsePurchaseText(
+      [
+        'e-Fatura',
+        'DELL LAPTOP 15 3520',
+        'Mal Hizmet Toplam Tutarı 50.000,00 TL',
+        'Hesaplanan KDV(%20) 10.000,00 TL',
+        'Vergiler Dahil Toplam Tutar 60.000,00 TL',
+        'Ödenecek Tutar 60.000,00 TL',
+      ],
+      NOW2,
+    );
+    expect(draft.totalCost).toBe(60_000);
   });
 
   it('tek kalemli faturada KDV ile matrahı iki kalem sanmaz', () => {

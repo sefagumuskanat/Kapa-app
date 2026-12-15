@@ -46,10 +46,13 @@ export function SmartAddScreen({ navigation }: Props) {
    * Aynı şeyden zaten varsa (Bitcoin'in kayıtlı, yine Bitcoin almışsın) yeni
    * kalem açmak yerine ona yeni alım olarak eklemeyi öneriyoruz: kâr/zarar
    * alım alım tutuluyor, ikisi tek varlığın iki alımı olmalı.
+   *
+   * Yalnızca birbirinin aynısı olan şeylerde (kripto, döviz, altın): yeni
+   * aldığın iPhone 17, kayıtlı iPhone 15'in "ikinci alımı" değildir.
    */
   const existing = useMemo(
     () =>
-      draft?.typeId
+      draft?.typeId && draft.quantityUnit != null
         ? (assets.find(
             (asset) => asset.typeId === draft.typeId && quantityKey(asset.attributes) != null,
           ) ?? null)

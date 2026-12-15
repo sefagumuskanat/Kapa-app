@@ -439,16 +439,25 @@ function findMarketTotal(lines: string[], quantity: number | null): number | nul
 /* ------------------------------------------------------------------ */
 
 /** Toplam sanılmaması gereken satırlar. */
-const NOT_TOTAL = /kdv|ara toplam|aratoplam|indirim|para ustu|paraustu|nakit|kargo|puan|taksit|iskonto|matrah/;
+const NOT_TOTAL =
+  /kdv|ara toplam|aratoplam|indirim|para ustu|paraustu|nakit|kargo|puan|taksit|iskonto|matrah|mal hizmet|mal degeri|haric/;
 
-function amountOnLabelledLine(lines: string[], labels: RegExp[]): number | null {
+function amountOnLabelledLine(
+  lines: string[],
+  labels: RegExp[],
+  mode: 'both' | 'same-line' | 'column' = 'both',
+): number | null {
   for (const label of labels) {
     for (let index = 0; index < lines.length; index += 1) {
       const normalized = normalizeTr(lines[index]);
       if (!label.test(normalized) || NOT_TOTAL.test(normalized)) continue;
 
       const here = [...liraAmounts(lines[index]), ...decimalAmounts(lines[index])];
-      if (here.length > 0) return Math.max(...here);
+      if (here.length > 0) {
+        if (mode === 'column') continue;
+        return Math.max(...here);
+      }
+      if (mode === 'same-line') continue;
 
       /**
        * Yazı okuyucu sütunları ayrı bloklara böler: "TOPLAM" bir satırda,
@@ -559,12 +568,56 @@ function looksLikeStoreInvoice(lines: string[]): boolean {
   );
 }
 
+/**
+ * Etiketsiz de bulunabilen toplam: sağlaması tutan tutar.
+ *
+ * Faturada toplamın yanında hep şahitleri olur — KDV'si, matrahı, kalemlerin
+ * toplamı, bir de çoğu zaman kendisi ikinci kez yazar. Okuyucu sütunları
+ * hangi sırayla verirse versin bu ilişki bozulmaz; o yüzden etiket rakamın
+ * yanında değilse önce buna bakıyoruz.
+ */
+function consistentTotal(lines: string[]): number | null {
+  const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02, b * 0.0005);
+  const all = lines.flatMap(decimalAmounts);
+  const candidates = [
+    ...new Set(lines.filter((line) => !NOT_TOTAL.test(normalizeTr(line))).flatMap(decimalAmounts)),
+  ];
+
+  let best: { total: number; score: number } | null = null;
+  for (const total of candidates) {
+    let score = 0;
+    if (VAT_RATES.some((rate) => all.some((a) => near(a, (total * rate) / (1 + rate))))) score += 2;
+    if (VAT_RATES.some((rate) => all.some((a) => near(a, total / (1 + rate))))) score += 2;
+    if (all.filter((a) => a === total).length >= 2) score += 1;
+    if (findItemAmounts(lines, total) != null) score += 2;
+    if (score < 2) continue;
+    if (best == null || score > best.score || (score === best.score && total > best.total)) {
+      best = { total, score };
+    }
+  }
+  return best?.total ?? null;
+}
+
 function findReceiptTotal(lines: string[]): number | null {
-  const labelled = amountOnLabelledLine(lines, [
-    /genel toplam|odenecek tutar|odenen tutar|toplam tutar|siparis tutari|odeme tutari/,
+  const strong = [
+    /odenecek tutar|odenen tutar|genel toplam|vergiler dahil/,
+    /toplam tutar|siparis tutari|odeme tutari/,
     /toplam|total/,
-    /tutar|odenen|amount/,
-  ]);
+  ];
+  const weak = [/tutar|odenen|amount/];
+
+  // 1) "Toplam" etiketi rakamıyla aynı satırda: en sağlam hâl.
+  const sameLine = amountOnLabelledLine(lines, strong, 'same-line');
+  if (sameLine != null) return sameLine;
+
+  // 2) Sağlaması tutan tutar (KDV'si, matrahı, kalemleri onu doğruluyor).
+  const consistent = consistentTotal(lines);
+  if (consistent != null) return consistent;
+
+  // 3) Zayıf etiket aynı satırda, sonra sütundan eşleştirme.
+  const labelled =
+    amountOnLabelledLine(lines, weak, 'same-line') ??
+    amountOnLabelledLine(lines, [...strong, ...weak], 'column');
   if (labelled != null) return labelled;
 
   /**
