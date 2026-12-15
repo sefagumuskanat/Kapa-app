@@ -46,6 +46,9 @@ export async function pickAndRead(source: PickSource): Promise<PickResult> {
       .filter(Boolean);
     return { kind: 'ok', lines };
   } catch (error) {
-    return { kind: 'error', message: error instanceof Error ? error.message : String(error) };
+    const message = error instanceof Error ? error.message : String(error);
+    // Kullanıcıya sade bir cümle gösteriyoruz; asıl sebep cihaz günlüğünde kalsın.
+    console.warn('[akilli-ekleme] görsel okunamadı:', message);
+    return { kind: 'error', message };
   }
 }
