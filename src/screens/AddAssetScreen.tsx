@@ -30,7 +30,9 @@ import {
   estimateRetention,
   inflationService,
   moneyToInput,
+  effectiveQuantity,
   quantityKey,
+  withQuantity,
   quantityToInput,
   sumLotQuantity,
   valuationService,
@@ -39,7 +41,7 @@ import { useApp } from '@/store/AppContext';
 import { colors, elevation, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { AcquisitionSource, Asset, AssetCondition } from '@/types';
 import { parsePurchaseDate, purchaseDateToInput } from '@/utils/date';
-import { parseNumber, parseQuantity } from '@/utils/number';
+import { parseNumber } from '@/utils/number';
 import { createId, nowIso } from '@/utils/id';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddAsset'>;
@@ -356,7 +358,8 @@ export function AddAssetScreen({ navigation, route }: Props) {
       // Sıfıra bölmeye karşı: miktar her zaman pozitif olmalı. Formda zaten
       // sıfır kabul edilmiyor ama lot maliyeti buna bölündüğü için burada da
       // güvence altına alıyoruz — Infinity bir kullanıcıya gösterilemez.
-      const parsedQuantity = parseQuantity(values);
+      // Gramla ölçülen türde toplam gram (gram × adet); diğerlerinde formdaki miktar.
+      const parsedQuantity = effectiveQuantity(values, selectedType.unit);
       const typedQuantity = parsedQuantity != null && parsedQuantity > 0 ? parsedQuantity : 1;
       /**
        * Çok alımlı varlıkta miktar alımların toplamıdır, formdaki kutu değil.
@@ -364,13 +367,11 @@ export function AddAssetScreen({ navigation, route }: Props) {
        * alıp kutuyu ona eşitliyoruz. Miktarı değiştirmenin yolu alım eklemek
        * ya da silmek — ekranda da böyle yazıyor.
        */
-      const lotQuantityKey = multiLot ? quantityKey(values) : null;
+      const lotQuantityKey = multiLot ? quantityKey(values, selectedType.unit) : null;
       const quantity =
         multiLot && editing && lotQuantityKey ? sumLotQuantity(editing.lots) : typedQuantity;
       const attributes =
-        lotQuantityKey != null
-          ? { ...values, [lotQuantityKey]: quantityToInput(quantity) }
-          : values;
+        lotQuantityKey != null ? withQuantity(values, selectedType.unit, quantity) : values;
 
       const asset: Asset = {
         id,

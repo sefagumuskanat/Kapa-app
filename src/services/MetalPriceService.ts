@@ -1,3 +1,4 @@
+import { parseNumber } from '@/utils/number';
 import { AssetTypeDef, MetalPricing } from '@/catalog/types';
 import { Currency, MetalKind, MetalQuote, ValuationSource } from '@/types';
 
@@ -186,8 +187,9 @@ function optionFactor(
 
 function toNumber(value: string | undefined): number | null {
   if (value == null || value === '') return null;
-  const parsed = Number(String(value).replace(',', '.'));
-  return Number.isFinite(parsed) ? parsed : null;
+  // Formun ve listenin kullandığı okuyucuyla AYNI olmalı: "1.250" gramı biri
+  // 1250, öbürü 1,25 okursa liste 1250 gram der, değer 1,25 gramlık çıkar.
+  return parseNumber(String(value));
 }
 
 export { toNumber as parseAttributeNumber };

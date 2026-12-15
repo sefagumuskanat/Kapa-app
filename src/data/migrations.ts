@@ -1,3 +1,4 @@
+import { repairLegacyLots } from '@/services/lots';
 import { getAssetType } from '@/catalog';
 import { Asset, AssetCategory } from '@/types';
 
@@ -164,12 +165,13 @@ function buildFromLegacy(item: LegacyAsset, typeId: string): Asset {
 
 /** Eksik alanları güvenli varsayılanlarla doldurur. */
 function normalize(asset: Asset): Asset {
-  return {
+  // Alımı varlığın miktarıyla uyuşmayan eski kayıtlar da burada onarılır.
+  return repairLegacyLots({
     ...asset,
     attributes: asset.attributes ?? {},
     components: asset.components ?? [],
     lots: Array.isArray(asset.lots) ? asset.lots : [],
     manualPrices: asset.manualPrices ?? null,
     declaredSaleValue: asset.declaredSaleValue ?? null,
-  };
+  });
 }

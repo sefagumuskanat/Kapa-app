@@ -30,6 +30,7 @@ export function PaywallScreen({ navigation }: Props) {
 
   // Mağazayı ekran açılırken yokluyoruz: fiyatlar ve "gerçek mi demo mu"
   // bilgisi oradan geliyor. Mağaza yoksa yer tutucu fiyatlarla kalıyoruz.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     void subscriptionService
@@ -38,16 +39,27 @@ export function PaywallScreen({ navigation }: Props) {
         if (!alive) return;
         setProducts(status.products);
         setStoreKind(status.kind);
+        /**
+         * Seçili ürün mağazanın listesinde yoksa (ör. Play'de yalnızca aylık
+         * tanımlı) seçimi listede olana taşıyoruz. Yoksa düğme, mağazada
+         * olmayan ürünü almaya çalışıp hata veriyordu.
+         */
+        setSelected((current) =>
+          status.products.some((p) => p.productId === current)
+            ? current
+            : (status.products[status.products.length - 1]?.productId ?? current),
+        );
       })
       .catch(() => {
-        if (alive) setStoreKind('mock-store');
+        if (alive) setStoreKind('unavailable');
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   const realStore = storeKind === 'play-billing';
+  const storeDown = storeKind === 'unavailable';
   const pricesFromStore = products.some((p) => p.priceFromStore);
 
   const handlePurchase = async () => {
@@ -70,12 +82,16 @@ export function PaywallScreen({ navigation }: Props) {
   const handleRestore = async () => {
     setRestoring(true);
     try {
-      await restorePurchases();
+      // Sonucu çağrının DÖNDÜRDÜĞÜNDEN okuyoruz; ekrandaki `isPremium` çağrıdan
+      // önceki hâl, başarılı geri yüklemede de "bulamadık" dedirtiyordu.
+      const restored = await restorePurchases();
       Alert.alert(
         'Bakalım…',
-        isPremium
-          ? 'Zaten premium’sun, ekstra bir şey yok.'
-          : realStore
+        restored.active
+          ? isPremium
+            ? 'Zaten premium’sun, ekstra bir şey yok.'
+            : 'Aboneliğini bulduk, premium yeniden açıldı.'
+          : realStore || storeDown
             ? 'Bu hesapta açık bir abonelik bulamadık.'
             : 'Bu telefonda eski bir abonelik bulamadık. (Demo mağaza)',
       );
@@ -88,7 +104,11 @@ export function PaywallScreen({ navigation }: Props) {
     <Screen
       title="KAPAMETRE Premium"
       subtitle={
-        realStore ? 'Google Play · gerçek abonelik' : 'Demo mağaza · paran gitmiyor, merak etme'
+        realStore
+          ? 'Google Play · gerçek abonelik'
+          : storeDown
+            ? 'Google Play’e şu an ulaşılamıyor'
+            : 'Demo mağaza · paran gitmiyor, merak etme'
       }
       onBack={() => navigation.goBack()}
     >
@@ -137,14 +157,34 @@ export function PaywallScreen({ navigation }: Props) {
             ))}
           </View>
 
-          <Button
-            label="Premium’a geç"
-            icon="sparkles-outline"
-            onPress={() => void handlePurchase()}
-            loading={purchasing}
-            size="lg"
-            fullWidth
-          />
+          {storeDown ? (
+            <Card style={styles.noteCard}>
+              <Text style={[typography.body, styles.muted]}>
+                Google Play’e ulaşamadık, o yüzden şu an satın alma açamıyoruz. İnternetini ve
+                Play hesabını kontrol edip tekrar dene.
+              </Text>
+              <Button
+                label="Tekrar dene"
+                icon="refresh-outline"
+                onPress={() => {
+                  setStoreKind(null);
+                  setAttempt((n) => n + 1);
+                }}
+                variant="secondary"
+                fullWidth
+              />
+            </Card>
+          ) : (
+            <Button
+              label="Premium’a geç"
+              icon="sparkles-outline"
+              onPress={() => void handlePurchase()}
+              loading={purchasing}
+              disabled={storeKind == null}
+              size="lg"
+              fullWidth
+            />
+          )}
 
           <Pressable
             accessibilityRole="button"
@@ -171,7 +211,9 @@ Premium sadece uygulama içi özellikleri açıyor. Paran olsun olmasın, listen
             ? pricesFromStore
               ? 'Ödeme Google Play üzerinden alınır. İptal ve yenilenme Play > Abonelikler’den yönetilir.'
               : 'Ödeme Google Play üzerinden alınır. Fiyatlar mağazadan okunamadı, aşağıdakiler yer tutucu.'
-            : 'Fiyatlar göstermelik. Bu ekran gerçek bir ödeme başlatmıyor.'
+            : storeDown
+              ? 'Ödeme Google Play üzerinden alınır. Fiyatlar mağazadan okunamadı, yukarıdakiler yer tutucu.'
+              : 'Fiyatlar göstermelik. Bu ekran gerçek bir ödeme başlatmıyor.'
         }
       />
     </Screen>

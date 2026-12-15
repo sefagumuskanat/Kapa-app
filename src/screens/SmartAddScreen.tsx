@@ -57,7 +57,8 @@ export function SmartAddScreen({ navigation }: Props) {
     () =>
       draft?.typeId && draft.quantityUnit != null
         ? (assets.find(
-            (asset) => asset.typeId === draft.typeId && quantityKey(asset.attributes) != null,
+            (asset) =>
+              asset.typeId === draft.typeId && quantityKey(asset.attributes, asset.unit) != null,
           ) ?? null)
         : null,
     [assets, draft],

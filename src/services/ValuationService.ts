@@ -1,3 +1,4 @@
+import { parseNumber } from '@/utils/number';
 import {
   estimateRetention,
   ESTIMATE_RELIABILITY,
@@ -261,8 +262,8 @@ class ValuationServiceImpl implements IValuationService {
     const quote = await ziynetPrice(name);
     if (!quote || quote.unitPrice <= 0) return null;
 
-    const count = Number(String(asset.attributes.adet ?? '1').replace(',', '.'));
-    const quantity = Number.isFinite(count) && count > 0 ? count : 1;
+    const count = parseNumber(String(asset.attributes.adet ?? '1'));
+    const quantity = count != null && count > 0 ? count : 1;
     const base = quote.unitPrice * quantity;
     const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
 
@@ -285,8 +286,13 @@ class ValuationServiceImpl implements IValuationService {
     const type = getAssetType(asset.typeId);
     if (!type?.quote) return this.unavailable('Kur bilgisi eksik', asset);
 
-    const amount = Number(String(asset.attributes.miktar ?? '').replace(',', '.'));
-    if (!Number.isFinite(amount) || amount <= 0) {
+    /**
+     * Miktar, formun ve listenin kullandığı okuyucuyla okunur. Eskiden burada
+     * ayrı bir okuma vardı: "1.500" dolar listede 1500, değerlemede 1,5 dolar
+     * çıkıyor, 75 bin ₺'lik döviz 77 ₺ görünüyordu.
+     */
+    const amount = parseNumber(String(asset.attributes.miktar ?? ''));
+    if (amount == null || amount <= 0) {
       return this.unavailable('Miktar girilmemiş', asset);
     }
 

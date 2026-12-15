@@ -8,6 +8,7 @@ import {
   type StoreProduct,
 } from '@/billing/store';
 import { ALL_SUBSCRIPTION_IDS, SUBSCRIPTION_IDS } from '@/config/billing';
+import { DEMO_BUILD } from '@/config/build';
 import { localStore, STORAGE_KEYS } from '@/data/storage';
 import { PremiumFeature, SubscriptionEntitlement } from '@/types';
 
@@ -23,7 +24,12 @@ import { PremiumFeature, SubscriptionEntitlement } from '@/types';
  * mağazayı gerçekmiş gibi göstermiyoruz.
  */
 
-export type StoreKind = 'play-billing' | 'mock-store';
+/**
+ * `unavailable`: gerçek mağaza var ama şu an cevap vermiyor (internet yok,
+ * Play hesabı yok, ürünler okunamadı). Yayın sürümünde bu durumda demo
+ * mağazaya DÜŞÜLMEZ; satın alma kapalı kalır, sonra tekrar denenir.
+ */
+export type StoreKind = 'play-billing' | 'mock-store' | 'unavailable';
 
 export interface SubscriptionProduct {
   productId: string;
@@ -280,6 +286,8 @@ class SubscriptionGateway implements ISubscriptionService {
   private resolved: StoreStatus | null = null;
   private pending: Promise<StoreStatus> | null = null;
 
+  constructor(private readonly demoAllowed: boolean = DEMO_BUILD) {}
+
   async prepare(): Promise<StoreStatus> {
     if (this.resolved) return this.resolved;
     this.pending ??= this.resolveOnce();
@@ -294,25 +302,51 @@ class SubscriptionGateway implements ISubscriptionService {
     }
     const status = await this.play.prepare();
     const hasStorePrices = status.products.some((p) => p.priceFromStore);
-    this.active = hasStorePrices ? this.play : this.mock;
-    this.resolved = hasStorePrices ? status : await this.mock.prepare();
-    return this.resolved;
+    if (hasStorePrices) {
+      this.active = this.play;
+      this.resolved = status;
+      return status;
+    }
+    if (this.demoAllowed) {
+      this.active = this.mock;
+      this.resolved = await this.mock.prepare();
+      return this.resolved;
+    }
+    /**
+     * Yayın sürümü ve mağaza cevap vermedi. Demo mağazaya düşmüyoruz (bedava
+     * premium olurdu) ve bu kararı saklamıyoruz: internet gelince bir sonraki
+     * `prepare()` mağazayı yeniden yoklasın.
+     */
+    this.active = this.play;
+    this.pending = null;
+    return { kind: 'unavailable', products: status.products };
+  }
+
+  /**
+   * Yayın sürümünde demo mağazadan kalma premium geçersizdir (eski bir test
+   * kurulumundan ya da bu kapı konmadan önceki sürümden kalmış olabilir).
+   */
+  private async withoutDemoGrant(entitlement: SubscriptionEntitlement): Promise<SubscriptionEntitlement> {
+    if (this.demoAllowed || !billingAvailable) return entitlement;
+    if (!(entitlement.active && entitlement.source === 'mock-store')) return entitlement;
+    await localStore.write(STORAGE_KEYS.subscription, FREE_ENTITLEMENT);
+    return FREE_ENTITLEMENT;
   }
 
   get storeKind(): StoreKind {
     return this.resolved?.kind ?? (billingAvailable ? 'play-billing' : 'mock-store');
   }
 
-  getEntitlement(): Promise<SubscriptionEntitlement> {
-    return this.active.getEntitlement();
+  async getEntitlement(): Promise<SubscriptionEntitlement> {
+    return this.withoutDemoGrant(await this.active.getEntitlement());
   }
 
   purchase(productId: string): Promise<SubscriptionEntitlement> {
     return this.active.purchase(productId);
   }
 
-  restorePurchases(): Promise<SubscriptionEntitlement> {
-    return this.active.restorePurchases();
+  async restorePurchases(): Promise<SubscriptionEntitlement> {
+    return this.withoutDemoGrant(await this.active.restorePurchases());
   }
 
   cancel(): Promise<SubscriptionEntitlement> {

@@ -60,4 +60,13 @@ export {
 } from './DepreciationModel';
 export type { DepreciationCurve, DepreciationResult } from './DepreciationModel';
 export { computeLotGains, lotCost, summarizeGains } from './gains';
-export { moneyToInput, quantityKey, quantityToInput, sumLotQuantity, withLots } from './lots';
+export {
+  effectiveQuantity,
+  moneyToInput,
+  quantityKey,
+  quantityToInput,
+  repairLegacyLots,
+  sumLotQuantity,
+  withLots,
+  withQuantity,
+} from './lots';

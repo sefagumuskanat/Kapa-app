@@ -16,6 +16,7 @@ import {
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList, TabParamList } from '@/navigation/types';
 import { FREQUENCY_LABEL, privacyService } from '@/services';
+import { DEMO_BUILD } from '@/config/build';
 import { useApp } from '@/store/AppContext';
 import { colors, spacing, typography } from '@/theme';
 import { DELETE_ALL, NOT_A_BANK, WHAT_WE_DO } from '@/content/vibes';
@@ -63,6 +64,22 @@ export function SettingsScreen({}: Props) {
               .finally(() => setBusy(false));
           },
         },
+      ],
+    );
+  };
+
+  /** Örnek liste mevcut listenin ÜSTÜNE yazar; liste doluysa önce soruyoruz. */
+  const confirmLoadDemo = () => {
+    if (assets.length === 0) {
+      void loadDemoData();
+      return;
+    }
+    Alert.alert(
+      'Listenin üstüne yazılacak',
+      `Şu an ${assets.length} kaydın var. Örnek liste bunların yerine geçer, geri alınmaz.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Üstüne yaz', style: 'destructive', onPress: () => void loadDemoData() },
       ],
     );
   };
@@ -212,12 +229,13 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
         ))}
       </Section>
 
+      {DEMO_BUILD ? (
       <Section title="Demo" footer="Burası sadece demo sürümünde var.">
         <ActionRow
           icon="gift-outline"
           title="Örnek listeyi yükle"
           description="5 örnek eşya yükler. Mevcut listenin üstüne yazar."
-          onPress={() => void loadDemoData()}
+          onPress={confirmLoadDemo}
         />
         <ToggleRow
           icon="cloud-offline-outline"
@@ -227,6 +245,7 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
           onValueChange={setOffline}
         />
       </Section>
+      ) : null}
 
       <Section title="Veri" footer="Silince gerçekten gidiyor. Yedek falan tutmuyoruz.">
         <ActionRow

@@ -46,7 +46,7 @@ export function AddLotScreen({ navigation, route }: Props) {
   const assetType = getAssetType(asset?.typeId);
 
   /** Ev, araba gibi miktarı olmayan türde alımın miktarı sorulmaz. */
-  const hasQuantity = asset != null && quantityKey(asset.attributes) != null;
+  const hasQuantity = asset != null && quantityKey(asset.attributes, asset.unit) != null;
   const unit = asset ? unitLabel(asset.unit, assetType?.quote?.symbol) : '';
 
   const [quantity, setQuantity] = useState(

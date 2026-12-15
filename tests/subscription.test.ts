@@ -170,14 +170,63 @@ describe('mağaza seçimi', () => {
     expect(storeMock.loadSubscriptions).not.toHaveBeenCalled();
   });
 
-  it('ürünler Play\'de tanımlı değilse demo mağazaya düşüyor', async () => {
+  it('TEST kurulumunda ürünler Play\'de yoksa demo mağazaya düşüyor', async () => {
     storeMock.loadSubscriptions.mockResolvedValue([]);
-    const gateway = new SubscriptionGateway();
+    const gateway = new SubscriptionGateway(true);
 
     const status = await gateway.prepare();
 
     expect(status.kind).toBe('mock-store');
     expect(status.products.every((p) => p.priceFromStore === false)).toBe(true);
+  });
+
+  describe('yayın sürümü (demo kapalı)', () => {
+    it('mağaza cevap vermezse demo mağazaya DÜŞMÜYOR', async () => {
+      storeMock.loadSubscriptions.mockResolvedValue([]);
+      const gateway = new SubscriptionGateway(false);
+
+      const status = await gateway.prepare();
+
+      expect(status.kind).toBe('unavailable');
+    });
+
+    it('mağaza yokken "satın al" bedava premium vermiyor', async () => {
+      storeMock.loadSubscriptions.mockResolvedValue([]);
+      storeMock.buy.mockRejectedValue(new Error('Mağazaya ulaşılamadı'));
+      const gateway = new SubscriptionGateway(false);
+      await gateway.prepare();
+
+      await expect(gateway.purchase(SUBSCRIPTION_IDS.monthly)).rejects.toThrow();
+      expect((await gateway.getEntitlement()).active).toBe(false);
+    });
+
+    it('mağaza sonradan gelirse yeniden yokluyor, gerçek mağazaya geçiyor', async () => {
+      storeMock.loadSubscriptions.mockResolvedValueOnce([]);
+      const gateway = new SubscriptionGateway(false);
+      expect((await gateway.prepare()).kind).toBe('unavailable');
+
+      storeMock.loadSubscriptions.mockResolvedValue([storePrice(SUBSCRIPTION_IDS.monthly, '₺149,99')]);
+      expect((await gateway.prepare()).kind).toBe('play-billing');
+    });
+
+    it('demo mağazadan kalma premium geçersiz sayılıyor', async () => {
+      await localStore.write(STORAGE_KEYS.subscription, premiumFromDemo);
+      storeMock.activeSubscriptions.mockResolvedValue([]);
+      const gateway = new SubscriptionGateway(false);
+
+      const entitlement = await gateway.getEntitlement();
+
+      expect(entitlement.active).toBe(false);
+      expect((await localStore.read(STORAGE_KEYS.subscription, FREE_ENTITLEMENT)).active).toBe(false);
+    });
+
+    it('Play\'den gelen premium\'a dokunmuyor', async () => {
+      await localStore.write(STORAGE_KEYS.subscription, premiumFromPlay);
+      storeMock.activeSubscriptions.mockResolvedValue(null);
+      const gateway = new SubscriptionGateway(false);
+
+      expect((await gateway.getEntitlement()).active).toBe(true);
+    });
   });
 
   it('mağaza fiyat döndürürse gerçek mağaza kullanılıyor', async () => {

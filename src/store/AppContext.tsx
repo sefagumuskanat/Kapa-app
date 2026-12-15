@@ -1,3 +1,4 @@
+import { repairLegacyLots } from '@/services/lots';
 import React, {
   createContext,
   useCallback,
@@ -186,7 +187,7 @@ interface AppContextValue extends State {
   dismissReminder: () => Promise<void>;
   setRankConsent: (granted: boolean) => Promise<void>;
   purchasePremium: (productId: string) => Promise<void>;
-  restorePurchases: () => Promise<void>;
+  restorePurchases: () => Promise<SubscriptionEntitlement>;
   cancelPremium: () => Promise<void>;
   updatePreferences: (patch: Partial<PrivacyPreferences>) => Promise<void>;
   completeOnboarding: (ageGatePassed: boolean) => Promise<void>;
@@ -360,12 +361,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       restorePurchases: async () => {
         const entitlement = await subscriptionService.restorePurchases();
         dispatch({ type: 'entitlement/set', entitlement });
+        // Premium geri geldiyse (ya da gittiyse) fiyatlar ona göre yeniden hesaplanır.
+        await revaluate(state.assets, entitlement.active && entitlement.tier === 'premium');
+        return entitlement;
       },
 
       cancelPremium: async () => {
+        /**
+         * Gerçek mağazada bu yalnızca Play'in abonelik sayfasını açar; kullanıcı
+         * hâlâ premium'dur. Eskiden burada koşulsuz "premium değil" diye yeniden
+         * hesaplanıyor, altın/döviz/kripto bir anda tahmine düşüyordu.
+         */
         const entitlement = await subscriptionService.cancel();
         dispatch({ type: 'entitlement/set', entitlement });
-        await revaluate(state.assets, false);
+        await revaluate(state.assets, entitlement.active && entitlement.tier === 'premium');
       },
 
       updatePreferences: async (patch: Partial<PrivacyPreferences>) => {
@@ -381,14 +390,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
 
       deleteAllData: async () => {
+        /**
+         * "Her şeyi sil" diskten profili, kaydı ve abonelik kaydını da siler.
+         * Eskiden bellekte profil duruyordu: uygulama açıkken hesap varmış gibi
+         * davranıp bir sonraki açılışta kayda atıyor, Play abonesini de
+         * yeniden başlatana kadar bedava sürüme düşürüyordu. Artık diskten
+         * yeniden yüklüyoruz: bellek diskle aynı olur, abonelik mağazadan
+         * tekrar sorulur, kurulu hatırlatma da iptal edilir.
+         */
         const { removedKeys } = await privacyService.deleteAllLocalData();
-        dispatch({ type: 'reset' });
-        await revaluate([], isPremium);
+        await reminderService.cancelAll();
+        await reload();
         return removedKeys;
       },
 
       loadDemoData: async () => {
-        await commitAssets(DEMO_ASSETS, isPremium);
+        await commitAssets(DEMO_ASSETS.map(repairLegacyLots), isPremium);
       },
 
       setOffline: (offline: boolean) => dispatch({ type: 'offline/set', offline }),

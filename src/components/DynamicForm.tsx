@@ -1,3 +1,4 @@
+import { parseNumber } from '@/utils/number';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -84,9 +85,9 @@ export function validateFields(
       continue;
     }
     if (field.type === 'number' && value) {
-      const parsed = Number(value.replace(',', '.'));
+      const parsed = parseNumber(value);
       const floor = field.allowZero ? 0 : Number.MIN_VALUE;
-      if (!Number.isFinite(parsed) || parsed < floor) {
+      if (parsed == null || parsed < floor) {
         errors[field.key] = field.allowZero
           ? 'Eksi olmayan bir sayı yaz.'
           : 'Sıfırdan büyük bir sayı yaz.';

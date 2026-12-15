@@ -79,7 +79,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
   const gainByLot = useMemo(() => new Map(lotGains.map((lot) => [lot.lotId, lot])), [lotGains]);
   const totalGain = useMemo(() => summarizeGains(lotGains), [lotGains]);
   /** Ev, araba gibi miktarı olmayan türe "bir tane daha aldım" denmez. */
-  const canAddLot = asset != null && quantityKey(asset.attributes) != null;
+  const canAddLot = asset != null && quantityKey(asset.attributes, asset.unit) != null;
 
   if (!asset) {
     return (
