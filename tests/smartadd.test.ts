@@ -557,3 +557,110 @@ describe('"YALNIZ … TL" yazmayan faturada da sağlam', () => {
   });
 });
 
+describe('bulanık görsel: okuyucunun emülatörde verdiği ham çıktı', () => {
+  /**
+   * Aynı faturanın sıkıştırılmış, küçültülmüş hâlinden. Rakamlar harfe
+   * dönmüş ("I27.999,o"), virgüller kaçmış ("21.78300"), tarih "24.07, 2026"
+   * olmuş, bloklar karışık sırada gelmiş, yazıyla tutar satırı yok.
+   */
+  const BLURRY = `MediaMarkt
+Media Markt Bodrum Midtown
+Avm
+MEDİA MARKT TURKEY TÍCARET LIMİTED
+şİRKETİ
+Media Markt Bodrum Midtown Avm
+Ortakentyahşi Mh. Cumhuriyet Cd. No-6/1/1
+Bodrum/Muğla
+6130636884
+Mersis No: 0613063688400256
+Ticaret Sicil No: 616001
+Fatura No:
+ETTN:
+Fatura Tipi:
+Sistem No
+Kasiyer:
+02000
+EP22026000002094
+Diğer: Vadeli Satiş
+84de882bcaf4lda-bs9a-b61234061b19
+KDV Orant
+SATIS
+40200940.1249246 AKILLI TELEFONLAR (APPLE)
+Net Mal Değeri
+50970
+APPLE MFYN4TUIA IPHONE 17 PRO MAX 256GB C
+Seri No: 3S1459293249945
+20510
+YO2861 EKKAN KORUMA AKILITELBPON
+AKTI HIZMETLER 3D FULL COVER EKRAN KORUYUCU 2YIL
+Çekmece 3
+KDV Ttarn
+9819001014226402 Club Kartı bu alkgverig için kullanıids.
+21.78299
+Urün Kodu
+10891500
+Irsaliye yerine geçer. E-Arşiv izni kapsamunda clektroaik olarak iletilmiştir.
+Garanti Bankası Bakırikoy Kurumsal Şube IBAN:TRSS 0006 2000 3820 0006 2958 79
+e-Arşiv Fatura
+Media Markt Merkez Adresi : Yeşilce Mah. Exki Büyükdere Cad. No : 65 34418 Kağıthane / İstanbal
+Cins
+İADE BÖLÜMÜ
+Adet
+KDV Toplam:
+Birim Fiyat
+Toplam:
+TCKNVKN: 11|lH!
+Tarib
+Kasa No:
+Mağaza:
+20
+DENEME
+KULLANICI
+20
+1234 12-
+-bodrumMU
+Thekie
+24.07, 2026
+18:24-28
+202
+T076
+I27.999,o
+Tutar
+2.699,00
+21.78300
+130.698,0o
+130.698,.00`;
+  const draft = parsePurchaseText(BLURRY, new Date('2026-12-15T12:00:00.000Z'));
+
+  it('türü bulur', () => expect(draft.typeId).toBe('manual_electronics'));
+  it('adı stok kodundan ayırır', () => expect(draft.name).toBe('IPHONE 17 PRO MAX 256GB C'));
+  it('tarihi okur', () => expect(draft.dateText).toBe('24.07.2026'));
+  it('telefonun fiyatını bulur', () => {
+    expect(draft.totalCost).toBe(127_999);
+    expect(draft.notes.join(' ')).toContain('130.698');
+  });
+});
+
+describe('rakama karışan harfler', () => {
+  const NOW4 = new Date('2026-12-15T12:00:00.000Z');
+  it.each([
+    ['Toplam: I27.999,oo', 127_999],
+    ['Toplam: l.25O,OO TL', 1250],
+    ['TOPLAM *S4.999,00', 54_999],
+    ['Toplam: 130.698,.00', 130_698],
+    ['Toplam: 2.69B,00', 2698],
+  ])('%s', (line, expected) => {
+    expect(parsePurchaseText(['LAPTOP ABC', line], NOW4).totalCost).toBe(expected);
+  });
+
+  it('ürün adındaki harfleri rakama çevirmez', () => {
+    const draft = parsePurchaseText(['Samsung Galaxy S25 256 GB', 'Toplam: 45.000,00 TL'], NOW4);
+    expect(draft.name).toBe('Samsung Galaxy S25 256 GB');
+  });
+
+  it('"2O26" yazılmış yılı okur', () => {
+    const draft = parsePurchaseText(['LAPTOP ABC', 'Tarih: I5.03.2O26', 'Toplam: 45.000,00 TL'], NOW4);
+    expect(draft.dateText).toBe('15.03.2026');
+  });
+});
+

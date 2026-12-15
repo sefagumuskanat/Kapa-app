@@ -212,9 +212,30 @@ function finite(value: number): number | null {
  * Tarihe dokunmaz ("24. 07. 2026"da noktadan sonra üç hane yok).
  */
 function tightenAmounts(line: string): string {
-  return line
+  return fixDigits(line)
     .replace(/(\d)\.\s(?=\d{3}(?!\d))/g, '$1.')
-    .replace(/(\d),\s(?=\d{2}(?!\d))/g, '$1,');
+    .replace(/(\d),\s(?=\d{2}(?!\d))/g, '$1,')
+    // "130.698,.00" — okuyucu lekeyi ikinci bir ayırıcı sanmış
+    .replace(/(\d)[.,]{2,}(?=\d)/g, (match, digit: string) => `${digit}${match.includes(',') ? ',' : '.'}`);
+}
+
+/**
+ * Rakamların arasına karışmış harfleri rakama çevirir: "I27.999,o" → "127.999,0".
+ *
+ * Bulanık ya da sıkıştırılmış görselde okuyucu 1'i I/l/|, 0'ı O/o, 5'i S,
+ * 8'i B okur (emülatörde bulanık faturada birebir bunlar çıktı). Yalnızca
+ * zaten rakam gibi duran parçalara dokunuyoruz: en az iki gerçek rakamı olan
+ * ve bu harflerle ayırıcılardan başka bir şey içermeyen kelimeler. "SATIS"e,
+ * "T076"ya, ürün adına dokunmaz — zaten ad için bu fonksiyon çağrılmıyor.
+ */
+const DIGIT_LOOKALIKES: Record<string, string> = { O: '0', o: '0', I: '1', l: '1', '|': '1', S: '5', B: '8' };
+
+function fixDigits(line: string): string {
+  return line.replace(/(?<![^\s*₺(])[\dOoIl|SB.,]+(?![^\s)₺])/g, (token) => {
+    const digits = token.replace(/\D/g, '').length;
+    if (digits < 2 || !/[OoIl|SB]/.test(token)) return token;
+    return token.replace(/[OoIl|SB]/g, (char) => DIGIT_LOOKALIKES[char]);
+  });
 }
 
 const NUMBER = String.raw`\d[\d.,]*`;
@@ -247,7 +268,7 @@ function decimalAmounts(line: string): number[] {
    * kodu ve seri numarasıyla karışmasın diye rakamın başından tutuyor.
    */
   const pattern =
-    /\d[\d.]*,\d{2}(?!\d)|(?<![\d.,])\d{1,3}(?:\.\d{3})+\.\d{2}(?![\d.,])|(?<![\d.,])\d{1,3}(?:\.\d{3})+\d{2}(?![\d.,])|\d[\d,]*\.\d{2}(?!\d)/g;
+    /\d[\d.]*,\d{1,2}(?!\d)|(?<![\d.,])\d{1,3}(?:\.\d{3})+\.\d{2}(?![\d.,])|(?<![\d.,])\d{1,3}(?:\.\d{3})+\d{2}(?![\d.,])|\d[\d,]*\.\d{2}(?!\d)/g;
   for (const match of tightenAmounts(line).matchAll(pattern)) {
     const value = parseMoney(match[0]);
     if (value != null && value > 0) found.push(value);
@@ -322,7 +343,8 @@ function findDate(lines: string[], now: Date): { iso: string } | null {
       push(Number(m[3]), Number(m[2]), Number(m[1]));
     }
     // 14.12.2026 · 14/12/2026 · 14-12-2026 · "24. 07. 2026" (e-arşiv faturalar boşluklu yazar)
-    for (const m of line.matchAll(/(?<!\d)(\d{1,2})(?:[/-]|\.\s?)(\d{1,2})(?:[/-]|\.\s?)(\d{4})(?!\d)/g)) {
+    // Bulanık görselde nokta virgül okunur ("24.07, 2026"), rakam harf okunur ("2O26").
+    for (const m of fixDigits(line).matchAll(/(?<!\d)(\d{1,2})(?:[/-]|[.,]\s?)(\d{1,2})(?:[/-]|[.,]\s?)(\d{4})(?!\d)/g)) {
       push(Number(m[1]), Number(m[2]), Number(m[3]));
     }
     // 14.12.26 — yazarkasa fişlerinde iki haneli yıl
@@ -664,7 +686,14 @@ function looksLikeStoreInvoice(lines: string[]): boolean {
  */
 function consistentTotal(lines: string[]): number | null {
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02, b * 0.0005);
-  const all = lines.flatMap(anyAmounts);
+  /**
+   * Şahit olarak (aday olarak değil) iki ayırıcısı da kaçmış rakamları da
+   * sayıyoruz: tek başına duran "10891500", 108.915,00 olabilir.
+   */
+  const stripped = lines
+    .filter((line) => /^\d{5,11}$/.test(line))
+    .map((line) => Number(line) / 100);
+  const all = [...lines.flatMap(anyAmounts), ...stripped];
   /**
    * Toplamın kendi rakamı bozuk okunmuş olabilir. Matrah ile KDV'si ikisi de
    * sayfadaysa (biri ötekinin %1/8/10/18/20'si) toplam onların toplamıdır —
@@ -853,7 +882,9 @@ function findProduct(lines: string[]): { typeId: string | null; name: string | n
     for (const word of hint.words) {
       const pattern = new RegExp(String.raw`(?<![a-z])${escapeRegExp(word)}`);
       const line = lines.find((candidate) => pattern.test(normalizeTr(candidate)));
-      if (line) return { typeId: hint.typeId, name: cleanProductName(line), guessed: false };
+      if (line) {
+        return { typeId: hint.typeId, name: cleanProductName(fromModelWord(line, word)), guessed: false };
+      }
     }
   }
 
@@ -878,6 +909,24 @@ function findProduct(lines: string[]): { typeId: string | null; name: string | n
     .sort((a, b) => b.length - a.length);
 
   return { typeId: null, name: candidates[0] ?? null, guessed: candidates.length > 0 };
+}
+
+/**
+ * Model adı satırın ortasında başlıyorsa ve önündeki şey stok koduysa
+ * (içinde rakam var) adı model adından başlatır:
+ * "APPLE MFYN4TUIA IPHONE 17 PRO MAX" → "IPHONE 17 PRO MAX".
+ * "Samsung Galaxy S25"e dokunmaz: önünde kod değil marka var.
+ */
+const MODEL_WORDS = new Set([
+  'iphone', 'galaxy', 'redmi', 'macbook', 'ipad', 'playstation', 'ps5', 'xbox', 'nintendo',
+  'airpods', 'gopro', 'apple watch', 'rolex', 'omega', 'seiko', 'casio', 'tissot',
+]);
+
+function fromModelWord(line: string, word: string): string {
+  if (!MODEL_WORDS.has(word)) return line;
+  const at = line.toLowerCase().indexOf(word);
+  if (at <= 0 || !/\d/.test(line.slice(0, at))) return line;
+  return line.slice(at);
 }
 
 /** Satır sonundaki fiyatı, adedi ve fiş işaretlerini atıp adı bırakır. */
