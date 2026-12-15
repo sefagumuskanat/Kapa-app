@@ -484,6 +484,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
         content={celebration}
         assetName={name.trim()}
         addedValue={celebratedValue}
+        category={selectedType?.category}
         newTotal={portfolio?.totals.normal ?? null}
         onDismiss={() => {
           setCelebration(null);
