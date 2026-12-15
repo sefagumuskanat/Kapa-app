@@ -90,12 +90,13 @@ async function main() {
   const iconBg = `background:radial-gradient(circle at 50% 36%, ${C.inkRaised} 0%, ${C.ink} 68%)`;
 
   // --- Uygulama simgeleri ------------------------------------------------
-  const markOnInk = (size) => svg('arma-altin-murekkep.svg', { width: size, height: size }).replace(/<rect[^>]*\/>/, '');
-  await shot('assets/icon.png', 1024, 1024, box(1024, 1024, markOnInk(700), iconBg), '', { transparent: false });
+  const iconMark = (size) => svg('simge-ikon.svg', { width: size, height: size }).replace(/<rect[^>]*\/>/, '');
+  const markOnInk = (size) => svg('simge-koyu.svg', { width: size, height: size }).replace(/<rect[^>]*\/>/, '');
+  await shot('assets/icon.png', 1024, 1024, box(1024, 1024, iconMark(740), iconBg), '', { transparent: false });
   // Uyarlanabilir simge: içerik ortadaki %66'lık güvenli alanda kalmalı.
-  await shot('assets/adaptive-icon.png', 1024, 1024, box(1024, 1024, markOnInk(590)));
-  await shot('assets/adaptive-icon-mono.png', 1024, 1024, box(1024, 1024, mono(svg('arma-altin-murekkep.svg', { width: 590, height: 590 }))));
-  await shot('assets/favicon.png', 96, 96, box(96, 96, svg('arma-sade-altin-murekkep.svg', { width: 96, height: 96 }).replace(/<rect[^>]*\/>/, ''), `background:${C.ink};border-radius:20px`));
+  await shot('assets/adaptive-icon.png', 1024, 1024, box(1024, 1024, iconMark(600)));
+  await shot('assets/adaptive-icon-mono.png', 1024, 1024, box(1024, 1024, mono(svg('simge-ikon.svg', { width: 600, height: 600 }))));
+  await shot('assets/favicon.png', 96, 96, box(96, 96, svg('simge-sade-koyu.svg', { width: 84, height: 84 }).replace(/<rect[^>]*\/>/, ''), `background:${C.ink};border-radius:20px`));
 
   // Açılış görseli: Android 12+ ortadaki dairenin dışını kırpar; her şey o dairenin içinde.
   await shot(
@@ -105,24 +106,27 @@ async function main() {
     box(
       1242,
       1242,
-      `<div style="display:flex;flex-direction:column;align-items:center;gap:56px">${svg('arma-altin.svg', { width: 380, height: 380 })}${svg('yazi-acik.svg', { width: 600 })}</div>`,
+      `<div style="display:flex;flex-direction:column;align-items:center;margin-top:-30px">${svg('simge-acik.svg', { width: 330, height: 330 })}<div style="margin-top:-28px">${svg('yazi-acik.svg', { width: 500 })}</div></div>`,
     ),
   );
 
   // --- Logo PNG'leri -----------------------------------------------------
   const logos = [
-    ['arma-altin.svg', 'arma-altin.png', 1024],
-    ['arma-altin-murekkep.svg', 'arma-altin-murekkep.png', 1024],
-    ['arma-murekkep.svg', 'arma-murekkep.png', 1024],
-    ['arma-fildisi.svg', 'arma-fildisi.png', 1024],
-    ['yazi-acik.svg', 'yazi-acik.png', 1600],
-    ['yazi-koyu.svg', 'yazi-koyu.png', 1600],
-    ['logo-yatay-acik.svg', 'logo-yatay-acik.png', 2000],
-    ['logo-yatay-koyu.svg', 'logo-yatay-koyu.png', 2000],
-    ['logo-dikey-acik.svg', 'logo-dikey-acik.png', 1400],
-    ['logo-dikey-koyu.svg', 'logo-dikey-koyu.png', 1400],
+    ['simge-acik.svg', 1024],
+    ['simge-koyu.svg', 1024],
+    ['simge-murekkep.svg', 1024],
+    ['simge-fildisi.svg', 1024],
+    ['yazi-acik.svg', 1600],
+    ['yazi-koyu.svg', 1600],
+    ['yazi-slogansiz-acik.svg', 1600],
+    ['yazi-slogansiz-koyu.svg', 1600],
+    ['logo-dikey-acik.svg', 1400],
+    ['logo-dikey-koyu.svg', 1400],
+    ['logo-yatay-acik.svg', 2000],
+    ['logo-yatay-koyu.svg', 2000],
   ];
-  for (const [source, target, width] of logos) {
+  for (const [source, width] of logos) {
+    const target = source.replace('.svg', '.png');
     const raw = fs.readFileSync(path.join(LOGO, source), 'utf8');
     const [, w, h] = raw.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
     const height = Math.round((width * Number(h)) / Number(w));
@@ -130,18 +134,15 @@ async function main() {
   }
 
   // --- Play Store --------------------------------------------------------
-  await shot('brand/store/play-simge-512.png', 512, 512, box(512, 512, markOnInk(350), iconBg), '', { transparent: false });
+  await shot('brand/store/play-simge-512.png', 512, 512, box(512, 512, iconMark(370), iconBg), '', { transparent: false });
   await shot(
     'brand/store/play-one-cikan-1024x500.png',
     1024,
     500,
-    `<div style="width:1024px;height:500px;position:relative;${iconBg};display:flex;align-items:center;gap:56px;padding:0 84px">
+    `<div style="width:1024px;height:500px;position:relative;${iconBg};display:flex;align-items:center;justify-content:center;gap:36px">
        <div style="position:absolute;inset:18px;border:1px solid rgba(209,178,122,.3);border-radius:10px"></div>
-       ${markOnInk(270)}
-       <div style="display:flex;flex-direction:column;gap:22px">
-         ${svg('yazi-koyu.svg', { width: 520 })}
-         <div style="font:500 27px Fraunces;color:${C.goldOnInk};padding-left:12px">Kaç paralık adamsın?</div>
-       </div>
+       ${markOnInk(330)}
+       ${svg('yazi-koyu.svg', { width: 470 })}
      </div>`,
     '',
     { transparent: false },
@@ -176,7 +177,7 @@ async function main() {
     .rule b{font:600 15px Inter;letter-spacing:.4px}
   `;
   const iconTile = (size, radius, label) =>
-    `<figure><div class="center" style="width:${size}px;height:${size}px;border-radius:${radius};${iconBg}">${markOnInk(Math.round(size * 0.68))}</div>${label}</figure>`;
+    `<figure><div class="center" style="width:${size}px;height:${size}px;border-radius:${radius};${iconBg}">${iconMark(Math.round(size * 0.72))}</div>${label}</figure>`;
 
   await shot(
     'brand/kimlik-sayfasi.png',
@@ -184,46 +185,51 @@ async function main() {
     1200,
     `<div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:flex-end">
-        <div><h1>Kurumsal kimlik</h1><p>K.A.P.A. METRE — “Kaç Paralık Adam” ölçer. Sürüm 1.0</p></div>
-        ${svg('arma-altin.svg', { width: 120, height: 120 })}
+        <div><h1>Kurumsal kimlik</h1><p>K.A.P.A. METRE — “Kaç Paralık Adam” ölçer. Sürüm 2.0</p></div>
+        ${svg('simge-acik.svg', { width: 120, height: 120 })}
       </div>
 
       <h2>Logo</h2>
       <div class="row">
-        <div class="tile light">${svg('logo-yatay-acik.svg', { width: 600 })}</div>
-        <div class="tile dark">${svg('logo-yatay-koyu.svg', { width: 600 }).replace(/<rect[^>]*\/>/, '')}</div>
+        <div class="tile light">${svg('logo-dikey-acik.svg', { height: 400 })}</div>
+        <div class="tile dark">${svg('logo-dikey-koyu.svg', { height: 400 }).replace(/<rect[^>]*\/>/, '')}</div>
       </div>
-      <p class="cap">Ana logo: arma + yazı + slogan. Açık zeminde mürekkep ve altın, koyu zeminde fildişi ve altın. Noktalar her zaman altın.</p>
+      <p class="cap">Ana logo, alt alta: simge · <b>K.A.P.A.</b> · <b>METRE</b> · açıklama. Üç yazı satırı aynı genişliktedir. Açık zeminde mürekkep ve altın, koyu zeminde fildişi ve altın.</p>
+      <div class="row" style="margin-top:28px">
+        <div class="tile light" style="min-height:220px">${svg('logo-yatay-acik.svg', { width: 560 })}</div>
+        <div class="tile dark" style="min-height:220px">${svg('logo-yatay-koyu.svg', { width: 560 }).replace(/<rect[^>]*\/>/, '')}</div>
+      </div>
+      <p class="cap">Yatay hâl: yalnızca yüksekliğin dar olduğu yerlerde (mağaza kapağı, antet). Yazı bloğu burada da alt altadır.</p>
 
-      <h2>Arma</h2>
+      <h2>Simge</h2>
       <div class="row">
-        <div class="tile light" style="flex:1.1">${svg('arma-altin.svg', { width: 260, height: 260 })}</div>
+        <div class="tile light" style="flex:1.1">${svg('simge-acik.svg', { width: 260, height: 260 })}</div>
         <div class="tile dark" style="flex:1.1">${markOnInk(260)}</div>
-        <div class="tile light" style="flex:.8;flex-direction:column;gap:18px">${svg('arma-sade-altin.svg', { width: 84, height: 84 })}<span class="cap" style="margin:0">Sade hâl · 72 px altı</span></div>
+        <div class="tile light" style="flex:.8;flex-direction:column;gap:18px">${svg('simge-sade-acik.svg', { width: 84, height: 84 })}<span class="cap" style="margin:0">Sade hâl · 72 px altı</span></div>
         <div class="rule" style="flex:1.6">
           <b>Ne anlatıyor</b>
           <ul style="margin-top:10px">
-            <li><b>Kadran:</b> 60 çentikli ölçü halkası — “metre”.</li>
-            <li><b>İbre:</b> saat 1 yönündeki üçgen — ölçüm yapıldı, sonuç iyi.</li>
-            <li><b>K:</b> KAPA’nın baş harfi, Fraunces Medium.</li>
-            <li><b>Halka:</b> sikke kenarı — konu para.</li>
+            <li><b>Kadran:</b> altı açık ölçü yayı ve çentikler — adın “metre”si.</li>
+            <li><b>İbre:</b> yukarı-sağı gösterir — ölçüm yapıldı, sonuç iyi.</li>
+            <li><b>₺:</b> ölçülen şey para; kadranın birimi.</li>
           </ul>
         </div>
       </div>
 
       <h2>Yazı logosu</h2>
       <div class="row">
-        <div class="tile light" style="min-height:170px">${svg('yazi-acik.svg', { width: 560 })}</div>
-        <div class="tile dark" style="min-height:170px">${svg('yazi-koyu.svg', { width: 560 })}</div>
+        <div class="tile light" style="min-height:260px">${svg('yazi-acik.svg', { width: 400 })}</div>
+        <div class="tile dark" style="min-height:260px">${svg('yazi-koyu.svg', { width: 400 })}</div>
+        <div class="tile light" style="min-height:260px;flex-direction:column;gap:14px">${svg('yazi-slogansiz-acik.svg', { width: 190 })}<span class="cap" style="margin:0">Slogansız · 200 px altı</span></div>
       </div>
-      <p class="cap">Yazılış: <b>K.A.P.A. METRE</b>. Noktalar KAPA’nın bir kısaltma olduğunu söyler. Düz metinde (mağaza adı, cümle içi) <b>KAPAMETRE</b> yazılır.</p>
+      <p class="cap">Yazılış: üstte <b>K.A.P.A.</b>, altında <b>METRE</b>, en altta <b>KAÇ PARALIK ADAMSIN?</b> Noktalar KAPA’nın bir kısaltma olduğunu söyler ve her zaman altındır. Düz metinde (mağaza adı, cümle içi) <b>KAPAMETRE</b> yazılır.</p>
 
       <h2>Renk</h2>
       <div class="row">
         ${swatch(C.ink, 'Mürekkep', 'Koyu zemin, ana düğme', true)}
         ${swatch(C.ivory, 'Fildişi', 'Ana zemin')}
         ${swatch(C.card, 'Kâğıt', 'Kart')}
-        ${swatch(C.gold, 'Altın', 'Tek vurgu: çizgi, arma', true)}
+        ${swatch(C.gold, 'Altın', 'Tek vurgu: çizgi, simge', true)}
         ${swatch(C.goldOnInk, 'Açık altın', 'Koyu zeminde altın', true)}
         ${swatch(C.goldText, 'Koyu altın', 'Açık zeminde altın yazı', true)}
         ${swatch(C.green, 'Zümrüt', 'Yalnızca kâr', true)}
@@ -248,20 +254,21 @@ async function main() {
         ${iconTile(96, '22px', '96 px')}
         ${iconTile(56, '13px', '56 px')}
         <div class="rule" style="flex:1;align-self:stretch"><b>Kural</b><ul style="margin-top:10px">
-          <li>Simge her zaman mürekkep zemin üstünde altın armadır.</li>
-          <li>Simgede yazı ya da slogan olmaz.</li></ul></div>
+          <li>Simge her zaman mürekkep zemin üstünde altın kadrandır.</li>
+          <li>Simgede yazı ya da slogan olmaz.</li>
+          <li>Simgede kalın çizgili “ikon” hâli kullanılır (simge-ikon.svg).</li></ul></div>
       </div>
 
       <h2>Kullanım</h2>
       <div class="two">
         <div class="rule"><b style="color:${C.green}">YAP</b><ul style="margin-top:10px">
-          <li>Armanın çevresinde en az halka kalınlığının dört katı boşluk bırak.</li>
+          <li>Logonun çevresinde en az bir “K” harfi yüksekliği kadar boşluk bırak.</li>
           <li>Açık zeminde mürekkep, koyu zeminde fildişi hâli kullan.</li>
           <li>Altını tek vurgu olarak tut; ekranda bir tane “ağır” koyu yüzey olsun.</li>
           <li>Dil: samimi, esprili, sen diye konuşan. Görünüş ciddi, laf şakacı.</li></ul></div>
         <div class="rule"><b style="color:${C.red}">YAPMA</b><ul style="margin-top:10px">
-          <li>Armayı döndürme, esnetme, gölge ya da parlama ekleme.</li>
-          <li>Noktaları kaldırma ya da harflerle aynı renge boyama (tek renk baskı hariç).</li>
+          <li>Simgeyi döndürme, esnetme, gölge ya da parlama ekleme; ibrenin yönünü değiştirme.</li>
+          <li>Noktaları kaldırma; KAPA ile METRE’yi tek satıra dizme; satır sırasını değiştirme.</li>
           <li>Altının yanına ikinci bir parlak renk koyma.</li>
           <li>Banka, yatırım danışmanı ya da borsa gibi görünmeye çalışma.</li></ul></div>
       </div>

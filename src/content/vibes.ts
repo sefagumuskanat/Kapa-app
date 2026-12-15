@@ -18,8 +18,6 @@ type IoniconName = keyof typeof Ionicons.glyphMap;
 
 export const BRAND = {
   name: 'KAPAMETRE',
-  /** Logodaki yazılış: noktalar KAPA'nın bir kısaltma olduğunu söyler. */
-  wordmark: 'K.A.P.A. METRE',
   /** KAPA = Kaç PAralık Adam */
   tagline: 'Kaç paralık adamsın?',
   expansion: 'KAPA = “Kaç Paralık Adam”',

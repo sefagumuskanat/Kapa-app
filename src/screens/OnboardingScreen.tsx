@@ -73,9 +73,8 @@ export function OnboardingScreen({}: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brand}>
-          <BrandMark size={84} />
-          <Wordmark size={25} style={styles.wordmark} />
-          <Text style={[typography.subheading, styles.tagline]}>{BRAND.tagline}</Text>
+          <BrandMark size={112} />
+          <Wordmark width={236} tagline style={styles.wordmark} />
           {step === 0 ? (
             <Text style={[typography.label, styles.expansion]}>
               {BRAND.expansion.toLocaleUpperCase('tr-TR')}
@@ -156,7 +155,6 @@ const styles = StyleSheet.create({
   },
   brand: { gap: spacing.xs, alignItems: 'flex-start' },
   wordmark: { marginTop: spacing.md },
-  tagline: { color: colors.textMuted },
   expansion: { color: colors.gold, marginTop: spacing.sm },
 
   slide: { gap: spacing.md, paddingTop: spacing.sm },

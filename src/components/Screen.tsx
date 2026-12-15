@@ -58,7 +58,7 @@ export function Screen({
         ) : null}
         <View style={styles.headerText}>
           {wordmark ? (
-            <Wordmark size={20} />
+            <Wordmark width={112} style={styles.wordmark} />
           ) : title ? (
             <Text style={[typography.title, styles.title]} numberOfLines={1}>
               {title}
@@ -126,6 +126,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, gap: 2 },
   headerRight: { marginLeft: spacing.sm },
   title: { color: colors.text },
+  wordmark: { marginBottom: 2 },
   subtitle: { color: colors.textMuted },
   content: {
     paddingHorizontal: layout.screenPadding,

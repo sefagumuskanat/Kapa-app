@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initAds } from '@/ads/mobileAds';
-import { BrandMark } from '@/components/BrandMark';
+import { BrandMark, Wordmark } from '@/components/BrandMark';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { primeNotifications } from '@/services';
 import { AppProvider } from '@/store/AppContext';
@@ -71,6 +71,7 @@ function SplashPlaceholder() {
     <View style={styles.splash}>
       {/* Arma yol olarak çizilir; yazı tipi henüz hazır olmasa da doğru görünür. */}
       <BrandMark size={120} />
+      <Wordmark width={190} tagline />
       <ActivityIndicator color={colors.gold} style={styles.splashSpinner} />
     </View>
   );

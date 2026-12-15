@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   effectiveQuantity,
@@ -126,6 +126,15 @@ describe('eski kayıtların tek alımı onarılır', () => {
 });
 
 describe('miktar her yerde aynı okunur', () => {
+  // Değerleme canlı fiyat ister; test ağa çıkmasın, hemen yedek fiyata düşsün.
+  // (Ağ yavaşken gerçek istek zaman aşımına kadar bekleyip testi düşürüyordu.)
+  beforeAll(() => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('çevrimdışı')));
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('"1.500" dolar 1500 dolar diye değerlenir, 1,5 dolar diye değil', async () => {
     const usd = (miktar: string): Asset => ({
       ...bilezik(),

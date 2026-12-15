@@ -13,7 +13,6 @@ import {
   Wordmark,
 } from '@/components';
 import { Screen } from '@/components/Screen';
-import { BRAND } from '@/content/vibes';
 import { findProfession, PROFESSIONS } from '@/data/professions';
 import type { RootStackParamList } from '@/navigation/types';
 import { authService } from '@/services';
@@ -68,9 +67,8 @@ export function RegisterScreen({}: Props) {
   return (
     <Screen title="Hoş geldin" subtitle="Üç soru, bitti">
       <View style={styles.brand}>
-        <BrandMark size={72} />
-        <Wordmark size={19} style={styles.wordmark} />
-        <Text style={[typography.caption, styles.tagline]}>{BRAND.tagline}</Text>
+        <BrandMark size={96} />
+        <Wordmark width={208} tagline style={styles.wordmark} />
       </View>
 
       <Input
@@ -248,7 +246,6 @@ export function ProfessionPicker({ visible, selected, onSelect, onClose }: Picke
 const styles = StyleSheet.create({
   brand: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
   wordmark: { marginTop: spacing.sm },
-  tagline: { color: colors.textMuted },
 
   block: { gap: spacing.xs },
   label: { color: colors.textMuted },

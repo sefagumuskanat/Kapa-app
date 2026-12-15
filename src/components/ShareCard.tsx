@@ -38,7 +38,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
         {/* İç çerçeve: sertifika / davetiye kenarı gibi ince altın çizgi. */}
         <View pointerEvents="none" style={styles.frame} />
 
-        <Wordmark size={13} onInk />
+        <Wordmark width={92} onInk />
 
         <View style={[styles.center, detailed && styles.centerDetailed]}>
           <Crest
