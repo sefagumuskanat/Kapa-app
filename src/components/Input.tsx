@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
-import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, elevation, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -42,7 +42,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.card,
+    // Beyaz kartın içinde alan oyuk durmalı, yoksa beyaz üstüne beyaz.
+    backgroundColor: colors.surfaceSunken,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,

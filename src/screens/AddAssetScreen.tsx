@@ -38,7 +38,7 @@ import {
   valuationService,
 } from '@/services';
 import { useApp } from '@/store/AppContext';
-import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, elevation, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { AcquisitionSource, Asset, AssetCondition } from '@/types';
 import { CATEGORY_LABEL } from '@/utils/format';
 import { createId, nowIso } from '@/utils/id';
@@ -624,7 +624,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
             >
               <View style={[styles.checkbox, purchaseUnknown && styles.checkboxChecked]}>
                 {purchaseUnknown ? (
-                  <Ionicons name="checkmark" size={15} color={colors.background} />
+                  <Ionicons name="checkmark" size={15} color={colors.onAccent} />
                 ) : null}
               </View>
               <Text style={[typography.body, styles.checkLabel]}>Valla hatırlamıyorum</Text>
@@ -902,6 +902,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
+    ...elevation.sm,
   },
   groupEmoji: { fontSize: 30, lineHeight: 38 },
   groupLabel: { color: colors.text },
@@ -916,6 +917,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
+    ...elevation.sm,
   },
   typeEmoji: { fontSize: 24, lineHeight: 30 },
   typeBody: { flex: 1, gap: 2 },
@@ -927,7 +929,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: colors.cardElevated,
+    backgroundColor: colors.card,
+    ...elevation.sm,
   },
 
   autoCard: { gap: spacing.sm, backgroundColor: colors.greenSoft, borderColor: colors.green },

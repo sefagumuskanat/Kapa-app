@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     borderStyle: 'dashed',
-    backgroundColor: colors.card,
+    backgroundColor: colors.surfaceSunken,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   tag: { color: colors.textFaint },

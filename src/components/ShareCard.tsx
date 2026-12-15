@@ -2,7 +2,7 @@ import React, { forwardRef } from 'react';
 import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { BRAND, KapaTier } from '@/content/vibes';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, elevation, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 
 interface ShareCardProps {
@@ -82,9 +82,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.xxl,
-    backgroundColor: colors.cardElevated,
+    backgroundColor: colors.card,
     borderWidth: 2,
     borderColor: colors.gold,
+    ...elevation.lg,
   },
   emoji: { fontSize: 56, lineHeight: 68 },
   headline: { color: colors.green, textAlign: 'center' },

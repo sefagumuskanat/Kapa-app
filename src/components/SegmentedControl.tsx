@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { TOUCH_TARGET, colors, fonts, radius, spacing, typography } from '@/theme';
+import { TOUCH_TARGET, colors, elevation, fonts, radius, spacing, typography } from '@/theme';
 
 export interface Segment<T extends string> {
   value: T;
@@ -34,7 +34,8 @@ export function SegmentedControl<T extends string>({
             onPress={() => onChange(segment.value)}
             style={({ pressed }) => [
               styles.segment,
-              selected && { backgroundColor: colors.cardElevated },
+              // Oluk içine oturan kabarık tuş: seçili olan beyaz ve gölgeli.
+              selected && styles.segmentSelected,
               pressed && styles.pressed,
             ]}
           >
@@ -59,11 +60,16 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     padding: spacing.xs,
-    backgroundColor: colors.card,
+    // Oluk, kartın bir kademe gerisinde duran yüzey.
+    backgroundColor: colors.surfaceSunken,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     gap: spacing.xs,
+  },
+  segmentSelected: {
+    backgroundColor: colors.card,
+    ...elevation.sm,
   },
   segment: {
     flex: 1,

@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SCENARIO_VIBE } from '@/content/vibes';
-import { colors, radius, scenarioColors, spacing, typography } from '@/theme';
+import { colors, elevation, radius, scenarioColors, spacing, typography } from '@/theme';
 import { Currency, ValuationScenario } from '@/types';
 import { formatCurrency, SCENARIO_HINT, SCENARIO_LABEL } from '@/utils/format';
 
@@ -43,7 +43,9 @@ export function ValueCard({
       style={[
         styles.card,
         compact && styles.compact,
-        emphasized && { borderColor: accent, backgroundColor: colors.cardElevated },
+        // Ana metrik (normal satış) renkle değil yükseklikle öne çıkar:
+        // zaten beyaz olan dolguyu değiştirmek yerine kartı bir kat kaldırıyoruz.
+        emphasized && [styles.emphasized, { borderColor: accent }],
         selected && { borderColor: accent },
       ]}
     >
@@ -126,6 +128,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     minHeight: 96,
     justifyContent: 'center',
+    ...elevation.sm,
+  },
+  emphasized: {
+    borderWidth: 1.5,
+    ...elevation.lg,
   },
   compact: { padding: spacing.sm + 4, minHeight: 88, gap: spacing.xs },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

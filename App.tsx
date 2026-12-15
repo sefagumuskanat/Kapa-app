@@ -46,7 +46,8 @@ export default function App() {
       <View style={styles.root}>
         {/* SDK 57'de Android edge-to-edge varsayılan; backgroundColor artık desteklenmiyor.
             Zemin rengini alttaki View veriyor. */}
-        <StatusBar style="light" />
+        {/* Açık zemin: saat ve pil simgeleri koyu olmalı. */}
+        <StatusBar style="dark" />
         {ready ? (
           <AppProvider>
             <RootNavigator />

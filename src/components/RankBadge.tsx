@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, elevation, radius, spacing, typography } from '@/theme';
 import { COHORT_VIBE } from '@/content/vibes';
 import { RankResult } from '@/types';
 
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
   },
   compact: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
-  locked: { backgroundColor: colors.card, borderColor: colors.border },
+  locked: { backgroundColor: colors.surfaceSunken, borderColor: colors.border },
   lockedText: { color: colors.textMuted },
   cohortEmoji: { fontSize: 14, lineHeight: 18 },
   cohort: { color: colors.gold },

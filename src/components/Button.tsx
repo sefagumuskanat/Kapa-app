@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, elevation, radius, spacing, typography } from '@/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'lg';
@@ -47,7 +47,9 @@ export function Button({
         styles.base,
         size === 'lg' && styles.large,
         { backgroundColor: palette.background, borderColor: palette.border },
+        RAISED[variant] && !isDisabled && styles.raised,
         fullWidth && styles.fullWidth,
+        // Basılınca kabartma sönüyor: buton gerçekten aşağı iniyor gibi durur.
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
         style,
@@ -67,11 +69,25 @@ export function Button({
   );
 }
 
+/**
+ * `primary` ve `danger` doygun dolgu üstüne yazı koyuyor; o yüzden yazı rengi
+ * `onAccent`. Eskiden burada `colors.background` yazıyordu — zemin koyuyken
+ * bu beyaza yakın bir yazı demekti, açık temada ise beyaz dolgu üstüne beyaz
+ * yazı olurdu, yani buton boş görünürdü.
+ */
 const PALETTE: Record<Variant, { background: string; border: string; text: string }> = {
-  primary: { background: colors.green, border: colors.green, text: colors.background },
-  secondary: { background: colors.cardElevated, border: colors.borderStrong, text: colors.text },
-  ghost: { background: 'transparent', border: colors.border, text: colors.text },
-  danger: { background: colors.redSoft, border: colors.red, text: colors.red },
+  primary: { background: colors.green, border: colors.green, text: colors.onAccent },
+  secondary: { background: colors.card, border: colors.borderStrong, text: colors.text },
+  ghost: { background: 'transparent', border: colors.borderStrong, text: colors.text },
+  danger: { background: colors.red, border: colors.red, text: colors.onAccent },
+};
+
+/** Sadece dolgulu butonlar kabarır; ghost düz kalır. */
+const RAISED: Record<Variant, boolean> = {
+  primary: true,
+  secondary: true,
+  ghost: false,
+  danger: true,
 };
 
 const styles = StyleSheet.create({
@@ -95,8 +111,16 @@ const styles = StyleSheet.create({
   fullWidth: {
     alignSelf: 'stretch',
   },
+  raised: {
+    ...elevation.sm,
+  },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.85,
+    transform: [{ translateY: 1 }],
+    // Üç platformun üç ayrı gölge mekanizması da sıfırlanmalı.
+    shadowOpacity: 0,
+    elevation: 0,
+    boxShadow: 'none',
   },
   disabled: {
     opacity: 0.4,

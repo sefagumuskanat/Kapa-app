@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, elevation, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 interface BaseRowProps {
   icon?: keyof typeof Ionicons.glyphMap;
@@ -49,9 +49,14 @@ export function ToggleRow({
         onValueChange={onValueChange}
         disabled={disabled}
         accessibilityLabel={title}
-        trackColor={{ false: colors.cardElevated, true: colors.greenSoft }}
-        thumbColor={value ? colors.green : colors.textFaint}
-        ios_backgroundColor={colors.cardElevated}
+        /**
+         * Anahtarın kapalı yolu eskiden kartla aynı renkti; satır beyaz olunca
+         * beyaz üstüne beyaz kalıyordu. Açık durum da %10 yeşildi, yani açıkla
+         * kapalı neredeyse aynı görünüyordu — artık dolu yeşil.
+         */
+        trackColor={{ false: colors.borderStrong, true: colors.green }}
+        thumbColor={colors.onAccent}
+        ios_backgroundColor={colors.borderStrong}
       />
     </View>
   );
@@ -135,6 +140,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.textFaint, paddingHorizontal: spacing.xs },
   sectionBody: {
     backgroundColor: colors.card,
+    ...elevation.sm,
     borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,

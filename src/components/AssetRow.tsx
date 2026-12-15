@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, elevation, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { getAssetType } from '@/catalog';
 import { Asset, ValuationSnapshot } from '@/types';
 import { CATEGORY_EMOJI } from '@/content/vibes';
@@ -88,13 +88,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
+    ...elevation.sm,
   },
   pressed: { opacity: 0.7 },
   iconBox: {
     width: 44,
     height: 44,
     borderRadius: radius.md,
-    backgroundColor: colors.cardElevated,
+    // Beyaz satırın içinde oyuk gibi duran kutu.
+    backgroundColor: colors.surfaceSunken,
     alignItems: 'center',
     justifyContent: 'center',
   },

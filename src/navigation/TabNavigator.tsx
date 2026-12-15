@@ -11,7 +11,7 @@ import { AssetListScreen } from '@/screens/AssetListScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { RankingScreen } from '@/screens/RankingScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
-import { TOUCH_TARGET, colors, fonts, radius, spacing, typography } from '@/theme';
+import { TOUCH_TARGET, colors, elevation, fonts, radius, spacing, typography } from '@/theme';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -52,7 +52,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
               onPress={() => rootNavigation.navigate('AddAsset')}
               style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
             >
-              <Ionicons name="add" size={26} color={colors.background} />
+              <Ionicons name="add" size={26} color={colors.onAccent} />
             </Pressable>
           );
         }
@@ -125,10 +125,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
+    // Yukarı doğru yumuşak gölge: bar sayfanın üstünde yüzüyor gibi durur.
+    // Gölge rengi siyah değil koyu erik; siyah açık lila zeminde gri bir bant
+    // bırakıyordu.
     ...Platform.select({
-      ios: { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } },
-      android: { elevation: 12 },
-      default: {},
+      ios: {
+        shadowColor: colors.text,
+        shadowOpacity: 0.1,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: -6 },
+      },
+      android: { elevation: 12, shadowColor: colors.text },
+      default: { boxShadow: '0px -6px 32px rgba(42, 27, 64, 0.1)' },
     }),
   },
   tab: {

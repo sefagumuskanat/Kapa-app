@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    backgroundColor: colors.cardElevated,
+    backgroundColor: colors.surfaceSunken,
   },
 
   chartCard: { gap: spacing.md },

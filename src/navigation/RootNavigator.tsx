@@ -1,4 +1,4 @@
-import { DarkTheme, NavigationContainer, Theme } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer, Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -16,10 +16,12 @@ import { colors } from '@/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Açık tema: gezinmenin kendi zemini de açık olmalı, yoksa ekranlar arası
+// geçişte bir an koyu bir kare görünüyor.
 const navigationTheme: Theme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     background: colors.background,
     card: colors.card,
     text: colors.text,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { TOUCH_TARGET, colors, fonts, radius, spacing, typography } from '@/theme';
+import { TOUCH_TARGET, colors, elevation, fonts, radius, spacing, typography } from '@/theme';
 
 interface ChipProps {
   label: string;
@@ -39,7 +39,7 @@ export function Chip({ label, selected = false, onPress, tone = 'default' }: Chi
 }
 
 const TONE = {
-  default: { solid: colors.text, soft: colors.cardElevated },
+  default: { solid: colors.text, soft: colors.surfaceSunken },
   green: { solid: colors.green, soft: colors.greenSoft },
   gold: { solid: colors.gold, soft: colors.goldSoft },
   red: { solid: colors.red, soft: colors.redSoft },
@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     backgroundColor: colors.card,
+    ...elevation.sm,
     // Dokunma alanı 44px'e tamamlanır.
     marginVertical: (TOUCH_TARGET - 36) / 2,
   },

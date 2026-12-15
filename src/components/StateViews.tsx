@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
-import { colors, fonts, radius, spacing, typography } from '@/theme';
+import { colors, elevation, fonts, radius, spacing, typography } from '@/theme';
 
 interface EmptyStateProps {
   /** Boş durumlar ikon yerine emoji kullanır — ton daha sıcak oluyor. */
@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
+    ...elevation.sm,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,

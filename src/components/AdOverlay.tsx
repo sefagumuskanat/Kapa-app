@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { adService, AdCreative, AdSlot } from '@/services';
 import { useApp } from '@/store/AppContext';
-import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, elevation, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 interface AdOverlayProps {
   slot: AdSlot;
@@ -130,9 +130,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.xxl,
-    backgroundColor: colors.cardElevated,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+    ...elevation.lg,
   },
   topRow: { flexDirection: 'row', alignItems: 'center' },
   tag: { color: colors.textFaint, flex: 1 },
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: colors.surfaceSunken,
   },
   closeDisabled: { opacity: 0.6 },
   countdown: { color: colors.textMuted, fontFamily: fonts.bodyBold },

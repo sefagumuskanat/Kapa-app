@@ -3,7 +3,7 @@ import { Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, View 
 
 import { Button } from './Button';
 import { Celebration as CelebrationContent } from '@/content/vibes';
-import { chartPalette, colors, radius, spacing, typography } from '@/theme';
+import { chartPalette, colors, elevation, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 
 interface CelebrationOverlayProps {
@@ -191,9 +191,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.lg,
     borderRadius: radius.xxl,
-    backgroundColor: colors.cardElevated,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+    ...elevation.lg,
   },
   emoji: { fontSize: 64, lineHeight: 76 },
   headline: { color: colors.text, textAlign: 'center' },
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.card,
+    backgroundColor: colors.surfaceSunken,
   },
   assetName: { flex: 1, color: colors.text },
   assetValue: { color: colors.green },
