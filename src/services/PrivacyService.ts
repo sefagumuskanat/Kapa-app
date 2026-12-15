@@ -1,7 +1,10 @@
 import { localStore, STORAGE_KEYS } from '@/data/storage';
 
 /**
- * PrivacyService (yerel şifreleme stub'ı + gizlilik merkezi mantığı).
+ * PrivacyService (gizlilik merkezi mantığı).
+ *
+ * Şifreleme YOKTUR; depo katmanı XOR ile gizleme yapıyor (bkz. storage.ts).
+ * Ayarlar ekranı bunu kullanıcıya olduğu gibi söylüyor.
  *
  * Mimari taahhütler:
  *  - Varlık verisi cihazda kalır.

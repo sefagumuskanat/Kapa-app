@@ -1,11 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * Yerel şifreli depo soyutlaması (MOCK).
+ * Yerel depo soyutlaması.
  *
- * Gerçek üründe bu katmanın altına platform keystore (iOS Keychain /
- * Android Keystore) + AES-GCM yerleştirilir. Buradaki dönüşüm YALNIZCA
- * arayüzü sabitlemek için vardır ve kriptografik güvence sağlamaz.
+ * ŞİFRELEME YOKTUR. Veriler sabit anahtarlı XOR ile gizleniyor; bu, telefona
+ * elini atan birine karşı koruma değil, yalnızca depo dosyasının düz metin
+ * okunmasını engelleyen bir perde. Sınıf adı da bunu söylüyor: sakın
+ * "şifreli" sanıp üstüne hassas veri yığma.
+ *
+ * Gerçek koruma için bu katmanın altına platform keystore (iOS Keychain /
+ * Android Keystore) + AES-GCM gerekir. Ayarlar ekranı kullanıcıya da bunu
+ * olduğu gibi söylüyor.
+ *
  * Tüm varlık verisi cihazda kalır; hiçbir yazma işlemi ağa çıkmaz.
  */
 
@@ -160,10 +166,13 @@ function deobfuscate(envelope: string, key: string): string {
   return out;
 }
 
-export class EncryptedLocalStore {
+export class ObfuscatedLocalStore {
   constructor(
     private adapter: SecureStoreAdapter = new AsyncStorageAdapter(),
-    private encryptionKey = 'kapametre-local-key-stub',
+    // Anahtar DEĞİŞTİRİLMEMELİ: XOR anahtarı değişirse kurulu cihazlardaki
+    // kayıtlar çözülemez ve read() sessizce varsayılana döner — yani
+    // kullanıcının listesi güncellemede silinmiş gibi olur.
+    private obfuscationKey = 'kapametre-local-key-stub',
   ) {}
 
   private scoped(key: string) {
@@ -174,14 +183,14 @@ export class EncryptedLocalStore {
     try {
       const raw = await this.adapter.getItem(this.scoped(key));
       if (raw == null) return fallback;
-      return JSON.parse(deobfuscate(raw, this.encryptionKey)) as T;
+      return JSON.parse(deobfuscate(raw, this.obfuscationKey)) as T;
     } catch {
       return fallback;
     }
   }
 
   async write<T>(key: string, value: T): Promise<void> {
-    const payload = obfuscate(JSON.stringify(value), this.encryptionKey);
+    const payload = obfuscate(JSON.stringify(value), this.obfuscationKey);
     await this.adapter.setItem(this.scoped(key), payload);
   }
 
@@ -212,4 +221,4 @@ export const STORAGE_KEYS = {
   reminders: 'reminders',
 } as const;
 
-export const localStore = new EncryptedLocalStore();
+export const localStore = new ObfuscatedLocalStore();
