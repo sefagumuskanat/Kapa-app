@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/components';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList, TabParamList } from '@/navigation/types';
+import { summarizeGains } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, spacing, typography } from '@/theme';
 import { AssetCategory } from '@/types';
@@ -27,12 +28,23 @@ type Props = BottomTabScreenProps<TabParamList, 'Assets'>;
 
 type SortKey = 'value-desc' | 'value-asc' | 'recent';
 
-export function AssetListScreen({}: Props) {
+export function AssetListScreen({ navigation, route }: Props) {
   const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { status, error, offline, revaluating, assets, valuations, reload, revaluate } = useApp();
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<AssetCategory | 'all'>('all');
+
+  /**
+   * Ana ekrandaki "Neyden ne kazandın?" satırı buraya kategoriyle geliyor.
+   * Parametre bir kez uygulanıp siliniyor; yoksa kullanıcı "Hepsi"ne
+   * bastığında parametre onu geri aynı kategoriye çekerdi.
+   */
+  const requested = route.params?.category as AssetCategory | undefined;
+  if (requested && requested !== category) setCategory(requested);
+  useEffect(() => {
+    if (requested) navigation.setParams({ category: undefined });
+  }, [requested, navigation]);
   const [sort, setSort] = useState<SortKey>('value-desc');
 
   const categories = useMemo(() => {
@@ -67,16 +79,15 @@ export function AssetListScreen({}: Props) {
   );
 
   /**
-   * Kâr/zarar yalnızca alış fiyatı bilinen kalemler üzerinden toplanır.
-   * Hiçbirinin maliyeti yoksa rakam uydurmak yerine hiç göstermiyoruz.
+   * Kâr/zarar alım alım toplanır: fiyatı bilinen her alım sayılır. Ana
+   * ekrandaki kategori satırıyla aynı satırlardan geldiği için, bir kategori
+   * seçildiğinde burada yazan rakam oradakinin aynısıdır. Hiçbir alımın
+   * maliyeti yoksa rakam uydurmak yerine hiç göstermiyoruz.
    */
-  const visibleGain = useMemo(() => {
-    const known = filtered
-      .map((asset) => valuations[asset.id])
-      .filter((v) => v != null && v.unrealizedGain != null);
-    if (known.length === 0) return null;
-    return known.reduce((sum, v) => sum + (v!.unrealizedGain as number), 0);
-  }, [filtered, valuations]);
+  const visibleGain = useMemo(
+    () => summarizeGains(filtered.flatMap((asset) => valuations[asset.id]?.lotGains ?? [])).gain,
+    [filtered, valuations],
+  );
 
   if (status === 'error') {
     return (

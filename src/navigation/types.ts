@@ -15,6 +15,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   AddAsset: { assetId?: string } | undefined;
   AssetDetail: { assetId: string };
+  /** Var olan varlığa yeni alım ekler; `lotId` verilirse o alımı düzeltir. */
+  AddLot: { assetId: string; lotId?: string };
   Paywall: { source?: string } | undefined;
   Share: undefined;
 };

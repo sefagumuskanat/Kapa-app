@@ -115,8 +115,10 @@ export function SettingsScreen({}: Props) {
           title={isPremium ? 'Premium sende' : 'Bedava sürümdesin'}
           description={
             isPremium
-              ? `Aktif · ${entitlement.productId ?? '—'} (demo)`
-              : 'Sıralamada tam yerini gör, reklamlardan kurtul.'
+              ? entitlement.source === 'play-billing'
+                ? 'Aktif · Google Play aboneliği'
+                : 'Aktif · demo mağaza, ödeme alınmadı'
+              : 'Fiyatlar kendiliğinden güncellenir, reklam çıkmaz. Başka bir şey vadetmiyoruz.'
           }
           onPress={() => root.navigate('Paywall', { source: 'settings' })}
         />

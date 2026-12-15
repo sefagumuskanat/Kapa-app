@@ -29,7 +29,6 @@ export {
   subscriptionService,
   PRODUCTS,
   PREMIUM_FEATURES,
-  FREE_ASSET_LIMIT,
   FREE_ENTITLEMENT,
 } from './SubscriptionService';
 export type {
@@ -60,3 +59,5 @@ export {
   CONDITION_MULTIPLIERS,
 } from './DepreciationModel';
 export type { DepreciationCurve, DepreciationResult } from './DepreciationModel';
+export { computeLotGains, lotCost, summarizeGains } from './gains';
+export { quantityKey, quantityToInput, sumLotQuantity, withLots } from './lots';

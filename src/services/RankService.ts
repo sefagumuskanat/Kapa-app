@@ -50,7 +50,7 @@ export interface IRankService {
   grantConsent(): Promise<RankConsent>;
   revokeConsent(): Promise<RankConsent>;
   /** Yalnızca normalValue alır — imza bilinçli olarak dar tutulmuştur. */
-  getRank(normalValue: number, isPremium: boolean): Promise<RankResult | null>;
+  getRank(normalValue: number): Promise<RankResult | null>;
   resolveCohort(normalValue: number): RankCohort;
   describeOutboundPayload(normalValue: number, consent: RankConsent): Record<string, string>;
 }
@@ -95,7 +95,7 @@ class MockRankService implements IRankService {
     return cohort;
   }
 
-  async getRank(normalValue: number, isPremium: boolean): Promise<RankResult | null> {
+  async getRank(normalValue: number): Promise<RankResult | null> {
     const consent = await this.getConsent();
     if (!consent.granted) return null;
 
@@ -105,7 +105,6 @@ class MockRankService implements IRankService {
       cohort,
       maskedPercentile: maskPercentile(normalValue, cohort),
       bandRange: describeBand(cohort),
-      detailLocked: !isPremium,
       computedAt: nowIso(),
     };
   }

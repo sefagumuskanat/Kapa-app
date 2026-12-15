@@ -28,13 +28,16 @@ import type { RootStackParamList } from '@/navigation/types';
 import {
   adService,
   estimateRetention,
-  FREE_ASSET_LIMIT,
   inflationService,
+  quantityKey,
+  quantityToInput,
+  sumLotQuantity,
   valuationService,
 } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, elevation, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { AcquisitionSource, Asset, AssetCondition } from '@/types';
+import { parsePurchaseDate, purchaseDateToInput } from '@/utils/date';
 import { parseNumber, parseQuantity } from '@/utils/number';
 import { createId, nowIso } from '@/utils/id';
 
@@ -88,13 +91,24 @@ export function AddAssetScreen({ navigation, route }: Props) {
     editing?.lots[0]?.source ?? 'purchase',
   );
   /**
-   * Alış YILI. Tahmin motorunun olmazsa olmazı: bu olmadan "aldığım şey
+   * Alış TARİHİ. Tahmin motorunun olmazsa olmazı: bu olmadan "aldığım şey
    * bugün ne eder" hesaplanamaz, her varlık sıfır yaşında sayılır.
-   * Gün/ay sormuyoruz — hedef kitle takvimle uğraşmasın, yıl yeter.
+   *
+   * Yıl yeter — hızlı şıklar yıl veriyor, kimse takvimle uğraşmak zorunda
+   * değil. Ama gününü bilen "15.03.2024" da yazabilir: kâr/zarar alım alım
+   * hesaplandığı için bugün alınanla geçen ay alınanı ayırabilmek gerekiyor.
+   * Alanın adı tarihsel sebeple `purchaseYear` kaldı.
    */
   const [purchaseYear, setPurchaseYear] = useState(
-    editing?.lots[0]?.acquiredAt ? String(new Date(editing.lots[0].acquiredAt).getFullYear()) : '',
+    purchaseDateToInput(editing?.lots[0]?.acquiredAt),
   );
+  /**
+   * Birden fazla alımı olan varlıkta alış bilgisi bu ekrandan düzenlenmez:
+   * burası tek bir fiyat ve tek bir tarih soruyor, üç alımı tek kutuya
+   * sığdıramayız. Eskiden kaydederken diğer alımlar sessizce siliniyordu.
+   * Alımlar detay ekranından tek tek düzeltiliyor.
+   */
+  const multiLot = (editing?.lots.length ?? 0) > 1;
   const [saleValue, setSaleValue] = useState(
     editing?.declaredSaleValue != null ? String(editing.declaredSaleValue) : '',
   );
@@ -122,12 +136,11 @@ export function AddAssetScreen({ navigation, route }: Props) {
 
   const estimatePreview = useMemo(() => {
     if (purchaseUnknown || !selectedType) return null;
+    if (multiLot) return null;
     const cost = parseNumber(purchasePrice);
-    const year = parseNumber(purchaseYear);
     if (cost == null || cost <= 0) return null;
-    if (year == null || year < 1950 || year > CURRENT_YEAR) return null;
 
-    const acquiredAt = acquiredAtFromYear(year);
+    const acquiredAt = parsePurchaseDate(purchaseYear)?.iso;
     if (acquiredAt == null) return null;
 
     const inflation = inflationService.factorBetween(acquiredAt);
@@ -170,7 +183,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
         ...depreciation.factors,
       ],
     };
-  }, [purchaseUnknown, purchasePrice, purchaseYear, selectedType, values]);
+  }, [multiLot, purchaseUnknown, purchasePrice, purchaseYear, selectedType, values]);
   const [saving, setSaving] = useState(false);
   /** Beklenmeyen kaydetme hatası — sessiz kalmasın diye ekranda yazılır. */
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -188,7 +201,6 @@ export function AddAssetScreen({ navigation, route }: Props) {
     };
   }, [editing, isPremium]);
 
-  const atFreeLimit = !isPremium && !editing && assets.length >= FREE_ASSET_LIMIT;
   const isAutoPriced =
     selectedType != null && (selectedType.pricing === 'metal' || selectedType.pricing === 'quote');
 
@@ -234,18 +246,19 @@ export function AddAssetScreen({ navigation, route }: Props) {
 
     const errors: Record<string, string> = {};
 
-    const parsedPurchase = purchaseUnknown ? null : parseNumber(purchasePrice);
-    if (!purchaseUnknown && (parsedPurchase == null || parsedPurchase < 0)) {
+    // Çok alımlı varlıkta alış bilgisi burada sorulmuyor; doğrulanacak bir şey yok.
+    const askPurchase = !multiLot && !purchaseUnknown;
+
+    const parsedPurchase = askPurchase ? parseNumber(purchasePrice) : null;
+    if (askPurchase && (parsedPurchase == null || parsedPurchase < 0)) {
       errors.purchase = 'Kaça aldığını yaz ya da “valla hatırlamıyorum” işaretle.';
     }
 
-    const parsedYear = purchaseUnknown ? null : parseNumber(purchaseYear);
-    if (!purchaseUnknown) {
-      if (parsedYear == null) {
-        errors.year = 'Hangi yıl aldığını yaz — bugünkü değeri bundan hesaplıyoruz.';
-      } else if (parsedYear < 1950 || parsedYear > CURRENT_YEAR) {
-        errors.year = `1950 ile ${CURRENT_YEAR} arasında bir yıl yaz.`;
-      }
+    const parsedDate = askPurchase ? parsePurchaseDate(purchaseYear) : null;
+    if (askPurchase && parsedDate == null) {
+      errors.year = purchaseYear.trim()
+        ? `Tarihi anlayamadık. ${CURRENT_YEAR} ya da 15.03.${CURRENT_YEAR} gibi yaz; ileri bir tarih olmaz.`
+        : 'Ne zaman aldığını yaz — bugünkü değeri bundan hesaplıyoruz.';
     }
 
     /**
@@ -262,7 +275,10 @@ export function AddAssetScreen({ navigation, route }: Props) {
      * kaydediyor, değerleme de enflasyon tahminine düşüyordu — 3 çeyrekte
      * 82.652 ₺ yazan, gerçeği ~28.400 ₺ olan o rakam.
      */
-    const canEstimate = estimatePreview != null;
+    const canEstimate = multiLot
+      ? (editing?.lots ?? []).some((lot) => (lot.unitCost ?? 0) > 0) &&
+        estimateRetention(selectedType.category, 'good', 0, values).usesEstimate
+      : estimatePreview != null;
 
     let declaredSaleValue: number | null = null;
     let manualPrices: Asset['manualPrices'] = null;
@@ -297,7 +313,20 @@ export function AddAssetScreen({ navigation, route }: Props) {
       // sıfır kabul edilmiyor ama lot maliyeti buna bölündüğü için burada da
       // güvence altına alıyoruz — Infinity bir kullanıcıya gösterilemez.
       const parsedQuantity = parseQuantity(values);
-      const quantity = parsedQuantity != null && parsedQuantity > 0 ? parsedQuantity : 1;
+      const typedQuantity = parsedQuantity != null && parsedQuantity > 0 ? parsedQuantity : 1;
+      /**
+       * Çok alımlı varlıkta miktar alımların toplamıdır, formdaki kutu değil.
+       * Kutuya başka bir şey yazıldıysa alımlarla çelişirdi; alımları esas
+       * alıp kutuyu ona eşitliyoruz. Miktarı değiştirmenin yolu alım eklemek
+       * ya da silmek — ekranda da böyle yazıyor.
+       */
+      const lotQuantityKey = multiLot ? quantityKey(values) : null;
+      const quantity =
+        multiLot && editing && lotQuantityKey ? sumLotQuantity(editing.lots) : typedQuantity;
+      const attributes =
+        lotQuantityKey != null
+          ? { ...values, [lotQuantityKey]: quantityToInput(quantity) }
+          : values;
 
       const asset: Asset = {
         id,
@@ -307,28 +336,31 @@ export function AddAssetScreen({ navigation, route }: Props) {
         condition: (values.durum as AssetCondition) ?? editing?.condition ?? 'good',
         quantity,
         unit: selectedType.unit,
-        attributes: values,
+        attributes,
         components: [],
-        lots: [
-          {
-            id: editing?.lots[0]?.id ?? createId('lot'),
-            assetId: id,
-            acquiredAt: acquiredAtFromYear(parsedYear) ?? editing?.lots[0]?.acquiredAt ?? nowIso(),
-            /**
-             * Lot'un miktarı varlığın miktarıdır. Eskiden buraya sabit 1
-             * yazılıyordu; 20 gram altının detayında "1. alım · 1 gram"
-             * görünüyordu. Modelde `unitCost` adı üstünde BİRİM maliyet ve
-             * toplam `unitCost × quantity` diye hesaplanıyor, o yüzden
-             * kullanıcının girdiği toplam bedeli miktara bölüyoruz —
-             * böylece hem ekranda doğru miktar yazıyor hem de toplam
-             * maliyet girilen rakamın aynısı çıkıyor.
-             */
-            quantity,
-            unitCost: parsedPurchase == null ? null : parsedPurchase / quantity,
-            currency: 'TRY',
-            source: purchaseUnknown ? 'unknown' : purchaseSource,
-          },
-        ],
+        lots:
+          multiLot && editing
+            ? editing.lots
+            : [
+              {
+                id: editing?.lots[0]?.id ?? createId('lot'),
+                assetId: id,
+                acquiredAt: parsedDate?.iso ?? editing?.lots[0]?.acquiredAt ?? nowIso(),
+                /**
+                 * Lot'un miktarı varlığın miktarıdır. Eskiden buraya sabit 1
+                 * yazılıyordu; 20 gram altının detayında "1. alım · 1 gram"
+                 * görünüyordu. Modelde `unitCost` adı üstünde BİRİM maliyet ve
+                 * toplam `unitCost × quantity` diye hesaplanıyor, o yüzden
+                 * kullanıcının girdiği toplam bedeli miktara bölüyoruz —
+                 * böylece hem ekranda doğru miktar yazıyor hem de toplam
+                 * maliyet girilen rakamın aynısı çıkıyor.
+                 */
+                quantity,
+                unitCost: parsedPurchase == null ? null : parsedPurchase / quantity,
+                currency: 'TRY',
+                source: purchaseUnknown ? 'unknown' : purchaseSource,
+              },
+            ],
         declaredSaleValue,
         manualPrices,
         valueUpdatedAt: nowIso(),
@@ -368,26 +400,6 @@ export function AddAssetScreen({ navigation, route }: Props) {
       setSaving(false);
     }
   };
-
-  if (atFreeLimit) {
-    return (
-      <Screen title="Kasa doldu!" onBack={() => navigation.goBack()}>
-        <Card style={styles.limitCard}>
-          <Ionicons name="lock-closed-outline" size={36} color={colors.gold} />
-          <Text style={[typography.heading, styles.limitTitle]}>Bedava sürüm doldu</Text>
-          <Text style={[typography.body, styles.muted]}>
-            Ücretsiz sürümde {FREE_ASSET_LIMIT} şey ekleyebiliyorsun. Bu kadar malın varsa
-            premium&apos;a geçme vaktin gelmiş demektir.
-          </Text>
-          <Button
-            label="Premium'a bakayım"
-            onPress={() => navigation.replace('Paywall', { source: 'asset-limit' })}
-            fullWidth
-          />
-        </Card>
-      </Screen>
-    );
-  }
 
   return (
     <Screen
@@ -544,6 +556,16 @@ export function AddAssetScreen({ navigation, route }: Props) {
       {/* 3 — Fiyat */}
       {step === 'price' && selectedType ? (
         <View style={styles.section}>
+          {multiLot && editing ? (
+            <Card style={styles.section}>
+              <SectionTitle icon="wallet-outline" tone="purple">Alımların</SectionTitle>
+              <Text style={[typography.body, styles.muted]}>
+                Bunun {editing.lots.length} ayrı alımı var. Kaça ve ne zaman aldığını, miktarını
+                da detay ekranındaki alım satırlarından tek tek düzeltiyorsun. Buradan sadece
+                adını, bilgilerini ve güncel değerini değiştirirsin.
+              </Text>
+            </Card>
+          ) : (
           <Card style={styles.section}>
             <SectionTitle icon="wallet-outline" tone="purple">Kaça almıştın?</SectionTitle>
             <Text style={[typography.caption, styles.muted]}>
@@ -586,15 +608,15 @@ export function AddAssetScreen({ navigation, route }: Props) {
                   })}
                 </View>
                 <Input
-                  label="Alış yılı"
+                  label="Alış tarihi"
                   value={purchaseYear}
                   onChangeText={(text) => {
                     setPurchaseYear(text);
                     setPriceErrors((e) => ({ ...e, year: '' }));
                   }}
-                  keyboardType="number-pad"
+                  keyboardType="numbers-and-punctuation"
                   placeholder={String(CURRENT_YEAR)}
-                  hint="Daha eskiyse yılı buraya yaz."
+                  hint="Yıl yeter. Gününü biliyorsan 15.03.2024 gibi yaz; kârı alım alım ayırırız."
                   error={priceErrors.year}
                 />
               </View>
@@ -635,6 +657,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
               </View>
             </View>
           </Card>
+          )}
 
           {/* Otomatik fiyatlanan: bilgi kartı */}
           {isAutoPriced && isPremium ? (
@@ -785,18 +808,6 @@ function formatTl(value: number): string {
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-/**
- * Yıldan ISO tarih üretir. Gün/ay sormadığımız için ayı ortalıyoruz:
- * 1 Ocak demek o yılın tamamını eskimiş saymak, 31 Aralık demek hiç
- * eskimemiş saymak olurdu. İçinde bulunduğumuz yıl için "bugün" diyoruz,
- * çünkü gelecekteki bir tarih üretmek saçma olur.
- */
-function acquiredAtFromYear(year: number | null): string | null {
-  if (year == null) return null;
-  if (year >= CURRENT_YEAR) return nowIso();
-  return new Date(Date.UTC(year, 6, 1)).toISOString();
-}
-
 const PRICING_HINT: Record<string, string> = {
   metal: 'Fiyatını piyasadan biz takip ederiz.',
   quote: 'Kurunu piyasadan biz takip ederiz.',
@@ -925,7 +936,4 @@ const styles = StyleSheet.create({
   checkboxChecked: { backgroundColor: colors.green, borderColor: colors.green },
   checkLabel: { color: colors.text, flex: 1 },
 
-  limitCard: { gap: spacing.md, alignItems: 'flex-start' },
-  limitEmoji: { fontSize: 40, lineHeight: 48 },
-  limitTitle: { color: colors.text },
 });

@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card } from '@/components';
-import { buildShareMessage, ShareCard } from '@/components/ShareCard';
+import { Button, Card, SegmentedControl } from '@/components';
+import type { Segment } from '@/components';
+import { ShareCard, STORY_EXPORT } from '@/components/ShareCard';
+import { buildShareLines, buildShareMessage } from '@/content/share';
+import type { ShareMode } from '@/content/share';
 import { Screen } from '@/components/Screen';
 import { resolveKapaTier } from '@/content/vibes';
 import type { RootStackParamList } from '@/navigation/types';
@@ -12,6 +15,11 @@ import { useApp } from '@/store/AppContext';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Share'>;
+
+const MODES: Segment<ShareMode>[] = [
+  { value: 'total', label: 'Sadece toplam' },
+  { value: 'detailed', label: 'Mal varlığıyla' },
+];
 
 type Status =
   | { kind: 'idle' }
@@ -25,9 +33,19 @@ export function ShareScreen({ navigation }: Props) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
 
+  /**
+   * Varsayılan "sadece toplam": neyin olduğunu göstermek kullanıcının açık
+   * seçimi olmalı, kazara story'ye düşen bir liste değil.
+   */
+  const [mode, setMode] = useState<ShareMode>('total');
+
   const normalValue = portfolio?.totals.normal ?? 0;
   const tier = resolveKapaTier(normalValue);
-  const message = buildShareMessage(normalValue, tier);
+  const lines = useMemo(
+    () => (mode === 'detailed' ? buildShareLines(portfolio?.byCategory ?? []) : []),
+    [mode, portfolio],
+  );
+  const message = buildShareMessage(normalValue, tier, lines);
 
   /**
    * Paylaşım zinciri — her adım bir öncekinin çalışmadığı durumda devreye girer:
@@ -75,7 +93,16 @@ export function ShareScreen({ navigation }: Props) {
 
   return (
     <Screen title="Düşman çatlat" subtitle="Karneni paylaş" onBack={() => navigation.goBack()}>
-      <ShareCard ref={cardRef} tier={tier} normalValue={normalValue} />
+      <SegmentedControl
+        segments={MODES}
+        value={mode}
+        onChange={(next) => {
+          setMode(next);
+          setStatus({ kind: 'idle' });
+        }}
+      />
+
+      <ShareCard ref={cardRef} tier={tier} normalValue={normalValue} lines={lines} />
 
       <Button
         label="Paylaş"
@@ -86,7 +113,7 @@ export function ShareScreen({ navigation }: Props) {
         fullWidth
       />
       <Text style={[typography.caption, styles.subLabel]}>
-        Düşman çatlatacaksan buradan paylaş
+        Kart story boyutunda (9:16). Açılan pencerede Instagram’ı seç, “Hikâye”ye bas.
       </Text>
 
       {status.kind !== 'idle' ? (
@@ -122,8 +149,9 @@ export function ShareScreen({ navigation }: Props) {
 
       <Card style={styles.noteCard}>
         <Text style={[typography.caption, styles.muted]}>
-          Paylaşılan görselde sadece toplam rakamın ve seviyen var. Neyin olduğu, listendeki
-          hiçbir kalem görselde geçmiyor.
+          {mode === 'total'
+            ? 'Görselde sadece toplam rakamın ve seviyen var. Neyin olduğu, listendeki hiçbir kalem geçmiyor.'
+            : 'Görselde toplamın, seviyen ve kategori kategori ne kadar malın olduğu yazıyor. Kalemlerin adı, adedi, kaça aldığın ve kâr/zararın görselde yok.'}
         </Text>
       </Card>
     </Screen>
@@ -140,7 +168,8 @@ async function captureCard(ref: React.RefObject<View | null>): Promise<string | 
     const mod: any = await import('react-native-view-shot');
     const capture = mod.captureRef ?? mod.default?.captureRef;
     if (!capture) return null;
-    return await capture(ref, { format: 'png', quality: 1, result: 'tmpfile' });
+    // Story çözünürlüğünde dışa aktar; ekrandaki önizleme küçük, çıktı 1080×1920.
+    return await capture(ref, { format: 'png', quality: 1, result: 'tmpfile', ...STORY_EXPORT });
   } catch {
     return null;
   }

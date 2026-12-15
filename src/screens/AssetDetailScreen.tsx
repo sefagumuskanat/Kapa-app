@@ -19,18 +19,20 @@ import { useApp } from '@/store/AppContext';
 import { colors, fonts, spacing, typography } from '@/theme';
 import { getAssetType } from '@/catalog';
 import { DELETE_ASSET } from '@/content/vibes';
+import { quantityKey, summarizeGains } from '@/services';
 import { AcquisitionSource } from '@/types';
 import {
   CATEGORY_LABEL,
   CONDITION_LABEL,
   formatCurrency,
-  formatDate,
+  formatPercent,
   formatRelativeTime,
   formatSignedCurrency,
   UNIT_LABEL,
   formatQuantity,
   unitLabel,
 } from '@/utils/format';
+import { formatPurchaseDate } from '@/utils/date';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AssetDetail'>;
 
@@ -67,6 +69,17 @@ export function AssetDetailScreen({ navigation, route }: Props) {
     assetType != null && (assetType.pricing === 'metal' || assetType.pricing === 'quote');
   const autoPriceOn = canAutoPrice && isPremium;
   const needsManualUpdate = assetType != null && !autoPriceOn;
+
+  /**
+   * Alım alım kâr/zarar. Toplam da aynı satırlardan çıkıyor: fiyatı bilinen
+   * alımlar toplanır, bilinmeyenler sayılıp ayrıca söylenir. Eskiden tek bir
+   * alımın fiyatı meçhul diye varlığın tamamına "—" yazılıyordu.
+   */
+  const lotGains = useMemo(() => valuation?.lotGains ?? [], [valuation]);
+  const gainByLot = useMemo(() => new Map(lotGains.map((lot) => [lot.lotId, lot])), [lotGains]);
+  const totalGain = useMemo(() => summarizeGains(lotGains), [lotGains]);
+  /** Ev, araba gibi miktarı olmayan türe "bir tane daha aldım" denmez. */
+  const canAddLot = asset != null && quantityKey(asset.attributes) != null;
 
   if (!asset) {
     return (
@@ -156,67 +169,122 @@ export function AssetDetailScreen({ navigation, route }: Props) {
           </Text>
         ) : (
           <View style={styles.lotList}>
-            {asset.lots.map((lot, index) => (
-              <View key={lot.id} style={styles.lotRow}>
-                <View style={styles.lotBody}>
-                  <Text style={[typography.bodyStrong, styles.lotTitle]}>
-                    {index + 1}. alım · {formatQuantity(lot.quantity)} {unitLabel(asset.unit, assetType?.quote?.symbol)}
-                  </Text>
-                  <Text style={[typography.caption, styles.muted]}>
-                    {formatDate(lot.acquiredAt)} · {SOURCE_LABEL[lot.source]}
-                    {lot.note ? ` · ${lot.note}` : ''}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    typography.bodyStrong,
-                    lot.unitCost == null ? styles.unknownCost : styles.lotCost,
-                  ]}
+            {asset.lots.map((lot, index) => {
+              const lotGain = gainByLot.get(lot.id);
+              return (
+                <Pressable
+                  key={lot.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${index + 1}. alımı düzelt`}
+                  onPress={() => navigation.navigate('AddLot', { assetId: asset.id, lotId: lot.id })}
+                  style={({ pressed }) => [styles.lotRow, pressed && styles.pressed]}
                 >
-                  {lot.unitCost == null
-                    ? 'meçhul'
-                    : formatCurrency(lot.unitCost * lot.quantity, lot.currency, true)}
-                </Text>
-              </View>
-            ))}
+                  <View style={styles.lotBody}>
+                    <Text style={[typography.bodyStrong, styles.lotTitle]}>
+                      {formatPurchaseDate(lot.acquiredAt)} · {formatQuantity(lot.quantity)}{' '}
+                      {unitLabel(asset.unit, assetType?.quote?.symbol)}
+                    </Text>
+                    <Text style={[typography.caption, styles.muted]}>
+                      {lot.unitCost == null
+                        ? `${SOURCE_LABEL[lot.source]} · kaça aldığın meçhul`
+                        : `${SOURCE_LABEL[lot.source]} · ${formatCurrency(
+                            lot.unitCost * lot.quantity,
+                            lot.currency,
+                          )} verdin`}
+                      {lotGain ? ` · bugün ${formatCurrency(lotGain.currentValue)}` : ''}
+                      {lot.note ? ` · ${lot.note}` : ''}
+                    </Text>
+                  </View>
+                  <View style={styles.lotGain}>
+                    <Text
+                      style={[
+                        typography.bodyStrong,
+                        {
+                          color:
+                            lotGain?.gain == null
+                              ? colors.textFaint
+                              : lotGain.gain >= 0
+                                ? colors.green
+                                : colors.red,
+                        },
+                      ]}
+                    >
+                      {lotGain?.gain == null ? '—' : formatSignedCurrency(lotGain.gain)}
+                    </Text>
+                    {lotGain?.gainRatio != null ? (
+                      <Text style={[typography.caption, styles.muted]}>
+                        {lotGain.gainRatio >= 0 ? '+' : '-'}
+                        {formatPercent(Math.abs(lotGain.gainRatio), 1)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Ionicons name="chevron-forward" size={14} color={colors.textFaint} />
+                </Pressable>
+              );
+            })}
           </View>
         )}
+
+        {canAddLot ? (
+          <Button
+            label="Yeni alım ekle"
+            onPress={() => navigation.navigate('AddLot', { assetId: asset.id })}
+            variant="secondary"
+            icon="add"
+            fullWidth
+          />
+        ) : null}
 
         <View style={styles.divider} />
 
         <View style={styles.summaryRow}>
           <Text style={[typography.body, styles.muted]}>Cebinden çıkan</Text>
           <Text style={[typography.bodyStrong, styles.summaryValue]}>
-            {valuation?.acquisitionCost == null
-              ? 'Bilmiyoruz'
-              : formatCurrency(valuation.acquisitionCost)}
+            {totalGain.gain == null ? 'Bilmiyoruz' : formatCurrency(totalGain.cost)}
           </Text>
         </View>
 
         <View style={styles.summaryRow}>
-          <Text style={[typography.body, styles.muted]}>Kâr mı, zarar mı?</Text>
+          <Text style={[typography.body, styles.muted]}>
+            {asset.lots.length > 1 ? 'Toplam kâr mı, zarar mı?' : 'Kâr mı, zarar mı?'}
+          </Text>
           <Text
             style={[
               typography.bodyStrong,
               {
                 color:
-                  valuation?.unrealizedGain == null
+                  totalGain.gain == null
                     ? colors.textFaint
-                    : valuation.unrealizedGain >= 0
+                    : totalGain.gain >= 0
                       ? colors.green
                       : colors.red,
               },
             ]}
           >
-            {valuation?.unrealizedGain == null
+            {totalGain.gain == null
               ? '—'
-              : formatSignedCurrency(valuation.unrealizedGain)}
+              : `${formatSignedCurrency(totalGain.gain)}${
+                  totalGain.gainRatio != null
+                    ? ` (${totalGain.gainRatio >= 0 ? '+' : '-'}${formatPercent(
+                        Math.abs(totalGain.gainRatio),
+                        1,
+                      )})`
+                    : ''
+                }`}
           </Text>
         </View>
 
-        {valuation?.acquisitionCost == null ? (
+        {totalGain.unknownLotCount > 0 && asset.lots.length > 0 ? (
           <Text style={[typography.caption, styles.warning]}>
-            Alımlardan en az birinin fiyatını bilmiyoruz. Uydurmaktansa söylememeyi tercih ediyoruz.
+            {totalGain.gain == null
+              ? 'Kaça aldığını bilmiyoruz. Uydurmaktansa söylememeyi tercih ediyoruz.'
+              : `${totalGain.unknownLotCount} alımın fiyatı meçhul; o hesaba katılmadı. Yukarıdaki rakam sadece fiyatını bildiğimiz alımların.`}
+          </Text>
+        ) : null}
+
+        {valuation?.source.kind === 'estimated' && totalGain.gain != null ? (
+          <Text style={[typography.caption, styles.muted]}>
+            Bugünkü değer tahmin olduğu için kâr/zarar da tahmin. Güncel değeri girersen kesinleşir.
           </Text>
         ) : null}
       </Card>
@@ -351,11 +419,11 @@ const styles = StyleSheet.create({
   link: { color: colors.green, fontFamily: fonts.bodySemi },
 
   lotList: { gap: spacing.sm },
-  lotRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  lotRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  lotGain: { alignItems: 'flex-end' },
+  pressed: { opacity: 0.6 },
   lotBody: { flex: 1, gap: 2 },
   lotTitle: { color: colors.text },
-  lotCost: { color: colors.text },
-  unknownCost: { color: colors.gold },
 
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

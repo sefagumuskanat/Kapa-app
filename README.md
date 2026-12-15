@@ -229,11 +229,42 @@ Yeni bir tür eklemek için yeni ekran yazmak gerekmez; `DynamicForm` alanları 
 | `manualSale` | Pırlanta, ev, arsa, dükkân | kullanıcı güncel değeri girer, 3 senaryo türetilir |
 | `manual3` | Araç, elektronik, hobi, diğer | kullanıcı üç fiyatı da kendi girer |
 
-### Otomatik fiyat = premium
+### Premium = otomatik fiyat + reklamsız, o kadar
+
+Premium'un verdiği iki şey var, üçüncüsü yok:
+
+1. Altın, gümüş, döviz ve kripto fiyatları piyasadan kendiliğinden güncellenir.
+2. Reklam çıkmaz.
+
+Varlık sayısı sınırı, kilitli sıralama detayı, "değerleme geçmişi", "rapor" gibi maddeler
+kaldırıldı: ikisi hiç yazılmamıştı ama satılıyordu, ikisi de bedava kullanıcıyı kısıtlıyordu.
+Ücretsiz sürümde istediğin kadar kalem eklenir, sıralamadaki dilim herkese açıktır.
 
 `metal` ve `quote` otomatik güncellenebilir, **ama yalnızca premium üyede**.
 Ücretsiz kademede piyasa hiç çağrılmaz; kullanıcının en son girdiği değer kullanılır.
 Hiç girmemişse **alış fiyatına** düşer ve bunu açıkça yazar — sıfır göstermek yanlış olurdu.
+
+### Alım alım kâr/zarar
+
+Bir varlığın birden fazla **alımı** olabilir: geçen ay 10 gram, bugün 5 gram daha.
+Detay ekranındaki "Yeni alım ekle" ile eklenir; varlığın miktarı alımlarının toplamıdır.
+Kâr/zarar üç katta gösterilir ve üçü de aynı satırlardan toplanır:
+
+| Kat | Nerede | Ne yazar |
+| --- | --- | --- |
+| Alım | Varlık detayı | o gün alınanın maliyeti, bugünkü değeri, kârı ve oranı |
+| Varlık | Varlık detayı | alımlarının toplamı |
+| Kategori | Karnem → "Neyden ne kazandın?" | altından, araçtan, kriptodan toplam ne kazanıldığı |
+
+Kurallar (`src/services/gains.ts`):
+
+- Bugünkü değer alımlara **miktarlarıyla orantılı** bölünür (bugünkü birim fiyat hepsi için
+  aynı). Tahminle değerlenen kalemde her alım kendi tarihinden ayrı hesaplanır.
+- Maliyeti bilinmeyen alım **sıfır sayılmaz**: kârı `null`'dır, toplamlara girmez, kaç alımın
+  hesap dışı kaldığı ekranda yazar.
+- Değeri hesaplanamayan varlığa "hepsi zarar" denmez.
+- Alış tarihi `2024`, `03.2024` ya da `15.03.2024` yazılabilir (`src/utils/date.ts`).
+- Miktar değişince kullanıcının elle girdiği güncel değer aynı birim fiyattan ölçeklenir.
 
 ### Fiyat kaynakları
 
@@ -352,12 +383,13 @@ Düzenlemede kutlama çıkmaz — yeni bir şey kazanılmadı.
 | --- | --- | --- |
 | 1 | Onboarding | KAPA açılımı, 3 tanıtım adımı, sıralama rızası |
 | 2 | Kayıt | Ad, doğum yılı, aramalı meslek listesi, "insan mısın" sorusu |
-| 3 | Karnem (Home) | Karne, toplam, "… liralık adamsın", paylaş, hatırlatma şeridi |
+| 3 | Karnem (Home) | Karne, toplam, "… liralık adamsın", paylaş, kategori kâr/zararı, hatırlatma şeridi |
 | 4 | Mal Varlığım | Filtre, arama, sıralama, kalem başına ve toplam kâr/zarar |
 | 5 | Ekleme | 3 adım: türü ara → türe özel sorular → fiyat · sonunda kutlama |
-| 6 | Varlık detayı | 3 değer, güven + kaynak, bilgiler, alım, değeri güncelle |
-| 7 | Paylaşım | Sosyal medya kartı + paylaş |
-| 8 | Sıralama | Maskeli sıralama, premium teaser, gönderilen veri şeffaflığı |
+| 6 | Varlık detayı | 3 değer, güven + kaynak, bilgiler, alım alım kâr/zarar, değeri güncelle |
+| 6b | Alım ekle/düzelt | Miktar, tarih, ödenen para; alım silme |
+| 7 | Paylaşım | 9:16 story kartı (1080×1920) · "sadece toplam" ya da "mal varlığıyla" |
+| 8 | Sıralama | Maskeli sıralama (herkese açık), gönderilen veri şeffaflığı |
 | 9 | Paywall | Play fiyatları (yoksa yer tutucu + uyarı), satın alma, geri yükleme |
 | 10 | Ayarlar | Hesap, hatırlatma sıklığı, gizlilik, veri silme |
 
@@ -438,5 +470,9 @@ Tüm akışlar (onboarding → karne → liste → detay → varlık ekleme/kayd
 
 - Fiyatlar canlıdır, ama uçlar düşerse demo referans tabloya inilir; hangi değerin
   canlı olduğu ekranda kaynak etiketiyle yazar.
-- Satın alma akışı gerçek bir mağaza işlemi başlatmaz.
+- Satın alma Google Play'den geçer; Play'e ulaşılamayan ortamda (web, Play'siz cihaz) demo
+  mağazaya düşer ve ekranda öyle yazar. Sunucu tarafı makbuz doğrulaması yoktur.
+- Paylaşım sistem paylaşım penceresinden geçer: Instagram seçilip "Hikâye"ye basılır.
+  Instagram'a doğrudan story olarak gönderen tek dokunuşluk düğme yoktur (Facebook uygulama
+  kimliği ve yerel modül ister). Kartta kalem adı yazmaz; "mal varlığıyla" kategori kategori gösterir.
 - Şifreleme katmanı stub'dır (yukarıya bakınız).

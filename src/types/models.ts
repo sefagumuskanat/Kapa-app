@@ -137,7 +137,41 @@ export interface ValuationSnapshot {
   unrealizedGain: number | null;
   /** Skorun neden o seviyede olduğunu açıklayan kısa notlar. */
   confidenceFactors: string[];
+  /**
+   * Alım alım kâr/zarar. Bugün alınan altınla geçen ay alınan altın aynı
+   * varlığın iki ayrı alımıdır; her birinin ne kazandırdığı burada durur.
+   */
+  lotGains: LotGain[];
   computedAt: string;
+}
+
+/** Tek bir alımın (lot'un) bugünkü durumu. */
+export interface LotGain {
+  lotId: string;
+  acquiredAt: string;
+  quantity: number;
+  /** Bu alıma ödenen toplam. Bilinmiyorsa null — sıfır değil. */
+  cost: number | null;
+  /** Bu alımın bugünkü "normal satış" değeri. */
+  currentValue: number;
+  /** currentValue − cost. Maliyet bilinmiyorsa ya da kıyas anlamsızsa null. */
+  gain: number | null;
+  /** gain ÷ cost. Bedavaya gelen (cost = 0) alımda oran olmaz, null. */
+  gainRatio: number | null;
+}
+
+/** Bir grup alımın (bir varlık, bir kategori, tüm kasa) toplam kâr/zararı. */
+export interface GainSummary {
+  /** Maliyeti bilinen alımlara ödenen toplam. */
+  cost: number;
+  /** Aynı alımların bugünkü değeri. */
+  value: number;
+  /** value − cost. Maliyeti bilinen tek alım yoksa null. */
+  gain: number | null;
+  gainRatio: number | null;
+  lotCount: number;
+  /** Kâr/zararı hesaplanamayan alım sayısı — şeffaflık için gösterilir. */
+  unknownLotCount: number;
 }
 
 export interface CategoryBreakdown {
@@ -146,6 +180,8 @@ export interface CategoryBreakdown {
   assetCount: number;
   /** 0..1 arası portföy payı. */
   share: number;
+  /** Bu kategorideki bütün alımların toplam kâr/zararı. */
+  gain: GainSummary;
 }
 
 /** Tüm portföyün tek andaki özeti. */
@@ -155,10 +191,11 @@ export interface PortfolioSnapshot {
   currency: Currency;
   totals: Record<ValuationScenario, number>;
   assetCount: number;
-  /** Maliyeti bilinen kısmın toplamı. */
+  /** Maliyeti bilinen ALIMLARIN toplamı (alım alım sayılır, varlık varlık değil). */
   knownAcquisitionCost: number;
   /** Maliyeti bilinmeyen varlık sayısı — şeffaflık için gösterilir. */
   unknownCostAssetCount: number;
+  /** Kategori kâr/zararlarının toplamı; hiç bilinen alım yoksa null. */
   unrealizedGain: number | null;
   averageConfidence: number;
   byCategory: CategoryBreakdown[];
@@ -178,12 +215,15 @@ export interface RankConsent {
   shareNormalValueOnly: true;
 }
 
-export type PremiumFeature =
-  | 'detailed-rank'
-  | 'valuation-history'
-  | 'unlimited-assets'
-  | 'ad-free'
-  | 'export-report';
+/**
+ * Premium'un verdiği şeylerin TAMAMI bu iki satır.
+ *
+ * Eskiden beş madde vardı (detaylı sıralama, değerleme geçmişi, sınırsız
+ * varlık, rapor). İkisi hiç yazılmamıştı ama satılıyordu, ikisi de bedava
+ * kullanıcıyı sırf para versin diye kısıtlıyordu. Hepsi kaldırıldı: premium
+ * fiyatları senin yerine günceller ve reklamı kapatır, başka bir şey yapmaz.
+ */
+export type PremiumFeature = 'auto-pricing' | 'ad-free';
 
 export interface SubscriptionEntitlement {
   tier: 'free' | 'premium';
@@ -206,8 +246,6 @@ export interface RankResult {
   maskedPercentile: string;
   /** Aralığın kendisi, ör. "250 bin - 1.5 milyon TL". Katılımcı sayısı değil. */
   bandRange: string;
-  /** Premium olmayan kullanıcıda kilitli detay olduğunu belirtir. */
-  detailLocked: boolean;
   computedAt: string;
 }
 

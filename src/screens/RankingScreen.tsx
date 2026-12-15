@@ -11,7 +11,6 @@ import {
   Card,
   Disclaimer,
   EmptyState,
-  PaywallTeaser,
   SectionTitle,
   Skeleton,
 } from '@/components';
@@ -28,7 +27,7 @@ type Props = BottomTabScreenProps<TabParamList, 'Ranking'>;
 
 export function RankingScreen({}: Props) {
   const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { consent, portfolio, isPremium, offline, setRankConsent } = useApp();
+  const { consent, portfolio, offline, setRankConsent } = useApp();
 
   const [rank, setRank] = useState<RankResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,7 +40,7 @@ export function RankingScreen({}: Props) {
     }
     let active = true;
     setLoading(true);
-    void rankService.getRank(portfolio.totals.normal, isPremium).then((result) => {
+    void rankService.getRank(portfolio.totals.normal).then((result) => {
       if (!active) return;
       setRank(result);
       setLoading(false);
@@ -49,7 +48,7 @@ export function RankingScreen({}: Props) {
     return () => {
       active = false;
     };
-  }, [consent.granted, portfolio, isPremium]);
+  }, [consent.granted, portfolio]);
 
   const normalValue = portfolio?.totals.normal ?? 0;
   const vibe = rank ? COHORT_VIBE[rank.cohort] : null;
@@ -128,19 +127,11 @@ Sadece “normal satarsan” rakamına bakılıyor. Diğer iki senaryo burada i�
           <View style={styles.metricRow}>
             <Text style={[typography.body, styles.muted]}>Aralığın neresinde</Text>
             <Text style={[typography.bodyStrong, styles.metricValue]}>
-              {rank ? (rank.detailLocked ? 'Premium’da' : rank.maskedPercentile) : '—'}
+              {rank ? rank.maskedPercentile : '—'}
             </Text>
           </View>
         </Card>
       )}
-
-      {rank?.detailLocked ? (
-        <PaywallTeaser
-          title="Tam olarak nerede olduğunu gör"
-          description="Aralığın neresindesin, zamanla ne oldu — hepsi premium’da."
-          onPress={() => root.navigate('Paywall', { source: 'ranking' })}
-        />
-      ) : null}
 
       <Card style={styles.card}>
         <SectionTitle icon="cloud-upload-outline" tone="cyan">Gitse bu kadar giderdi</SectionTitle>

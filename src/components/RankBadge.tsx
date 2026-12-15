@@ -37,7 +37,7 @@ export function RankBadge({ rank, consentGranted, compact = false }: RankBadgePr
       </Text>
       <View style={styles.divider} />
       <Text style={[typography.caption, styles.percentile]} numberOfLines={1}>
-        {rank.detailLocked ? '•••' : rank.maskedPercentile}
+        {rank.maskedPercentile}
       </Text>
     </View>
   );

@@ -3,6 +3,7 @@ export { HomeScreen } from './HomeScreen';
 export { AssetListScreen } from './AssetListScreen';
 export { AddAssetScreen } from './AddAssetScreen';
 export { AssetDetailScreen } from './AssetDetailScreen';
+export { AddLotScreen } from './AddLotScreen';
 export { RankingScreen } from './RankingScreen';
 export { PaywallScreen } from './PaywallScreen';
 export { SettingsScreen } from './SettingsScreen';

@@ -3,6 +3,7 @@ import {
   ESTIMATE_RELIABILITY,
   formatYears,
 } from './DepreciationModel';
+import { computeLotGains, summarizeGains } from './gains';
 import { inflationService } from './InflationService';
 import { computePureWeight } from './MetalPriceService';
 import { priceFeed, ziynetPrice } from './PriceFeedService';
@@ -13,6 +14,7 @@ import {
   AssetCategory,
   CategoryBreakdown,
   Currency,
+  LotGain,
   PortfolioSnapshot,
   ValuationScenario,
   ValuationSnapshot,
@@ -89,6 +91,8 @@ interface PriceResult {
   source: ValuationSource;
   reliability: number;
   factors: string[];
+  /** Alımların ayrı ayrı bugünkü değeri — yalnızca tahmin yolu doldurur. */
+  lotValues?: Record<string, number>;
 }
 
 class ValuationServiceImpl implements IValuationService {
@@ -149,6 +153,13 @@ class ValuationServiceImpl implements IValuationService {
 
     const confidenceScore = this.confidence(asset, priced, acquisitionCost, staleness, factors);
 
+    /**
+     * Değer hesaplanamadıysa ya da alış fiyatının kendisiyse kıyas yok.
+     * "Değerini bilmiyoruz" ile "hepsi zarar" aynı şey değil.
+     */
+    const comparable =
+      priced.source.kind !== 'acquisition-fallback' && priced.source.kind !== 'unavailable';
+
     return {
       id: createId('val'),
       assetId: asset.id,
@@ -171,10 +182,12 @@ class ValuationServiceImpl implements IValuationService {
        * Tahmin olduğu kaynak etiketinden ve güven skorundan belli.
        */
       unrealizedGain:
-        acquisitionCost == null || priced.source.kind === 'acquisition-fallback'
-          ? null
-          : round(priced.normal - acquisitionCost),
+        acquisitionCost == null || !comparable ? null : round(priced.normal - acquisitionCost),
       confidenceFactors: factors,
+      lotGains: computeLotGains(asset, priced.normal, {
+        comparable,
+        lotValues: priced.lotValues,
+      }),
       computedAt: nowIso(),
     };
   }
@@ -373,6 +386,7 @@ class ValuationServiceImpl implements IValuationService {
     let weightedInflation = 0;
     let anyClamped = false;
     let maxStale = 0;
+    const lotValues: Record<string, number> = {};
 
     for (const lot of lots) {
       const cost = (lot.unitCost as number) * lot.quantity;
@@ -385,7 +399,9 @@ class ValuationServiceImpl implements IValuationService {
         asset.attributes,
       );
 
-      total += cost * inflation.factor * depreciation.retention;
+      const lotValue = cost * inflation.factor * depreciation.retention;
+      lotValues[lot.id] = lotValue;
+      total += lotValue;
       costOfEstimated += cost;
       weightedYears += years * cost;
       weightedInflation += inflation.factor * cost;
@@ -443,6 +459,7 @@ class ValuationServiceImpl implements IValuationService {
        */
       reliability: Math.max(0.25, ESTIMATE_RELIABILITY - Math.min(avgYears * 0.02, 0.15)),
       factors,
+      lotValues,
     };
   }
 
@@ -543,13 +560,15 @@ class ValuationServiceImpl implements IValuationService {
   ): PortfolioSnapshot {
     const byId = new Map(valuations.map((v) => [v.assetId, v]));
     const totals: Record<ValuationScenario, number> = { fast: 0, normal: 0, patient: 0 };
-    const categoryMap = new Map<AssetCategory, { value: number; count: number }>();
+    const categoryMap = new Map<
+      AssetCategory,
+      { value: number; count: number; lots: LotGain[] }
+    >();
 
-    let knownAcquisitionCost = 0;
+    const allLots: LotGain[] = [];
     let unknownCostAssetCount = 0;
     let confidenceSum = 0;
     let counted = 0;
-    let comparableNormal = 0;
 
     for (const asset of assets) {
       const valuation = byId.get(asset.id);
@@ -558,22 +577,22 @@ class ValuationServiceImpl implements IValuationService {
       totals.normal += valuation.normalValue;
       totals.patient += valuation.patientValue;
 
-      const bucket = categoryMap.get(asset.category) ?? { value: 0, count: 0 };
+      /**
+       * Kâr/zarar ALIM ALIM toplanır. Bir varlığın üç alımından birinin
+       * fiyatı bilinmiyorsa eskiden varlığın tamamı toplamdan düşüyordu;
+       * artık bilinen iki alım sayılıyor, bilinmeyen ayrıca bildiriliyor.
+       * Kategori rakamları da kasanın toplamı da aynı satırlardan çıktığı
+       * için birbirini tutar.
+       */
+      const lotGains = valuation.lotGains ?? [];
+      const bucket = categoryMap.get(asset.category) ?? { value: 0, count: 0, lots: [] };
       bucket.value += valuation.normalValue;
       bucket.count += 1;
+      bucket.lots.push(...lotGains);
       categoryMap.set(asset.category, bucket);
+      allLots.push(...lotGains);
 
       if (valuation.acquisitionCost == null) unknownCostAssetCount += 1;
-
-      /**
-       * Toplam kâr/zarar yalnızca gerçekten kıyaslanabilir kalemlerden toplanır.
-       * Değeri alış fiyatından türetilenlerde `unrealizedGain` zaten null; onları
-       * saymak "0 kâr" gibi yanıltıcı bir toplam üretirdi.
-       */
-      if (valuation.unrealizedGain != null && valuation.acquisitionCost != null) {
-        knownAcquisitionCost += valuation.acquisitionCost;
-        comparableNormal += valuation.normalValue;
-      }
 
       confidenceSum += valuation.confidenceScore;
       counted += 1;
@@ -585,8 +604,11 @@ class ValuationServiceImpl implements IValuationService {
         normalValue: round(bucket.value),
         assetCount: bucket.count,
         share: totals.normal > 0 ? bucket.value / totals.normal : 0,
+        gain: summarizeGains(bucket.lots),
       }))
       .sort((a, b) => b.normalValue - a.normalValue);
+
+    const overall = summarizeGains(allLots);
 
     return {
       id: createId('snap'),
@@ -598,10 +620,9 @@ class ValuationServiceImpl implements IValuationService {
         patient: round(totals.patient),
       },
       assetCount: counted,
-      knownAcquisitionCost: round(knownAcquisitionCost),
+      knownAcquisitionCost: overall.cost,
       unknownCostAssetCount,
-      unrealizedGain:
-        knownAcquisitionCost > 0 ? round(comparableNormal - knownAcquisitionCost) : null,
+      unrealizedGain: overall.gain,
       averageConfidence: counted > 0 ? confidenceSum / counted : 0,
       byCategory,
     };

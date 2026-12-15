@@ -61,33 +61,16 @@ export const PRODUCTS: SubscriptionProduct[] = [
 
 export const PREMIUM_FEATURES: { key: PremiumFeature; title: string; description: string }[] = [
   {
-    key: 'detailed-rank',
-    title: 'Detaylı sıralama',
-    description: 'Kohort içindeki dilimini ve zaman içindeki değişimini gör.',
-  },
-  {
-    key: 'valuation-history',
-    title: 'Değerleme geçmişi',
-    description: 'Varlıklarının 3 senaryolu değer geçmişini sakla ve karşılaştır.',
-  },
-  {
-    key: 'unlimited-assets',
-    title: 'Sınırsız varlık',
-    description: 'Ücretsiz kademedeki varlık sınırı kalkar.',
+    key: 'auto-pricing',
+    title: 'Fiyatlar kendiliğinden güncellenir',
+    description: 'Altın, gümüş, döviz ve kripto piyasadan çekilir; elle rakam girmezsin.',
   },
   {
     key: 'ad-free',
-    title: 'Reklamsız',
-    description: 'Tüm reklam alanları kapanır.',
-  },
-  {
-    key: 'export-report',
-    title: 'Rapor dışa aktarma',
-    description: 'Portföy özetini cihazında dosya olarak oluştur.',
+    title: 'Reklam yok',
+    description: 'Açılışta, eklerken, paylaşırken çıkan reklamların hepsi kapanır.',
   },
 ];
-
-export const FREE_ASSET_LIMIT = 25;
 
 const ALL_FEATURES = PREMIUM_FEATURES.map((f) => f.key);
 

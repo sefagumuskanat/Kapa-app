@@ -28,9 +28,14 @@ import { useApp } from '@/store/AppContext';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { RankResult } from '@/types';
 import { ReminderBanner } from '@/components/ReminderBanner';
-import { liralikAdamsin } from '@/components/ShareCard';
+import { liralikAdamsin } from '@/content/share';
 import { BRAND, EMPTY, resolveKapaTier } from '@/content/vibes';
-import { CATEGORY_LABEL, formatCurrency, formatSignedCurrency } from '@/utils/format';
+import {
+  CATEGORY_LABEL,
+  formatCurrency,
+  formatPercent,
+  formatSignedCurrency,
+} from '@/utils/format';
 
 type Props = BottomTabScreenProps<TabParamList, 'Home'>;
 
@@ -79,13 +84,13 @@ export function HomeScreen({ navigation }: Props) {
       return;
     }
     let active = true;
-    void rankService.getRank(portfolio.totals.normal, isPremium).then((result) => {
+    void rankService.getRank(portfolio.totals.normal).then((result) => {
       if (active) setRank(result);
     });
     return () => {
       active = false;
     };
-  }, [consent.granted, portfolio, isPremium]);
+  }, [consent.granted, portfolio]);
 
   const slices = useMemo<DonutSlice[]>(
     () =>
@@ -94,6 +99,12 @@ export function HomeScreen({ navigation }: Props) {
         label: CATEGORY_LABEL[entry.category],
         value: entry.normalValue,
       })),
+    [portfolio],
+  );
+
+  /** Kâr/zararı hesaplanabilen kategoriler; hiç bilinen alımı olmayan görünmez. */
+  const gainRows = useMemo(
+    () => (portfolio?.byCategory ?? []).filter((entry) => entry.gain?.gain != null),
     [portfolio],
   );
 
@@ -281,6 +292,60 @@ export function HomeScreen({ navigation }: Props) {
         />
       </Card>
 
+      {/*
+        Neyden ne kazandın. Kullanıcının sorusu "altından toplamda ne kâr
+        ettim" — cevap kategori satırında. Satıra basınca o kategorinin
+        kalemleri, kaleme basınca da alım alım kırılımı açılıyor.
+      */}
+      {gainRows.length > 0 ? (
+        <Card style={styles.gainCard}>
+          <SectionTitle icon="trending-up-outline" tone="green">Neyden ne kazandın?</SectionTitle>
+          {gainRows.map((entry) => (
+            <Pressable
+              key={entry.category}
+              accessibilityRole="button"
+              accessibilityLabel={`${CATEGORY_LABEL[entry.category]} kalemlerini aç`}
+              onPress={() => navigation.navigate('Assets', { category: entry.category })}
+              style={({ pressed }) => [styles.gainRow, pressed && styles.pressed]}
+            >
+              <View style={styles.gainBody}>
+                <Text style={[typography.bodyStrong, styles.gainTitle]}>
+                  {CATEGORY_LABEL[entry.category]}
+                </Text>
+                <Text style={[typography.caption, styles.gainMuted]}>
+                  {formatCurrency(entry.gain.cost, 'TRY', true)} verdin · bugün{' '}
+                  {formatCurrency(entry.gain.value, 'TRY', true)}
+                  {entry.gain.unknownLotCount > 0
+                    ? ` · ${entry.gain.unknownLotCount} alım hesap dışı`
+                    : ''}
+                </Text>
+              </View>
+              <View style={styles.gainValue}>
+                <Text
+                  style={[
+                    typography.bodyStrong,
+                    { color: (entry.gain.gain as number) >= 0 ? colors.green : colors.red },
+                  ]}
+                >
+                  {formatSignedCurrency(entry.gain.gain as number)}
+                </Text>
+                {entry.gain.gainRatio != null ? (
+                  <Text style={[typography.caption, styles.gainMuted]}>
+                    {entry.gain.gainRatio >= 0 ? '+' : '-'}
+                    {formatPercent(Math.abs(entry.gain.gainRatio), 1)}
+                  </Text>
+                ) : null}
+              </View>
+              <Ionicons name="chevron-forward" size={14} color={colors.textFaint} />
+            </Pressable>
+          ))}
+          <Text style={[typography.caption, styles.gainMuted]}>
+            Sadece kaça aldığını bildiğimiz alımlar sayılıyor. Hangi gün aldığın ne kazandırdı,
+            kalemin içinde alım alım yazıyor.
+          </Text>
+        </Card>
+      ) : null}
+
       {/* Sıralama özeti */}
       <Pressable
         accessibilityRole="button"
@@ -294,7 +359,7 @@ export function HomeScreen({ navigation }: Props) {
       {!isPremium ? (
         <PaywallTeaser
           title="Premium’a bir bakıver"
-          description="Sıralamada tam olarak nerede olduğunu gör, reklamlardan kurtul."
+          description="Altın, döviz, kripto fiyatları kendiliğinden güncellensin; reklam da çıkmasın."
           onPress={() => root.navigate('Paywall', { source: 'home' })}
         />
       ) : null}
@@ -362,6 +427,12 @@ const styles = StyleSheet.create({
   },
 
   chartCard: { gap: spacing.md },
+  gainCard: { gap: spacing.md },
+  gainRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  gainBody: { flex: 1, gap: 2 },
+  gainTitle: { color: colors.text },
+  gainMuted: { color: colors.textMuted },
+  gainValue: { alignItems: 'flex-end' },
   sectionTitle: { color: colors.text },
   section: { gap: spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

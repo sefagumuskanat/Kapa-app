@@ -65,7 +65,7 @@ describe('kohort cetveli', () => {
 describe('rıza olmadan sonuç yok', () => {
   it('rıza verilmemişken getRank null döner', async () => {
     await rankService.revokeConsent();
-    expect(await rankService.getRank(1_000_000, false)).toBeNull();
+    expect(await rankService.getRank(1_000_000)).toBeNull();
   });
 
   it('rıza geri alınınca takma kimlik silinir', async () => {
@@ -82,7 +82,7 @@ describe('rıza olmadan sonuç yok', () => {
 describe('dürüstlük', () => {
   it('sonuçta katılımcı sayısı iddiası yoktur', async () => {
     await rankService.grantConsent();
-    const rank = await rankService.getRank(2_000_000, true);
+    const rank = await rankService.getRank(2_000_000);
     expect(rank).not.toBeNull();
 
     const json = JSON.stringify(rank);
@@ -103,12 +103,11 @@ describe('dürüstlük', () => {
     await rankService.revokeConsent();
   });
 
-  it('premium olmayan kullanıcıda detay kilitli', async () => {
+  it('dilim herkese açık — premium kilidi yok', async () => {
     await rankService.grantConsent();
-    const bedava = await rankService.getRank(2_000_000, false);
-    const premium = await rankService.getRank(2_000_000, true);
-    expect(bedava?.detailLocked).toBe(true);
-    expect(premium?.detailLocked).toBe(false);
+    const rank = await rankService.getRank(2_000_000);
+    expect(rank?.maskedPercentile).toBeTruthy();
+    expect(rank).not.toHaveProperty('detailLocked');
     await rankService.revokeConsent();
   });
 });

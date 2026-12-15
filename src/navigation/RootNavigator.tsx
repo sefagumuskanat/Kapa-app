@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { TabNavigator } from './TabNavigator';
 import type { RootStackParamList } from './types';
 import { AddAssetScreen } from '@/screens/AddAssetScreen';
+import { AddLotScreen } from '@/screens/AddLotScreen';
 import { AssetDetailScreen } from '@/screens/AssetDetailScreen';
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { PaywallScreen } from '@/screens/PaywallScreen';
@@ -67,6 +68,11 @@ export function RootNavigator() {
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="AssetDetail" component={AssetDetailScreen} />
+        <Stack.Screen
+          name="AddLot"
+          component={AddLotScreen}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
         <Stack.Screen
           name="Paywall"
           component={PaywallScreen}
