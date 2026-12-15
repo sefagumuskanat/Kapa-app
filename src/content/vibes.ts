@@ -9,7 +9,12 @@
  * olmadığı ve verinin cihazda kaldığı bilgisi espriyle yumuşatılır ama gizlenmez.
  */
 
-import { AssetCategory, AssetCondition, RankCohort, ValuationScenario } from '@/types';
+import type { Ionicons } from '@expo/vector-icons';
+
+import { AssetCategory, RankCohort, ValuationScenario } from '@/types';
+
+/** Ionicons'un tanıdığı simge adları — yanlış ad derleme anında yakalanır. */
+type IoniconName = keyof typeof Ionicons.glyphMap;
 
 export const BRAND = {
   name: 'KAPAMETRE',
@@ -177,23 +182,18 @@ export const CATEGORY_EMOJI: Record<AssetCategory, string> = {
   other: '📦',
 };
 
-export const CONDITION_EMOJI: Record<AssetCondition, string> = {
-  new: '✨',
-  likeNew: '🌟',
-  good: '👍',
-  fair: '🤷',
-  poor: '🩹',
-};
-
 /* ------------------------------------------------------------------ */
 /* Senaryo açıklamaları                                                */
 /* ------------------------------------------------------------------ */
 
 /** Üç senaryonun mahalle ağzıyla karşılığı. */
-export const SCENARIO_VIBE: Record<ValuationScenario, { emoji: string; hint: string }> = {
-  fast: { emoji: '🏃', hint: 'Acil param lazım dersen' },
-  normal: { emoji: '🤝', hint: 'Normal şartlarda satarsan' },
-  patient: { emoji: '🪑', hint: 'Alıcıyı beklerim abi dersen' },
+export const SCENARIO_VIBE: Record<
+  ValuationScenario,
+  { icon: 'flash' | 'cash' | 'hourglass'; hint: string }
+> = {
+  fast: { icon: 'flash', hint: 'Acil param lazım dersen' },
+  normal: { icon: 'cash', hint: 'Normal şartlarda satarsan' },
+  patient: { icon: 'hourglass', hint: 'Alıcıyı beklerim abi dersen' },
 };
 
 /* ------------------------------------------------------------------ */
@@ -201,11 +201,11 @@ export const SCENARIO_VIBE: Record<ValuationScenario, { emoji: string; hint: str
 /* ------------------------------------------------------------------ */
 
 /** Sahte kesinlik yok; "bilmiyoruz"u da açıkça söyleriz, ama gülerek. */
-export function confidenceVibe(score: number): { emoji: string; label: string } {
-  if (score >= 0.75) return { emoji: '💪', label: 'Bundan gayet eminiz' };
-  if (score >= 0.5) return { emoji: '🤔', label: 'Şöyle böyle eminiz' };
-  if (score >= 0.3) return { emoji: '😬', label: 'Pek emin değiliz' };
-  return { emoji: '🤷', label: 'Valla bilemedik' };
+export function confidenceVibe(score: number): { label: string } {
+  if (score >= 0.75) return { label: 'Bundan gayet eminiz' };
+  if (score >= 0.5) return { label: 'Şöyle böyle eminiz' };
+  if (score >= 0.3) return { label: 'Pek emin değiliz' };
+  return { label: 'Valla bilemedik' };
 }
 
 /* ------------------------------------------------------------------ */
@@ -255,20 +255,20 @@ export const DELETE_ALL = {
 /* ------------------------------------------------------------------ */
 
 export const DISCLAIMER =
-  'Bunlar tahmin, kesin fiyat değil. Yatırım tavsiyesi hiç değil — paranı buna bakarak yatırma. 🙃';
+  'Bunlar tahmin, kesin fiyat değil. Yatırım tavsiyesi hiç değil — paranı buna bakarak yatırma.';
 
 export const DISCLAIMER_SHORT = 'Tahmini değerler. Yatırım tavsiyesi değildir.';
 
-export const NOT_A_BANK = [
-  { emoji: '🏦', text: 'Banka değiliz, paranı tutmuyoruz.' },
-  { emoji: '📈', text: 'Yatırım tavsiyesi vermiyoruz, veremeyiz de.' },
-  { emoji: '🛒', text: 'Pazar yeri değiliz, burada alım satım yok.' },
-  { emoji: '👥', text: 'Sosyal medya değiliz, kimsenin listesini göremezsin.' },
-  { emoji: '📸', text: 'Eşyalarının fotoğrafını istemiyoruz.' },
+export const NOT_A_BANK: Array<{ icon: IoniconName; text: string }> = [
+  { icon: 'business-outline', text: 'Banka değiliz, paranı tutmuyoruz.' },
+  { icon: 'trending-up-outline', text: 'Yatırım tavsiyesi vermiyoruz, veremeyiz de.' },
+  { icon: 'cart-outline', text: 'Pazar yeri değiliz, burada alım satım yok.' },
+  { icon: 'people-outline', text: 'Sosyal medya değiliz, kimsenin listesini göremezsin.' },
+  { icon: 'camera-outline', text: 'Eşyalarının fotoğrafını istemiyoruz.' },
 ];
 
-export const WHAT_WE_DO = {
-  emoji: '✅',
+export const WHAT_WE_DO: { icon: IoniconName; text: string } = {
+  icon: 'checkmark-circle-outline',
   text: 'Neyin var yazıyorsun, biz de üç ihtimalle kaç para eder söylüyoruz. Hepsi bu.',
 };
 

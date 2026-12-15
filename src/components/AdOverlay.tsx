@@ -87,7 +87,7 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
           </View>
 
           <View style={styles.body}>
-            <Text style={styles.emoji}>📣</Text>
+            <Ionicons name="megaphone-outline" size={32} color={colors.textFaint} />
             <Text style={[typography.heading, styles.headline]}>{creative.headline}</Text>
             <Text style={[typography.body, styles.text]}>{creative.body}</Text>
           </View>

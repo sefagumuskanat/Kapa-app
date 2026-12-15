@@ -3,7 +3,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, Disclaimer, PaywallCard } from '@/components';
+import {
+  Button,
+  Card,
+  Disclaimer,
+  PaywallCard,
+  SectionTitle,
+} from '@/components';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { PREMIUM_FEATURES, PRODUCTS } from '@/services';
@@ -23,7 +29,7 @@ export function PaywallScreen({ navigation }: Props) {
     setPurchasing(true);
     try {
       await purchasePremium(selected);
-      Alert.alert('Premium sende! 👑', 'Şaka gibi ama demo. Gerçekten para ödemedin.');
+      Alert.alert('Premium sende!', 'Şaka gibi ama demo. Gerçekten para ödemedin.');
     } catch (error) {
       Alert.alert('Olmadı', error instanceof Error ? error.message : 'Bir terslik oldu.');
     } finally {
@@ -38,7 +44,7 @@ export function PaywallScreen({ navigation }: Props) {
       Alert.alert(
         'Bakalım…',
         isPremium
-          ? 'Zaten premium’sun, ekstra bir şey yok. 🙂'
+          ? 'Zaten premium’sun, ekstra bir şey yok.'
           : 'Bu telefonda eski bir abonelik bulamadık. (Demo mağaza)',
       );
     } finally {
@@ -55,7 +61,7 @@ export function PaywallScreen({ navigation }: Props) {
       {isPremium ? (
         <Card elevated style={styles.activeCard}>
           <Ionicons name="checkmark-circle" size={28} color={colors.green} />
-          <Text style={[typography.heading, styles.activeTitle]}>👑 Premium sende</Text>
+          <SectionTitle icon="sparkles-outline" tone="gold">Premium sende</SectionTitle>
           <Text style={[typography.body, styles.muted]}>
             {entitlement.renewsAt
               ? `${formatDate(entitlement.renewsAt)} tarihinde yenilenecek`
@@ -96,7 +102,8 @@ export function PaywallScreen({ navigation }: Props) {
           </View>
 
           <Button
-            label="Premium’a geç 🚀"
+            label="Premium’a geç"
+            icon="sparkles-outline"
             onPress={() => void handlePurchase()}
             loading={purchasing}
             size="lg"
@@ -118,7 +125,7 @@ export function PaywallScreen({ navigation }: Props) {
 
       <Card style={styles.noteCard}>
         <Text style={[typography.caption, styles.muted]}>
-🔒 Premium sadece uygulama içi özellikleri açıyor. Paran olsun olmasın, listen yine telefonunda kalıyor — kimseyle paylaşmıyoruz.
+Premium sadece uygulama içi özellikleri açıyor. Paran olsun olmasın, listen yine telefonunda kalıyor — kimseyle paylaşmıyoruz.
         </Text>
       </Card>
 

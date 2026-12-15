@@ -55,7 +55,7 @@ const UPDATE_AD_KEY = 'ad-update-last-shown';
 const CREATIVES: Record<AdSlot, Omit<AdCreative, 'slot' | 'personalized'>> = {
   'home-footer': {
     format: 'banner',
-    headline: 'Burası reklam yeri 🙂',
+    headline: 'Burası reklam yeri',
     body: 'Merak etme, reklamcılar senin neyin olduğunu görmüyor. Premium alırsan burası tamamen kapanır.',
     ctaLabel: 'Şunları kaldır',
   },
@@ -73,7 +73,7 @@ const CREATIVES: Record<AdSlot, Omit<AdCreative, 'slot' | 'personalized'>> = {
   },
   'app-open': {
     format: 'interstitial',
-    headline: 'Günaydın, bir saniye 👋',
+    headline: 'Günaydın, bir saniye',
     body: 'Uygulamayı ücretsiz tutabilmek için açılışta bir reklam gösteriyoruz. Premium’da hiç çıkmaz.',
     ctaLabel: 'Premium’a geç',
   },

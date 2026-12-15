@@ -50,9 +50,11 @@ export function ValueCard({
       ]}
     >
       <View style={styles.labelRow}>
-        <Text style={compact ? styles.emojiCompact : styles.emoji}>
-          {SCENARIO_VIBE[scenario].emoji}
-        </Text>
+        <Ionicons
+          name={SCENARIO_VIBE[scenario].icon}
+          size={compact ? 13 : 15}
+          color={accent}
+        />
         <Text
           style={[typography.label, styles.label, compact && styles.labelCompact]}
           numberOfLines={1}

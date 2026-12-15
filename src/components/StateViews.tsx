@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -68,7 +69,7 @@ export function ErrorState({
 export function OfflineBanner({ onRetry }: { onRetry?: () => void }) {
   return (
     <View style={styles.banner} accessibilityRole="alert">
-      <Text style={styles.bannerEmoji}>📡</Text>
+      <Ionicons name="cloud-offline-outline" size={16} color={colors.gold} />
       <Text style={[typography.caption, styles.bannerText]}>
         İnternet yok gibi. Sorun değil, listen zaten telefonunda — değerler son bildiğimiz
         rakamlarla hesaplandı.

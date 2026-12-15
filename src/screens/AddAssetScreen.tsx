@@ -12,6 +12,7 @@ import {
   Disclaimer,
   DynamicForm,
   Input,
+  SectionTitle,
 } from '@/components';
 import { initialValues, validateFields } from '@/components/DynamicForm';
 import { Screen } from '@/components/Screen';
@@ -48,10 +49,10 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AddAsset'>;
 type Step = 'group' | 'type' | 'details' | 'price';
 
 const SOURCE_LABEL: Record<AcquisitionSource, string> = {
-  purchase: '💳 Satın aldım',
-  gift: '🎁 Hediye geldi',
-  inheritance: '👵 Miras',
-  unknown: '🤷 Hatırlamıyorum',
+  purchase: 'Satın aldım',
+  gift: 'Hediye geldi',
+  inheritance: 'Miras',
+  unknown: 'Hatırlamıyorum',
 };
 
 export function AddAssetScreen({ navigation, route }: Props) {
@@ -390,7 +391,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
     return (
       <Screen title="Kasa doldu!" onBack={() => navigation.goBack()}>
         <Card style={styles.limitCard}>
-          <Text style={styles.limitEmoji}>🔒</Text>
+          <Ionicons name="lock-closed-outline" size={36} color={colors.gold} />
           <Text style={[typography.heading, styles.limitTitle]}>Bedava sürüm doldu</Text>
           <Text style={[typography.body, styles.muted]}>
             Ücretsiz sürümde {FREE_ASSET_LIMIT} şey ekleyebiliyorsun. Bu kadar malın varsa
@@ -558,7 +559,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
       {step === 'price' && selectedType ? (
         <View style={styles.section}>
           <Card style={styles.section}>
-            <Text style={[typography.subheading, styles.cardTitle]}>💳 Kaça almıştın?</Text>
+            <SectionTitle icon="wallet-outline" tone="purple">Kaça almıştın?</SectionTitle>
             <Text style={[typography.caption, styles.muted]}>
               Bunu kâr mı ettin zarar mı ettin hesaplamak için soruyoruz. Hatırlamıyorsan da
               olur, uydurmayız.
@@ -652,7 +653,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {/* Otomatik fiyatlanan: bilgi kartı */}
           {isAutoPriced && isPremium ? (
             <Card style={styles.autoCard}>
-              <Text style={[typography.subheading, styles.cardTitle]}>📈 Fiyatı biz takip ederiz</Text>
+              <SectionTitle icon="trending-up-outline" tone="green">Fiyatı biz takip ederiz</SectionTitle>
               <Text style={[typography.body, styles.muted]}>
                 Güncel piyasa fiyatına göre değerini kendimiz hesaplarız. Sen bir şey
                 güncellemek zorunda değilsin.
@@ -663,7 +664,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {/* Ücretsiz kademede otomatik fiyat yok; değeri kullanıcı giriyor. */}
           {isAutoPriced && !isPremium ? (
             <Card style={styles.section}>
-              <Text style={[typography.subheading, styles.cardTitle]}>🏷️ Bugün kaç para eder?</Text>
+              <SectionTitle icon="pricetag-outline" tone="green">Bugün kaç para eder?</SectionTitle>
               <Text style={[typography.caption, styles.muted]}>
                 Bunun fiyatını piyasadan çekebiliyoruz — istesek çekeriz, ama otomatik
                 güncellemesi Premium’da. Ücretsiz sürümde değeri sen giriyorsun, biz de
@@ -690,7 +691,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {/* Tek değer soranlar: pırlanta, ev, arsa */}
           {selectedType.pricing === 'manualSale' ? (
             <Card style={styles.section}>
-              <Text style={[typography.subheading, styles.cardTitle]}>🏷️ Bugün kaça gider?</Text>
+              <SectionTitle icon="pricetag-outline" tone="green">Bugün kaça gider?</SectionTitle>
               <Text style={[typography.caption, styles.muted]}>
                 {estimatePreview
                   ? 'Biliyorsan yaz, bilmiyorsan boş bırak — aşağıdaki tahmini kullanırız.'
@@ -711,7 +712,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {selectedType.pricing === 'manual3' ? (
             <Card style={styles.section}>
               <Text style={[typography.subheading, styles.cardTitle]}>
-                {estimatePreview ? '🎯 Fiyatı sen biliyorsan' : '🎯 Üç fiyat söyle'}
+                {estimatePreview ? 'Fiyatı sen biliyorsan' : 'Üç fiyat söyle'}
               </Text>
               <Text style={[typography.caption, styles.muted]}>
                 {estimatePreview
@@ -719,14 +720,14 @@ export function AddAssetScreen({ navigation, route }: Props) {
                   : 'Marka-model listesi tutmak ciddi bir iş, o yüzden uydurmuyoruz. Sen söyle, biz toplayalım.'}
               </Text>
               <Input
-                label="🏃 Acil satarsam"
+                label="Acil satarsam"
                 value={fastPrice}
                 onChangeText={setFastPrice}
                 keyboardType="decimal-pad"
                 suffix="₺"
               />
               <Input
-                label="🤝 Normal satarsam"
+                label="Normal satarsam"
                 value={normalPrice}
                 onChangeText={setNormalPrice}
                 keyboardType="decimal-pad"
@@ -739,7 +740,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
                 error={priceErrors.normal}
               />
               <Input
-                label="🪑 Alıcıyı beklersem"
+                label="Alıcıyı beklersem"
                 value={patientPrice}
                 onChangeText={setPatientPrice}
                 keyboardType="decimal-pad"
@@ -756,7 +757,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           {estimatePreview ? (
             <Card style={[styles.section, styles.estimateCard]}>
               <Text style={[typography.subheading, styles.cardTitle]}>
-                🔮 Bize kalırsa bugün bu kadar eder
+                Bize kalırsa bugün bu kadar eder
               </Text>
               <Text style={[typography.shout, styles.estimateValue]}>
                 {formatTl(estimatePreview.value)}

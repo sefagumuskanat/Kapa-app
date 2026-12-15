@@ -16,6 +16,7 @@ import {
   PaywallTeaser,
   PortfolioSkeleton,
   RankBadge,
+  SectionTitle,
   SourceStamp,
   ValueCardRow,
 } from '@/components';
@@ -234,7 +235,8 @@ export function HomeScreen({ navigation }: Props) {
         ) : null}
 
         <Button
-          label="Paylaş 🚀"
+          label="Paylaş"
+          icon="share-social-outline"
           onPress={() => setShareAdVisible(true)}
           variant="secondary"
           fullWidth
@@ -247,7 +249,7 @@ export function HomeScreen({ navigation }: Props) {
       {/* Eski sürümden veri taşındıysa kullanıcıya söyle — sessiz kalmak olmaz. */}
       {migrationNotice ? (
         <Card style={styles.migrationCard}>
-          <Text style={[typography.subheading, styles.migrationTitle]}>🔄 Kayıtların güncellendi</Text>
+          <SectionTitle icon="refresh-outline" tone="cyan">Kayıtların güncellendi</SectionTitle>
           <Text style={[typography.caption, styles.migrationText]}>
             {migrationNotice.migrated > 0
               ? `${migrationNotice.migrated} kalem yeni sürüme taşındı. Değerlerini bir kontrol et, gerekirse güncelle.`
@@ -273,7 +275,7 @@ export function HomeScreen({ navigation }: Props) {
 
       {/* Kategori dağılımı */}
       <Card style={styles.chartCard}>
-        <Text style={[typography.subheading, styles.sectionTitle]}>🍰 Paran nerede duruyor?</Text>
+        <SectionTitle icon="pie-chart-outline" tone="purple">Paran nerede duruyor?</SectionTitle>
         <DonutChart
           slices={slices}
           centerValue={formatCurrency(totals.normal, 'TRY', true)}
@@ -302,7 +304,7 @@ export function HomeScreen({ navigation }: Props) {
       {/* Son varlıklar */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={[typography.subheading, styles.sectionTitle]}>🆕 Son eklediklerin</Text>
+          <SectionTitle icon="time-outline" tone="purple">Son eklediklerin</SectionTitle>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Assets')}>
             <Text style={[typography.caption, styles.link]}>Hepsi</Text>
           </Pressable>

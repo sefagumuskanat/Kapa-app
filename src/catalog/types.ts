@@ -138,10 +138,10 @@ export const CONDITION_FIELD: FieldDef = {
   type: 'select',
   required: true,
   options: [
-    { value: 'new', label: '✨ Sıfır' },
-    { value: 'likeNew', label: '🌟 Sıfır ayarında' },
-    { value: 'good', label: '👍 İyi durumda' },
-    { value: 'fair', label: '🤷 İdare eder' },
-    { value: 'poor', label: '🩹 Epey yıpranmış' },
+    { value: 'new', label: 'Sıfır' },
+    { value: 'likeNew', label: 'Sıfır ayarında' },
+    { value: 'good', label: 'İyi durumda' },
+    { value: 'fair', label: 'İdare eder' },
+    { value: 'poor', label: 'Epey yıpranmış' },
   ],
 };

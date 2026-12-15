@@ -24,7 +24,7 @@ export function ReminderBanner({ count, onPress, onDismiss }: ReminderBannerProp
 
   return (
     <View style={styles.banner}>
-      <Text style={styles.emoji}>🔔</Text>
+      <Ionicons name="notifications-outline" size={20} color={colors.gold} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${count} kalemin fiyatını güncelle`}

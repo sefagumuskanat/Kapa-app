@@ -12,6 +12,7 @@ import {
   Disclaimer,
   EmptyState,
   PaywallTeaser,
+  SectionTitle,
   Skeleton,
 } from '@/components';
 import { Screen } from '@/components/Screen';
@@ -63,7 +64,7 @@ export function RankingScreen({}: Props) {
         />
 
         <Card style={styles.card}>
-          <Text style={[typography.subheading, styles.cardTitle]}>✅ Açarsan bunlar gider</Text>
+          <SectionTitle icon="checkmark-circle-outline" tone="green">Açarsan bunlar gider</SectionTitle>
           {SHARED_ITEMS.map((item) => (
             <View key={item} style={styles.bulletRow}>
               <Ionicons name="checkmark-circle-outline" size={16} color={colors.green} />
@@ -71,7 +72,7 @@ export function RankingScreen({}: Props) {
             </View>
           ))}
           <View style={styles.divider} />
-          <Text style={[typography.subheading, styles.cardTitle]}>🚫 Bunlar asla gitmez</Text>
+          <SectionTitle icon="shield-checkmark-outline" tone="red">Bunlar asla gitmez</SectionTitle>
           {NEVER_SHARED.map((item) => (
             <View key={item} style={styles.bulletRow}>
               <Ionicons name="close-circle-outline" size={16} color={colors.red} />
@@ -127,7 +128,7 @@ Sadece “normal satarsan” rakamın yarışıyor. Diğer iki senaryo burada i�
           <View style={styles.metricRow}>
             <Text style={[typography.body, styles.muted]}>Nerelerdesin</Text>
             <Text style={[typography.bodyStrong, styles.metricValue]}>
-              {rank ? (rank.detailLocked ? '🔒 Premium’da' : rank.maskedPercentile) : '—'}
+              {rank ? (rank.detailLocked ? 'Premium’da' : rank.maskedPercentile) : '—'}
             </Text>
           </View>
         </Card>
@@ -142,7 +143,7 @@ Sadece “normal satarsan” rakamın yarışıyor. Diğer iki senaryo burada i�
       ) : null}
 
       <Card style={styles.card}>
-        <Text style={[typography.subheading, styles.cardTitle]}>📤 Giden veri bu kadar</Text>
+        <SectionTitle icon="cloud-upload-outline" tone="cyan">Giden veri bu kadar</SectionTitle>
         <Text style={[typography.caption, styles.faint]}>
           Sunucuya gönderdiğimiz her şey aşağıda. Fazlası yok:
         </Text>
@@ -171,7 +172,7 @@ Sadece “normal satarsan” rakamın yarışıyor. Diğer iki senaryo burada i�
         slot="ranking-footer"
         onPressCta={() => root.navigate('Paywall', { source: 'ranking-ad' })}
       />
-      <Disclaimer text="Sıralama tahmini rakamlara göre. Yani bununla övünmek serbest ama fazla ciddiye alma. 🙂" />
+      <Disclaimer text="Sıralama tahmini rakamlara göre. Yani bununla övünmek serbest ama fazla ciddiye alma." />
     </Screen>
   );
 }

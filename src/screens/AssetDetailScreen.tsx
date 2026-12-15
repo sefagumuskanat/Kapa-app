@@ -9,6 +9,7 @@ import {
   ConfidenceBar,
   Disclaimer,
   ErrorState,
+  SectionTitle,
   SourceStamp,
   ValueCard,
 } from '@/components';
@@ -135,7 +136,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
 
       {/* Güven skoru + kaynak — sahte kesinlik yasağının görünür karşılığı. */}
       <Card style={styles.card}>
-        <Text style={[typography.subheading, styles.cardTitle]}>🎯 Ne kadar eminiz?</Text>
+        <SectionTitle icon="speedometer-outline" tone="cyan">Ne kadar eminiz?</SectionTitle>
         <ConfidenceBar
           score={valuation?.confidenceScore ?? 0}
           factors={valuation?.confidenceFactors}
@@ -147,7 +148,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
 
       {/* Edinim kırılımı */}
       <Card style={styles.card}>
-        <Text style={[typography.subheading, styles.cardTitle]}>🧾 Kaça almıştın</Text>
+        <SectionTitle icon="receipt-outline" tone="purple">Kaça almıştın</SectionTitle>
 
         {asset.lots.length === 0 ? (
           <Text style={[typography.body, styles.muted]}>
@@ -215,7 +216,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
 
         {valuation?.acquisitionCost == null ? (
           <Text style={[typography.caption, styles.warning]}>
-            🤷 Alımlardan en az birinin fiyatını bilmiyoruz. Uydurmaktansa söylememeyi tercih ediyoruz.
+            Alımlardan en az birinin fiyatını bilmiyoruz. Uydurmaktansa söylememeyi tercih ediyoruz.
           </Text>
         ) : null}
       </Card>
@@ -223,7 +224,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
       {/* Türe özel bilgiler */}
       {typeFields.length > 0 ? (
         <Card style={styles.card}>
-          <Text style={[typography.subheading, styles.cardTitle]}>📋 Bilgileri</Text>
+          <SectionTitle icon="list-outline" tone="purple">Bilgileri</SectionTitle>
           {typeFields.map((field) => {
             const raw = asset.attributes[field.key];
             if (!raw) return null;
@@ -244,7 +245,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
       {/* Alt parçalar */}
       {asset.components.length > 0 ? (
         <Card style={styles.card}>
-          <Text style={[typography.subheading, styles.cardTitle]}>🧩 Yanında gelenler</Text>
+          <SectionTitle icon="cube-outline" tone="purple">Yanında gelenler</SectionTitle>
           {asset.components.map((component) => (
             <View key={component.id} style={styles.componentRow}>
               <Ionicons name="git-branch-outline" size={16} color={colors.textFaint} />
@@ -263,7 +264,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
       {/* Elle güncellenen kalemler için hızlı güncelleme yolu */}
       {needsManualUpdate ? (
         <Card style={styles.card}>
-          <Text style={[typography.subheading, styles.cardTitle]}>🔄 Değerini güncelle</Text>
+          <SectionTitle icon="refresh-outline" tone="green">Değerini güncelle</SectionTitle>
           {/*
             İki ayrı doğru, iki ayrı cümle. Fiyatı çekilebilen kaleme
             "çekemiyoruz" demek yalan; çekilemeyen kaleme "premium'la çekeriz"
@@ -293,7 +294,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
           {canAutoPrice ? (
             <View style={styles.upsell}>
               <Text style={[typography.caption, styles.upsellText]}>
-                ⚡ İstesek çekeriz: Premium alırsan bunu elle girmene gerek kalmaz,
+                İstesek çekeriz: Premium alırsan bunu elle girmene gerek kalmaz,
                 güncel piyasa fiyatından kendimiz hesaplarız.
               </Text>
               <Button
@@ -308,7 +309,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
         </Card>
       ) : (
         <Card style={styles.card}>
-          <Text style={[typography.subheading, styles.cardTitle]}>📈 Otomatik takip</Text>
+          <SectionTitle icon="trending-up-outline" tone="green">Otomatik takip</SectionTitle>
           <Text style={[typography.body, styles.muted]}>
             Bunun değerini piyasa fiyatından biz hesaplıyoruz; senin güncellemene gerek yok.
           </Text>
@@ -317,7 +318,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
 
       {asset.notes ? (
         <Card style={styles.card}>
-          <Text style={[typography.subheading, styles.cardTitle]}>📝 Notun</Text>
+          <SectionTitle icon="create-outline" tone="purple">Notun</SectionTitle>
           <Text style={[typography.body, styles.muted]}>{asset.notes}</Text>
         </Card>
       ) : null}

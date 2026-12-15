@@ -4,7 +4,12 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Input } from '@/components';
+import {
+  Button,
+  Card,
+  Input,
+  SectionTitle,
+} from '@/components';
 import { Screen } from '@/components/Screen';
 import { BRAND } from '@/content/vibes';
 import { findProfession, PROFESSIONS } from '@/data/professions';
@@ -105,7 +110,7 @@ export function RegisterScreen({}: Props) {
 
       {/* Basit insan doğrulaması — üçüncü tarafa veri gitmez. */}
       <Card style={styles.humanCard}>
-        <Text style={[typography.subheading, styles.humanTitle]}>🤖 Robot değilsin, değil mi?</Text>
+        <SectionTitle icon="hardware-chip-outline" tone="cyan">Robot değilsin, değil mi?</SectionTitle>
         <Input
           label={humanCheck.question}
           value={humanAnswer}
@@ -120,7 +125,7 @@ export function RegisterScreen({}: Props) {
 
       <Card style={styles.noteCard}>
         <Text style={[typography.caption, styles.muted]}>
-          🔒 E-posta sormuyoruz, şifre yok, doğrulama yok. Bu üç bilgi de telefonunda kalıyor.
+          E-posta sormuyoruz, şifre yok, doğrulama yok. Bu üç bilgi de telefonunda kalıyor.
         </Text>
       </Card>
 
@@ -196,7 +201,7 @@ export function ProfessionPicker({ visible, selected, onSelect, onClose }: Picke
 
         <View style={styles.searchWrap}>
           <Input
-            placeholder="🔍 Meslek ara (doktor, kaynakçı, öğrenci…)"
+            placeholder="Meslek ara (doktor, kaynakçı, öğrenci…)"
             value={query}
             onChangeText={setQuery}
             autoFocus

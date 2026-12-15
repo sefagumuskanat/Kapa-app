@@ -99,8 +99,8 @@ const GEM_FIELDS = [
     label: 'Sertifikası var mı?',
     type: 'select' as const,
     options: [
-      { value: 'var', label: '📄 Var' },
-      { value: 'yok', label: '❌ Yok' },
+      { value: 'var', label: 'Var' },
+      { value: 'yok', label: 'Yok' },
     ],
     required: true,
   },
@@ -234,10 +234,10 @@ export const PROPERTY_TYPES: AssetTypeDef[] = [
         type: 'select',
         required: true,
         options: [
-          { value: 'imarli', label: '🏗️ İmarlı' },
-          { value: 'tarla', label: '🌾 Tarla vasfında' },
-          { value: 'hisseli', label: '🧩 Hisseli' },
-          { value: 'bilinmiyor', label: '🤷 Bilmiyorum' },
+          { value: 'imarli', label: 'İmarlı' },
+          { value: 'tarla', label: 'Tarla vasfında' },
+          { value: 'hisseli', label: 'Hisseli' },
+          { value: 'bilinmiyor', label: 'Bilmiyorum' },
         ],
       },
       {
@@ -313,10 +313,10 @@ const VEHICLE_FIELDS: FieldDef[] = [
     type: 'select',
     required: true,
     options: [
-      { value: 'yok', label: '✅ Hiç yok' },
-      { value: 'var', label: '🔧 Var ama hafif' },
-      { value: 'agir', label: '💥 Ağır hasar kaydı' },
-      { value: 'bilinmiyor', label: '🤷 Bilmiyorum' },
+      { value: 'yok', label: 'Hiç yok' },
+      { value: 'var', label: 'Var ama hafif' },
+      { value: 'agir', label: 'Ağır hasar kaydı' },
+      { value: 'bilinmiyor', label: 'Bilmiyorum' },
     ],
   },
   { key: 'boyali', label: 'Kaç parça boyalı?', type: 'number', suffix: 'parça', defaultValue: '0', allowZero: true },
@@ -330,8 +330,8 @@ const ELECTRONICS_FIELDS: FieldDef[] = [
     label: 'Kutusu / faturası',
     type: 'select',
     options: [
-      { value: 'var', label: '📦 Duruyor' },
-      { value: 'yok', label: '🗑️ Yok' },
+      { value: 'var', label: 'Duruyor' },
+      { value: 'yok', label: 'Yok' },
     ],
   },
   {
@@ -339,9 +339,9 @@ const ELECTRONICS_FIELDS: FieldDef[] = [
     label: 'Ekran durumu',
     type: 'select',
     options: [
-      { value: 'saglam', label: '✨ Sağlam' },
-      { value: 'cizik', label: '🩹 Çizik var' },
-      { value: 'kirik', label: '💔 Kırık / değişmiş' },
+      { value: 'saglam', label: 'Sağlam' },
+      { value: 'cizik', label: 'Çizik var' },
+      { value: 'kirik', label: 'Kırık / değişmiş' },
     ],
   },
   {

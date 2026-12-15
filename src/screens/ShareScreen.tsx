@@ -77,7 +77,14 @@ export function ShareScreen({ navigation }: Props) {
     <Screen title="Düşman çatlat" subtitle="Karneni paylaş" onBack={() => navigation.goBack()}>
       <ShareCard ref={cardRef} tier={tier} normalValue={normalValue} />
 
-      <Button label="Paylaş 🚀" onPress={() => void share()} loading={busy} size="lg" fullWidth />
+      <Button
+        label="Paylaş"
+        icon="share-social-outline"
+        onPress={() => void share()}
+        loading={busy}
+        size="lg"
+        fullWidth
+      />
       <Text style={[typography.caption, styles.subLabel]}>
         Düşman çatlatacaksan buradan paylaş
       </Text>
@@ -107,7 +114,7 @@ export function ShareScreen({ navigation }: Props) {
       {Platform.OS === 'web' ? (
         <Card style={styles.noteCard}>
           <Text style={[typography.caption, styles.muted]}>
-            💡 Tarayıcıda çalıştırdığın için sistem paylaşım penceresi açılmayabilir. Telefona
+            Tarayıcıda çalıştırdığın için sistem paylaşım penceresi açılmayabilir. Telefona
             kurduğunda Instagram, WhatsApp ve story paylaşımı normal şekilde çıkar.
           </Text>
         </Card>
@@ -115,7 +122,7 @@ export function ShareScreen({ navigation }: Props) {
 
       <Card style={styles.noteCard}>
         <Text style={[typography.caption, styles.muted]}>
-          🔒 Paylaşılan görselde sadece toplam rakamın ve seviyen var. Neyin olduğu, listendeki
+          Paylaşılan görselde sadece toplam rakamın ve seviyen var. Neyin olduğu, listendeki
           hiçbir kalem görselde geçmiyor.
         </Text>
       </Card>

@@ -130,7 +130,7 @@ export function AssetListScreen({}: Props) {
       }
     >
       <Input
-        placeholder="🔍 Ne arıyorsun?"
+        placeholder="Ne arıyorsun?"
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
@@ -164,9 +164,9 @@ export function AssetListScreen({}: Props) {
         value={sort}
         onChange={setSort}
         segments={[
-          { value: 'value-desc', label: '💰 Pahalıdan' },
-          { value: 'value-asc', label: '🪶 Ucuzdan' },
-          { value: 'recent', label: '🆕 Yeniden' },
+          { value: 'value-desc', label: 'Pahalıdan' },
+          { value: 'value-asc', label: 'Ucuzdan' },
+          { value: 'recent', label: 'Yeniden' },
         ]}
       />
 

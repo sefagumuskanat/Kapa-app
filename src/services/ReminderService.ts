@@ -39,10 +39,10 @@ export const DEFAULT_REMINDER: ReminderSettings = {
 
 /** Samimi dille hatırlatma metinleri. */
 const NUDGES = [
-  { title: 'Hey, bir bakıver 👀', body: 'Elle girdiğin fiyatlar bayatladı. Güncelle de karnen doğru çıksın.' },
-  { title: 'Fiyatlar eskidi 🕰️', body: 'Bazı eşyaların değerini epeydir güncellemedin. Bir dakikanı alır.' },
-  { title: 'Karnen yanlış olabilir 📋', body: 'Güncellenmeyi bekleyen kalemler var. Şöyle bir göz at.' },
-  { title: 'Malın kaç para etti? 🤔', body: 'Elle takip ettiğin kalemlerin fiyatını tazelemenin vakti geldi.' },
+  { title: 'Hey, bir bakıver', body: 'Elle girdiğin fiyatlar bayatladı. Güncelle de karnen doğru çıksın.' },
+  { title: 'Fiyatlar eskidi', body: 'Bazı eşyaların değerini epeydir güncellemedin. Bir dakikanı alır.' },
+  { title: 'Karnen yanlış olabilir', body: 'Güncellenmeyi bekleyen kalemler var. Şöyle bir göz at.' },
+  { title: 'Malın kaç para etti?', body: 'Elle takip ettiğin kalemlerin fiyatını tazelemenin vakti geldi.' },
 ];
 
 export function pickNudge() {

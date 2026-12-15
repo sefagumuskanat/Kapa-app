@@ -5,7 +5,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { ActionRow, Card, Disclaimer, Section, ToggleRow } from '@/components';
+import {
+  ActionRow,
+  Card,
+  Disclaimer,
+  Section,
+  SectionTitle,
+  ToggleRow,
+} from '@/components';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList, TabParamList } from '@/navigation/types';
 import { FREQUENCY_LABEL, privacyService } from '@/services';
@@ -52,7 +59,7 @@ export function SettingsScreen({}: Props) {
           onPress: () => {
             setBusy(true);
             void deleteAllData()
-              .then(() => Alert.alert('Tertemiz 🧹', 'Her şey silindi. Sıfırdan başlayabilirsin.'))
+              .then(() => Alert.alert('Tertemiz', 'Her şey silindi. Sıfırdan başlayabilirsin.'))
               .finally(() => setBusy(false));
           },
         },
@@ -79,7 +86,7 @@ export function SettingsScreen({}: Props) {
     <Screen title="Ayarlar" subtitle="Ne nerede duruyor, kim ne görüyor" offline={offline}>
       <Section title="Hesap">
         <ActionRow
-          emoji="🙋"
+          icon="person-outline"
           title={profile ? profile.firstName : 'Hesap yok'}
           description={
             profile
@@ -89,7 +96,7 @@ export function SettingsScreen({}: Props) {
           onPress={() => {}}
         />
         <ActionRow
-          emoji="🚪"
+          icon="log-out-outline"
           title="Çıkış yap"
           description="Hesabı bu cihazdan çıkarır. Varlıkların silinmez."
           onPress={() =>
@@ -104,7 +111,7 @@ export function SettingsScreen({}: Props) {
 
       <Section title="Abonelik">
         <ActionRow
-          emoji={isPremium ? '👑' : '🎟️'}
+          icon={isPremium ? 'sparkles-outline' : 'ticket-outline'}
           title={isPremium ? 'Premium sende' : 'Bedava sürümdesin'}
           description={
             isPremium
@@ -120,14 +127,14 @@ export function SettingsScreen({}: Props) {
         footer="Sıralama tamamen sana kalmış. İstediğin an kapatırsın, kimse arayıp sormaz."
       >
         <ToggleRow
-          emoji="🏆"
+          icon="podium-outline"
           title="Sıralamaya katıl"
           description="Sadece toplamının hangi aralıkta olduğu, uydurma bir adla gider."
           value={consent.granted}
           onValueChange={(value) => void setRankConsent(value)}
         />
         <ActionRow
-          emoji="📢"
+          icon="megaphone-outline"
           title={isPremium ? 'Reklam yok' : 'Reklamlar açık'}
           description={
             isPremium
@@ -137,7 +144,7 @@ export function SettingsScreen({}: Props) {
           onPress={() => root.navigate('Paywall', { source: 'settings-ads' })}
         />
         <ToggleRow
-          emoji="🔐"
+          icon="finger-print-outline"
           title="Parmak izi kilidi"
           description="Meraklı gözlere karşı. (Demoda taklidini yapıyoruz)"
           value={preferences.biometricLockEnabled}
@@ -145,7 +152,7 @@ export function SettingsScreen({}: Props) {
           disabled={busy}
         />
         <ToggleRow
-          emoji="🩺"
+          icon="pulse-outline"
           title="Anonim hata raporu"
           description="Uygulama çökerse haberimiz olsun diye. Neyin olduğu asla gitmez."
           value={preferences.anonymousDiagnosticsEnabled}
@@ -154,7 +161,7 @@ export function SettingsScreen({}: Props) {
       </Section>
 
       <Card style={styles.card}>
-        <Text style={[typography.subheading, styles.cardTitle]}>📍 Neyin nerede duruyor</Text>
+        <SectionTitle icon="location-outline" tone="purple">Neyin nerede duruyor</SectionTitle>
         {inventory.map((entry) => (
           <View key={entry.key} style={styles.inventoryRow}>
             <Ionicons
@@ -172,7 +179,7 @@ export function SettingsScreen({}: Props) {
       </Card>
 
       <Card style={styles.card}>
-        <Text style={[typography.subheading, styles.cardTitle]}>🔒 Şifreleme</Text>
+        <SectionTitle icon="lock-closed-outline" tone="green">Şifreleme</SectionTitle>
         <View style={styles.metaRow}>
           <Text style={[typography.body, styles.muted]}>Algoritma</Text>
           <Text style={[typography.bodyStrong, styles.metaValue]}>{encryption.algorithm}</Text>
@@ -195,7 +202,7 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
         {(Object.keys(FREQUENCY_LABEL) as Array<keyof typeof FREQUENCY_LABEL>).map((key) => (
           <ActionRow
             key={key}
-            emoji={reminders.frequency === key ? '✅' : '⏰'}
+            icon={reminders.frequency === key ? 'checkmark-circle-outline' : 'alarm-outline'}
             title={FREQUENCY_LABEL[key]}
             description={reminders.frequency === key ? 'Şu an bu seçili' : undefined}
             onPress={() => void setReminderFrequency(key)}
@@ -205,13 +212,13 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
 
       <Section title="Demo" footer="Burası sadece demo sürümünde var.">
         <ActionRow
-          emoji="🎁"
+          icon="gift-outline"
           title="Örnek listeyi yükle"
           description="5 örnek eşya yükler. Mevcut listenin üstüne yazar."
           onPress={() => void loadDemoData()}
         />
         <ToggleRow
-          emoji="📡"
+          icon="cloud-offline-outline"
           title="İnternetsiz gibi yap"
           description="Uygulama internetsizken nasıl davranıyor, gör."
           value={offline}
@@ -221,7 +228,7 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
 
       <Section title="Veri" footer="Silince gerçekten gidiyor. Yedek falan tutmuyoruz.">
         <ActionRow
-          emoji="🔥"
+          icon="trash-outline"
           title="Her şeyi sil"
           description="Ne varsa gider. Geri dönüşü yok."
           onPress={confirmDeleteAll}
@@ -230,16 +237,16 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
       </Section>
 
       <Card style={styles.card}>
-        <Text style={[typography.subheading, styles.cardTitle]}>🤨 Biz ne değiliz</Text>
+        <SectionTitle icon="help-circle-outline" tone="gold">Biz ne değiliz</SectionTitle>
         {NOT_A_BANK.map((item) => (
           <View key={item.text} style={styles.bulletRow}>
-            <Text style={styles.bulletEmoji}>{item.emoji}</Text>
+            <Ionicons name={item.icon} size={16} color={colors.textFaint} />
             <Text style={[typography.caption, styles.muted]}>{item.text}</Text>
           </View>
         ))}
         <View style={styles.divider} />
         <View style={styles.bulletRow}>
-          <Text style={styles.bulletEmoji}>{WHAT_WE_DO.emoji}</Text>
+          <Ionicons name={WHAT_WE_DO.icon} size={16} color={colors.green} />
           <Text style={[typography.caption, styles.muted]}>{WHAT_WE_DO.text}</Text>
         </View>
       </Card>

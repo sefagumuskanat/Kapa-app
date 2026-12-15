@@ -95,7 +95,7 @@ export function OnboardingScreen({}: Props) {
         ) : (
           <View style={styles.gate}>
             <Card style={styles.gateCard}>
-              <Text style={[typography.heading, styles.gateTitle]}>🙋 Sıra sende</Text>
+              <Text style={[typography.heading, styles.gateTitle]}>Sıra sende</Text>
               <Text style={[typography.body, styles.gateBody]}>
                 Devam edince 20 saniyelik bir kayıt var: adın, doğum yılın ve ne iş yaptığın.
                 E-posta yok, şifre yok, doğrulama maili yok. Yaş kontrolünü doğum yılından

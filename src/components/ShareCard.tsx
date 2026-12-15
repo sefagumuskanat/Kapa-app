@@ -28,7 +28,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(({ tier, normalValue }
     </View>
     <View style={styles.footer}>
       <Text style={[typography.caption, styles.brand]}>
-        🪙 {BRAND.name} · {BRAND.tagline}
+        {BRAND.name} · {BRAND.tagline}
       </Text>
     </View>
   </View>
