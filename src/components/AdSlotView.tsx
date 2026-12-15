@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { adsAvailable, BannerAd, BannerAdSize } from '@/ads/mobileAds';
+import { AD_UNITS, NON_PERSONALIZED_ONLY } from '@/config/ads';
 import { adService, AdCreative, AdSlot } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
@@ -18,6 +20,12 @@ interface AdSlotViewProps {
 export function AdSlotView({ slot, onPressCta }: AdSlotViewProps) {
   const { isPremium } = useApp();
   const [creative, setCreative] = useState<AdCreative | null>(null);
+  /**
+   * Gerçek banner yüklenemezse (ağ yok, envanter yok, SDK yok) alan boş
+   * kalmasın diye yer tutucu metin devrede kalıyor. "Reklam yüklenemedi"
+   * yazmıyoruz; kullanıcının umurunda değil.
+   */
+  const [bannerLoaded, setBannerLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,8 +50,24 @@ export function AdSlotView({ slot, onPressCta }: AdSlotViewProps) {
           <Text style={[typography.caption, styles.privacyText]}>Hedefleme yok</Text>
         </View>
       </View>
-      <Text style={[typography.bodyStrong, styles.headline]}>{creative.headline}</Text>
-      <Text style={[typography.caption, styles.body]}>{creative.body}</Text>
+      {adsAvailable && BannerAd ? (
+        <View style={styles.bannerWrap}>
+          <BannerAd
+            unitId={AD_UNITS.banner}
+            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+            requestOptions={{ requestNonPersonalizedAdsOnly: NON_PERSONALIZED_ONLY }}
+            onAdLoaded={() => setBannerLoaded(true)}
+            onAdFailedToLoad={() => setBannerLoaded(false)}
+          />
+        </View>
+      ) : null}
+
+      {!bannerLoaded ? (
+        <>
+          <Text style={[typography.bodyStrong, styles.headline]}>{creative.headline}</Text>
+          <Text style={[typography.caption, styles.body]}>{creative.body}</Text>
+        </>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         onPress={onPressCta}
@@ -74,6 +98,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   privacyText: { color: colors.green },
+  bannerWrap: { alignItems: 'center' },
   headline: { color: colors.text },
   body: { color: colors.textMuted },
   cta: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },

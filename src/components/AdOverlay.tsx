@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
+import { adsAvailable, AdEventType, InterstitialAd } from '@/ads/mobileAds';
+import { AD_UNITS, NON_PERSONALIZED_ONLY } from '@/config/ads';
 import { adService, AdCreative, AdSlot } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, elevation, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
@@ -41,6 +43,39 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
         onFinished();
         return;
       }
+
+      /**
+       * Gerçek geçiş reklamı varsa onu göster. Yüklenemezse (ağ yok,
+       * envanter yok, yeni birim daha dolmamış) akışı TIKAMA: aşağıdaki
+       * uygulama içi yer tutucuya düş. Kullanıcı varlık eklemeye çalışırken
+       * reklam yüzünden bekletilmez.
+       */
+      if (adsAvailable && result.format === 'interstitial') {
+        const ad = InterstitialAd.createForAdRequest(AD_UNITS.interstitial, {
+          requestNonPersonalizedAdsOnly: NON_PERSONALIZED_ONLY,
+        });
+        const offLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+          if (!active) return;
+          void ad.show();
+        });
+        const offClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
+          offLoaded();
+          offClosed();
+          offError();
+          if (active) onFinished();
+        });
+        const offError = ad.addAdEventListener(AdEventType.ERROR, () => {
+          offLoaded();
+          offClosed();
+          offError();
+          if (!active) return;
+          setCreative(result);
+          setRemaining(result.skipAfterSeconds ?? 0);
+        });
+        ad.load();
+        return;
+      }
+
       setCreative(result);
       setRemaining(result.skipAfterSeconds ?? 0);
     });

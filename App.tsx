@@ -4,6 +4,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { initAds } from '@/ads/mobileAds';
 import { BRAND } from '@/content/vibes';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { primeNotifications } from '@/services';
@@ -26,6 +27,12 @@ export default function App() {
    */
   React.useEffect(() => {
     void primeNotifications();
+    /**
+     * Reklam SDK'sı açılışta başlatılıyor; ilk reklam isteği beklemesin.
+     * Hata yutuluyor bilerek: reklam başlatılamadı diye uygulama açılmamazlık
+     * edemez. Web'de bu çağrı zaten boş bir söz döndürüyor.
+     */
+    void initAds().catch(() => {});
   }, []);
 
   const [fontsLoaded, fontError] = useFonts({
