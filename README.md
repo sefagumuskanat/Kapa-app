@@ -290,8 +290,8 @@ Sözler:
 
 İyi okunanlar düzenli ekranlardır (kripto/döviz alımı, uygulama sipariş ekranı). Kasa
 fişinde tarih ve toplam genelde bulunur, ürün adı çoğu zaman tahmindir. Tutar lira değilse
-(USDT ile alım) çevrilmez, kullanıcıya sorulur. Yazı okuma modeli Google Play Hizmetleri
-üzerinden kurulumda iner (`plugins/withMlKitOcr.js`).
+(USDT ile alım) çevrilmez, kullanıcıya sorulur. Yazı okuma modeli uygulamanın
+içinde gelir, internet ya da Play Hizmetleri gerektirmez (`plugins/withMlKitOcr.js`).
 
 ### Fiyat kaynakları
 

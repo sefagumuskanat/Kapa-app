@@ -88,9 +88,7 @@ export function SmartAddScreen({ navigation }: Props) {
     } else if (result.kind === 'error') {
       setStatus({
         kind: 'message',
-        text: /module|download|model|waiting/i.test(result.message)
-          ? 'Yazı okuma modülü telefona iniyor. Bir dakika sonra tekrar dene; internet açık olsun.'
-          : 'Görseli okuyamadık. Başka bir görsel dene ya da yazıyı yapıştır.',
+        text: 'Görseli okuyamadık. Başka bir görsel dene ya da yazıyı yapıştır.',
       });
     } else if (result.lines.length === 0) {
       setStatus({

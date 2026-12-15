@@ -1,21 +1,33 @@
-const { AndroidConfig, withAndroidManifest } = require('@expo/config-plugins');
+const { withAppBuildGradle } = require('@expo/config-plugins');
+
+const MARKER = '// kapametre: yazı okuma modeli uygulamanın içinde';
 
 /**
- * Yazı okuma modelini uygulama KURULURKEN indirtir.
+ * Yazı okuma modelini uygulamanın İÇİNE koyar.
  *
- * ML Kit'in metin tanıma modeli Google Play Hizmetleri üzerinden gelir.
- * Bu satır olmazsa model ilk kullanımda iner ve kullanıcının ilk denemesi
- * "modül indiriliyor" hatasıyla boşa gider. Okuma yine cihazın üzerinde
- * yapılır; inen şey modeldir, giden bir veri yoktur.
+ * expo-text-extractor, ML Kit'in modelini Google Play Hizmetleri'nden
+ * indiren sürümüyle gelir. O sürümde model telefonda yoksa ilk deneme
+ * "modül indiriliyor" hatasıyla boşa gider; internet ya da Play Hizmetleri
+ * yoksa hiç gelmez (emülatörde birebir bunu gördük).
+ *
+ * Burada o bağımlılığı, modeli APK'nın içinde taşıyan eşiyle değiştiriyoruz.
+ * Sınıf adları aynı olduğu için modülün koduna dokunmak gerekmiyor.
+ * Karşılığı: uygulama birkaç MB büyür. Kazancı: görsel okuma kurulur kurulmaz,
+ * internetsiz de çalışır ve "görsel telefondan çıkmıyor" sözü tam tutulur.
  */
 module.exports = function withMlKitOcr(config) {
-  return withAndroidManifest(config, (mod) => {
-    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
-    AndroidConfig.Manifest.addMetaDataItemToMainApplication(
-      app,
-      'com.google.mlkit.vision.DEPENDENCIES',
-      'ocr',
-    );
+  return withAppBuildGradle(config, (mod) => {
+    if (mod.modResults.contents.includes(MARKER)) return mod;
+    mod.modResults.contents += `
+
+${MARKER}
+configurations.all {
+    exclude group: 'com.google.android.gms', module: 'play-services-mlkit-text-recognition'
+}
+dependencies {
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
+`;
     return mod;
   });
 };
