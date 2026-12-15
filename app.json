@@ -33,6 +33,9 @@
     },
     "extra": {
       "tagline": "Kaç paralık adamsın?"
-    }
+    },
+    "plugins": [
+      "./plugins/withReleaseSigning"
+    ]
   }
 }

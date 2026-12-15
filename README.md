@@ -99,9 +99,38 @@ Tek mimariyle denemek çok daha hızlıdır (4 yerine 1 kez C++ derlenir):
 Derleme ağ olarak şu hostları ister: `services.gradle.org`, `dl.google.com`,
 `repo.maven.apache.org`, `repo.reactnative.dev`, `www.jitpack.io`.
 
-> **İmza uyarısı.** Expo'nun şablonu `release` yapısını da **debug anahtarıyla** imzalar.
-> Elden kurup denemek için sorun değil; Play Store'a çıkmadan önce gerçek bir keystore
-> üretilmeli. Keystore depoya **girmez** (`.gitignore`: `*.jks`, `*.p12`, `*.key`).
+### Release imzası
+
+Expo'nun şablonu `release` yapısını da debug anahtarıyla imzalar; Play Store böyle bir
+paketi almaz. `android/` her prebuild'de yeniden üretildiği için build.gradle'ı elle
+düzeltmek kalıcı değil — bu yüzden `plugins/withReleaseSigning.js` config plugin'i var.
+Eklenti release yapısına gerçek bir `signingConfig` ekler ve anahtarı şu Gradle
+özelliklerinden okur:
+
+```properties
+# ~/.gradle/gradle.properties — depoda DEĞİL, ortam değişkeninde DEĞİL
+KAPAMETRE_UPLOAD_STORE_FILE=/mutlak/yol/kapametre-release.jks
+KAPAMETRE_UPLOAD_STORE_PASSWORD=…
+KAPAMETRE_UPLOAD_KEY_ALIAS=kapametre-upload
+KAPAMETRE_UPLOAD_KEY_PASSWORD=…
+```
+
+Anahtar üretimi (bir kez):
+
+```bash
+keytool -genkeypair -v -keystore kapametre-release.jks -storetype PKCS12 \
+  -alias kapametre-upload -keyalg RSA -keysize 4096 -validity 10000 \
+  -dname "CN=KAPAMETRE, OU=KAPAMETRE, O=KAPAMETRE, L=Istanbul, C=TR"
+```
+
+Dört özellik birden tanımlı değilse eklenti hiçbir şey değiştirmez ve release yine debug
+anahtarıyla imzalanır — yani anahtarı olmayan bir makinede derleme kırılmaz.
+
+> **Anahtarı kaybetme.** Play Store'a bir kez bu anahtarla çıkıldıktan sonra güncelleme
+> yalnızca aynı anahtarla imzalanabilir. Keystore dosyası ve parolası kaybolursa
+> uygulama bir daha güncellenemez; yeni paket adıyla sıfırdan yayınlamak gerekir.
+> Keystore ve `gradle.properties` depoya **girmez** (`.gitignore`: `*.jks`, `*.p12`,
+> `*.key`); ikisini de ayrıca yedekle.
 
 Bulut derlemesi için `eas.json` hazırdır: `preview` profili APK, `production` profili
 Play Store için AAB üretir (`eas build -p android --profile preview`). Expo hesabı ister.
