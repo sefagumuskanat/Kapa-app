@@ -78,8 +78,9 @@ def glyph_centered(font: TTFont, char: str, height: float, cx: float, cy: float)
 
 # --------------------------------------------------------------- simge ----
 #
-# Kadran: altı açık 270°'lik ölçü yayı, içinde çentikler, yukarı-sağı gösteren
-# ibre ve altta ₺. "Metre"nin kendisi: neyin kaç para ettiğini ölçen gösterge.
+# Kadran: altı açık 270°'lik ölçü yayı ve çentikler; içinde iki satır hâlinde
+# marka kısaltması (K.A. üstte, P.A. altta). Skalanın sağ üstündeki kama ibre
+# ucudur: ölçüm yapıldı, sonuç iyi.
 
 CX = BOX / 2
 CY = 286.0
@@ -90,10 +91,7 @@ TICK_COUNT = 31
 TICK_OUT = 184.0
 TICK_MINOR_IN = 170.0
 TICK_MAJOR_IN = 158.0
-NEEDLE_ANGLE = 308.0  # tepe 270°; ibre tepenin 38° sağında
-NEEDLE_LENGTH = 150.0
-LIRA_HEIGHT = 80.0
-LIRA_CY = CY + 112.0
+POINTER_ANGLE = 310.5  # iki çentiğin arası; tepe 270°
 
 
 def at(radius: float, angle_deg: float, cx: float = CX, cy: float = CY):
@@ -107,74 +105,113 @@ def arc_path(radius: float) -> str:
     return f"M{n(x1)} {n(y1)}A{n(radius)} {n(radius)} 0 1 1 {n(x2)} {n(y2)}"
 
 
-def ticks_path(major: bool, inner: float | None = None) -> str:
+def ticks_path(major: bool, inner: float | None = None, outer: float = TICK_OUT) -> str:
     parts = []
     for index in range(TICK_COUNT):
         if (index % 5 == 0) != major:
             continue
         angle = ARC_START + index * ARC_SWEEP / (TICK_COUNT - 1)
         x1, y1 = at(inner if inner is not None else (TICK_MAJOR_IN if major else TICK_MINOR_IN), angle)
-        x2, y2 = at(TICK_OUT, angle)
+        x2, y2 = at(outer, angle)
         parts.append(f"M{n(x1)} {n(y1)}L{n(x2)} {n(y2)}")
     return "".join(parts)
 
 
-def needle_path(half_width: float, tail: float) -> str:
-    tip = at(NEEDLE_LENGTH, NEEDLE_ANGLE)
-    left = at(half_width, NEEDLE_ANGLE - 90)
-    right = at(half_width, NEEDLE_ANGLE + 90)
-    back = at(tail, NEEDLE_ANGLE + 180)
+def pointer_path(base: float, tip: float, half_width: float) -> str:
+    """İbre ucu: tabanı içeride, sivri ucu skalaya dönük kama."""
+    apex = at(tip, POINTER_ANGLE)
+    foot = at(base, POINTER_ANGLE)
+    dx, dy = at(half_width, POINTER_ANGLE + 90, 0, 0)
     return (
-        f"M{n(tip[0])} {n(tip[1])}L{n(left[0])} {n(left[1])}"
-        f"L{n(back[0])} {n(back[1])}L{n(right[0])} {n(right[1])}Z"
+        f"M{n(apex[0])} {n(apex[1])}L{n(foot[0] + dx)} {n(foot[1] + dy)}"
+        f"L{n(foot[0] - dx)} {n(foot[1] - dy)}Z"
     )
 
 
+def monogram(corner_radius: float, center_y: float):
+    """
+    K.A.
+    P.A.
+
+    İki satır aynı genişlikte (harfler solda, son noktalar sağda hizalı); blok,
+    köşeleri `corner_radius` yarıçaplı daireye değecek kadar büyütülür.
+    """
+    upm = SERIF["head"].unitsPerEm
+    cap_units = SERIF["OS/2"].sCapHeight
+    dot_r, before, after, gap = 0.085, 0.10, 0.20, 0.40  # büyük harf yüksekliği cinsinden
+
+    def advance(char: str) -> float:
+        return glyph_of(SERIF, char)[1].width / cap_units
+
+    def natural(pair: str) -> float:
+        lsb = glyph_bounds(SERIF, pair[0])[0] / cap_units
+        return -lsb + sum(advance(c) + before + dot_r * 2 for c in pair) + after
+
+    width = max(natural("KA"), natural("PA"))
+    height = 2 + gap
+    cap = corner_radius * 2 / math.hypot(width, height)
+    scale = cap / cap_units
+    left = CX - width * cap / 2
+    top = center_y - height * cap / 2
+
+    pen = SVGPathPen(SERIF.getGlyphSet(), ntos=n)
+    dots = []
+    for row, pair in enumerate(("KA", "PA")):
+        baseline = top + cap + row * (1 + gap) * cap
+        extra = (width - natural(pair)) * cap  # dar satırda boşluk iki harfin arasına
+        x = left - glyph_bounds(SERIF, pair[0])[0] * scale
+        for index, char in enumerate(pair):
+            glyph_of(SERIF, char)[1].draw(TransformPen(pen, (scale, 0, 0, -scale, x, baseline)))
+            x += (advance(char) + before) * cap
+            dots.append((x + dot_r * cap, baseline - dot_r * cap))
+            x += (dot_r * 2 + after) * cap + (extra if index == 0 else 0)
+    return {"path": pen.getCommands(), "dots": dots, "r": dot_r * cap}
+
+
+MONO_Y = CY - 4
 SYMBOL = {
     "arc": arc_path(ARC_R),
     "ticksMinor": ticks_path(False),
     "ticksMajor": ticks_path(True),
-    "needle": needle_path(9, 30),
-    "lira": glyph_centered(SERIF, "₺", LIRA_HEIGHT, CX, LIRA_CY),
-    # Küçük boy: ince çentikler ve ₺ okunmaz; kalın yay, yedi çentik, ibre.
-    "arcSimple": arc_path(198),
-    "ticksSimple": ticks_path(True, 150),
-    "needleSimple": needle_path(15, 34),
-    # Uygulama simgesi: 48 pikselde de okunacak kalınlıkta; ₺ duruyor.
-    "needleIcon": needle_path(12, 32),
-    "liraIcon": glyph_centered(SERIF, "₺", 98, CX, CY + 108),
+    "pointer": pointer_path(126, 181, 9.5),
+    "letters": monogram(124, MONO_Y),
+    # Küçük boy ve uygulama simgesi: ince çentikler okunmaz; kalın yay, iri harf.
+    "arcBold": arc_path(198),
+    "ticksBold": ticks_path(True, 168, 184),
+    "pointerBold": pointer_path(144, 186, 13),
+    "lettersBold": monogram(150, MONO_Y),
 }
 
 
-def symbol_body(metal: str, needle: str, detail: bool = True) -> str:
+def letters_body(mono: dict, letter: str, dot: str) -> str:
+    circles = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(mono["r"])}" fill="{dot}"/>' for x, y in mono["dots"])
+    return f'<path d="{mono["path"]}" fill="{letter}"/>{circles}'
+
+
+def symbol_body(metal: str, letter: str, detail: bool = True) -> str:
     """Simgenin iç SVG'si (512 kutuda). `detail=False`: küçük boy için sade hâl."""
     if not detail:
         return (
-            f'<path d="{SYMBOL["arcSimple"]}" fill="none" stroke="{metal}" stroke-width="22" stroke-linecap="round"/>'
-            f'<path d="{SYMBOL["ticksSimple"]}" stroke="{metal}" stroke-width="10" stroke-linecap="round"/>'
-            f'<path d="{SYMBOL["needleSimple"]}" fill="{needle}"/>'
-            f'<circle cx="{n(CX)}" cy="{n(CY)}" r="26" fill="{metal}"/>'
+            f'<path d="{SYMBOL["arcBold"]}" fill="none" stroke="{metal}" stroke-width="20" stroke-linecap="round"/>'
+            f'<path d="{SYMBOL["pointerBold"]}" fill="{metal}"/>'
+            f'{letters_body(SYMBOL["lettersBold"], letter, metal)}'
         )
     return (
         f'<path d="{SYMBOL["arc"]}" fill="none" stroke="{metal}" stroke-width="9" stroke-linecap="round"/>'
         f'<path d="{SYMBOL["ticksMinor"]}" stroke="{metal}" stroke-width="2.8" stroke-linecap="round" opacity="0.75"/>'
         f'<path d="{SYMBOL["ticksMajor"]}" stroke="{metal}" stroke-width="4.6" stroke-linecap="round"/>'
-        f'<path d="{SYMBOL["lira"]}" fill="{metal}"/>'
-        f'<path d="{SYMBOL["needle"]}" fill="{needle}"/>'
-        f'<circle cx="{n(CX)}" cy="{n(CY)}" r="15" fill="{metal}"/>'
-        f'<circle cx="{n(CX)}" cy="{n(CY)}" r="4.6" fill="{needle}"/>'
+        f'<path d="{SYMBOL["pointer"]}" fill="{metal}"/>'
+        f'{letters_body(SYMBOL["letters"], letter, metal)}'
     )
 
 
-def icon_body(metal: str, needle: str) -> str:
-    """Uygulama simgesindeki hâl: kalın yay, yedi çentik, ibre ve ₺."""
+def icon_body(metal: str, letter: str) -> str:
+    """Uygulama simgesindeki hâl: kalın yay, yedi çentik, ibre ucu ve iri harfler."""
     return (
-        f'<path d="{SYMBOL["arcSimple"]}" fill="none" stroke="{metal}" stroke-width="16" stroke-linecap="round"/>'
-        f'<path d="{SYMBOL["ticksSimple"]}" stroke="{metal}" stroke-width="8" stroke-linecap="round"/>'
-        f'<path d="{SYMBOL["liraIcon"]}" fill="{metal}"/>'
-        f'<path d="{SYMBOL["needleIcon"]}" fill="{needle}"/>'
-        f'<circle cx="{n(CX)}" cy="{n(CY)}" r="21" fill="{metal}"/>'
-        f'<circle cx="{n(CX)}" cy="{n(CY)}" r="6" fill="{needle}"/>'
+        f'<path d="{SYMBOL["arcBold"]}" fill="none" stroke="{metal}" stroke-width="15" stroke-linecap="round"/>'
+        f'<path d="{SYMBOL["ticksBold"]}" stroke="{metal}" stroke-width="7" stroke-linecap="round"/>'
+        f'<path d="{SYMBOL["pointerBold"]}" fill="{metal}"/>'
+        f'{letters_body(SYMBOL["lettersBold"], letter, metal)}'
     )
 
 
@@ -368,9 +405,13 @@ def main() -> None:
             " */\n"
             f"export const BRAND_SYMBOL_BOX = {BOX};\n\n"
             "export const BRAND_SYMBOL = {\n"
-            f"  cx: {n(CX)},\n"
-            f"  cy: {n(CY)},\n"
-            + "".join(f"  {key}:\n    {ts_string(value)},\n" for key, value in SYMBOL.items() if not key.endswith("Icon"))
+            + "".join(f"  {key}:\n    {ts_string(SYMBOL[key])},\n" for key in ("arc", "ticksMinor", "ticksMajor", "pointer", "arcBold", "pointerBold"))
+            + "".join(
+                f"  {key}: {{\n    dotRadius: {n(SYMBOL[key]['r'])},\n"
+                f"    dots: [{', '.join(f'[{n(x)}, {n(y)}]' for x, y in SYMBOL[key]['dots'])}],\n"
+                f"    path:\n      {ts_string(SYMBOL[key]['path'])},\n  }},\n"
+                for key in ("letters", "lettersBold")
+            )
             + "} as const;\n\n"
             "export const BRAND_WORD = {\n"
             f"  width: {n(WORD['width'])},\n"

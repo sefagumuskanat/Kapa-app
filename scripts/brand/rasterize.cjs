@@ -185,7 +185,7 @@ async function main() {
     1200,
     `<div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:flex-end">
-        <div><h1>Kurumsal kimlik</h1><p>K.A.P.A. METRE — “Kaç Paralık Adam” ölçer. Sürüm 2.0</p></div>
+        <div><h1>Kurumsal kimlik</h1><p>K.A.P.A. METRE — “Kaç Paralık Adam” ölçer. Sürüm 3.0</p></div>
         ${svg('simge-acik.svg', { width: 120, height: 120 })}
       </div>
 
@@ -210,8 +210,8 @@ async function main() {
           <b>Ne anlatıyor</b>
           <ul style="margin-top:10px">
             <li><b>Kadran:</b> altı açık ölçü yayı ve çentikler — adın “metre”si.</li>
-            <li><b>İbre:</b> yukarı-sağı gösterir — ölçüm yapıldı, sonuç iyi.</li>
-            <li><b>₺:</b> ölçülen şey para; kadranın birimi.</li>
+            <li><b>K.A. / P.A.:</b> kadranın ölçtüğü şey — Kaç Paralık Adam.</li>
+            <li><b>İbre ucu:</b> sağ üstteki kama — ölçüm yapıldı, sonuç iyi.</li>
           </ul>
         </div>
       </div>
@@ -254,8 +254,8 @@ async function main() {
         ${iconTile(96, '22px', '96 px')}
         ${iconTile(56, '13px', '56 px')}
         <div class="rule" style="flex:1;align-self:stretch"><b>Kural</b><ul style="margin-top:10px">
-          <li>Simge her zaman mürekkep zemin üstünde altın kadrandır.</li>
-          <li>Simgede yazı ya da slogan olmaz.</li>
+          <li>Simge her zaman mürekkep zemin üstünde altın kadran ve fildişi harflerdir.</li>
+          <li>Simgede K.A. / P.A. dışında yazı ya da slogan olmaz.</li>
           <li>Simgede kalın çizgili “ikon” hâli kullanılır (simge-ikon.svg).</li></ul></div>
       </div>
 
@@ -267,7 +267,7 @@ async function main() {
           <li>Altını tek vurgu olarak tut; ekranda bir tane “ağır” koyu yüzey olsun.</li>
           <li>Dil: samimi, esprili, sen diye konuşan. Görünüş ciddi, laf şakacı.</li></ul></div>
         <div class="rule"><b style="color:${C.red}">YAPMA</b><ul style="margin-top:10px">
-          <li>Simgeyi döndürme, esnetme, gölge ya da parlama ekleme; ibrenin yönünü değiştirme.</li>
+          <li>Simgeyi döndürme, esnetme, gölge ya da parlama ekleme; harfleri kadranın dışına taşıma.</li>
           <li>Noktaları kaldırma; KAPA ile METRE’yi tek satıra dizme; satır sırasını değiştirme.</li>
           <li>Altının yanına ikinci bir parlak renk koyma.</li>
           <li>Banka, yatırım danışmanı ya da borsa gibi görünmeye çalışma.</li></ul></div>

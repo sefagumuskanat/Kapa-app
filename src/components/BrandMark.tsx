@@ -13,18 +13,18 @@ interface BrandMarkProps {
 }
 
 /**
- * KAPAMETRE simgesi: ölçü kadranı, ibre ve ₺.
+ * KAPAMETRE simgesi: ölçü kadranının içinde iki satır "K.A. / P.A.".
  *
  * Yollar `scripts/brand/generate.py` ile üretilen `theme/brandMark.ts`'ten
  * gelir; uygulama simgesi ve mağaza görselleriyle birebir aynı çizimdir.
  * Yazı tipine bağlı değildir, o yüzden yazı tipleri yüklenmeden de çizilir.
- * 72 pikselin altında ince çentikler ve ₺ okunmaz; sade hâl çizilir.
+ * 72 pikselin altında ince çentikler okunmaz; kalın yaylı, iri harfli hâl çizilir.
  */
 export function BrandMark({ size = 52, onInk = false }: BrandMarkProps) {
   const metal = onInk ? colors.goldOnInk : colors.goldVivid;
-  const needle = onInk ? colors.onInk : colors.text;
-  const { cx, cy } = BRAND_SYMBOL;
+  const letter = onInk ? colors.onInk : colors.text;
   const detailed = size >= 72;
+  const mono = detailed ? BRAND_SYMBOL.letters : BRAND_SYMBOL.lettersBold;
 
   return (
     <View accessibilityRole="image" accessibilityLabel={BRAND.name}>
@@ -34,19 +34,18 @@ export function BrandMark({ size = 52, onInk = false }: BrandMarkProps) {
             <Path d={BRAND_SYMBOL.arc} fill="none" stroke={metal} strokeWidth={9} strokeLinecap="round" />
             <Path d={BRAND_SYMBOL.ticksMinor} stroke={metal} strokeWidth={2.8} strokeLinecap="round" opacity={0.75} />
             <Path d={BRAND_SYMBOL.ticksMajor} stroke={metal} strokeWidth={4.6} strokeLinecap="round" />
-            <Path d={BRAND_SYMBOL.lira} fill={metal} />
-            <Path d={BRAND_SYMBOL.needle} fill={needle} />
-            <Circle cx={cx} cy={cy} r={15} fill={metal} />
-            <Circle cx={cx} cy={cy} r={4.6} fill={needle} />
+            <Path d={BRAND_SYMBOL.pointer} fill={metal} />
           </>
         ) : (
           <>
-            <Path d={BRAND_SYMBOL.arcSimple} fill="none" stroke={metal} strokeWidth={22} strokeLinecap="round" />
-            <Path d={BRAND_SYMBOL.ticksSimple} stroke={metal} strokeWidth={10} strokeLinecap="round" />
-            <Path d={BRAND_SYMBOL.needleSimple} fill={needle} />
-            <Circle cx={cx} cy={cy} r={26} fill={metal} />
+            <Path d={BRAND_SYMBOL.arcBold} fill="none" stroke={metal} strokeWidth={20} strokeLinecap="round" />
+            <Path d={BRAND_SYMBOL.pointerBold} fill={metal} />
           </>
         )}
+        <Path d={mono.path} fill={letter} />
+        {mono.dots.map(([x, y]) => (
+          <Circle key={`${x}-${y}`} cx={x} cy={y} r={mono.dotRadius} fill={metal} />
+        ))}
       </Svg>
     </View>
   );

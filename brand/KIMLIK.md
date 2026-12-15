@@ -24,12 +24,13 @@ Logo alt alta dizilir ve hep bu sırayla kullanılır:
   KAÇ PARALIK ADAMSIN?
 ```
 
-- **Simge (kadran):** altı açık 270°'lik ölçü yayı, çentikler, yukarı-sağı
-  gösteren ibre ve altında ₺. Adın "metre"si: neyin kaç para ettiğini ölçen
-  gösterge.
-- **Sade simge:** 72 pikselin altında ince çentikler ve ₺ okunmaz; kalın yay,
-  yedi çentik ve ibre kullanılır.
-- **İkon hâli:** uygulama simgesinde kalın çizgili, ₺'li hâl (`simge-ikon`).
+- **Simge (kadran):** altı açık 270°'lik ölçü yayı ve çentikler; içinde iki
+  satır hâlinde **K.A.** (üstte) ve **P.A.** (altta). Sağ üstteki kama ibre
+  ucudur. Harfler mürekkep / fildişi, yay, çentikler ve noktalar altın.
+- **Sade simge:** 72 pikselin altında ince çentikler okunmaz; kalın yay ve
+  iri harfler kullanılır.
+- **İkon hâli:** uygulama simgesinde kalın yaylı, yedi çentikli, iri harfli
+  hâl (`simge-ikon`).
 - **Yazı logosu:** Fraunces Medium, büyük harf. Üç satır aynı genişliktedir
   (blok): "K.A.P.A.", "METRE", açıklama (Inter SemiBold, aralıklı).
 - **Slogansız hâl:** blok 200 pikselden dar olduğunda en alt satır okunmaz;
@@ -85,7 +86,7 @@ Kaynak: `src/theme/colors.ts`.
 | `brand/store/play-simge-512.png` | Play Store simgesi |
 | `brand/store/play-one-cikan-1024x500.png` | Play Store öne çıkan görsel |
 
-Simge her zaman mürekkep zemin üstünde altın kadrandır; simgede yazı olmaz.
+Simge her zaman mürekkep zemin üstünde altın kadran ve fildişi harflerdir; K.A. / P.A. dışında yazı olmaz.
 
 ## Ses tonu
 
@@ -94,7 +95,7 @@ Banka, yatırım danışmanı ya da borsa gibi konuşulmaz ve öyle görünülme
 
 ## Yapma
 
-- Simgeyi döndürme, esnetme, gölge ya da parlama ekleme; ibrenin yönünü değiştirme.
+- Simgeyi döndürme, esnetme, gölge ya da parlama ekleme; harfleri kadranın dışına taşıma.
 - KAPA ile METRE'yi tek satıra dizme; satır sırasını değiştirme.
 - Noktaları kaldırma; tek renk baskı dışında harflerle aynı renge boyama.
 - Altının yanına ikinci bir parlak vurgu rengi koyma.
