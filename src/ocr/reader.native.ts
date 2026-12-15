@@ -1,5 +1,8 @@
 import { extractTextFromImage, isSupported } from 'expo-text-extractor';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
+
+import { nativeImagePath } from './path';
 
 /**
  * Görseldeki yazıyı TELEFONDA okur.
@@ -36,7 +39,7 @@ export async function pickAndRead(source: PickSource): Promise<PickResult> {
 
     if (picked.canceled || !picked.assets?.[0]?.uri) return { kind: 'cancelled' };
 
-    const blocks = await extractTextFromImage(picked.assets[0].uri);
+    const blocks = await extractTextFromImage(nativeImagePath(picked.assets[0].uri, Platform.OS));
     const lines = blocks
       .flatMap((block) => block.split(/\r?\n/))
       .map((line) => line.trim())
