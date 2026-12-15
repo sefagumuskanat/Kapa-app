@@ -23,12 +23,7 @@ import {
   getAssetType,
   typesByCategory,
 } from '@/catalog';
-import {
-  CATEGORY_EMOJI,
-  Celebration,
-  pickCelebration,
-  UNKNOWN_VALUE_CELEBRATION,
-} from '@/content/vibes';
+import { CATEGORY_TONE, Celebration, pickCelebration, UNKNOWN_VALUE_CELEBRATION } from '@/content/vibes';
 import type { RootStackParamList } from '@/navigation/types';
 import {
   adService,
@@ -465,7 +460,9 @@ export function AddAssetScreen({ navigation, route }: Props) {
                 onPress={() => chooseGroup(item)}
                 style={({ pressed }) => [styles.groupTile, pressed && styles.pressed]}
               >
-                <Text style={styles.groupEmoji}>{item.emoji}</Text>
+                <View style={[styles.groupIconBox, { backgroundColor: GROUP_TONE[CATEGORY_TONE[item.category]].bg }]}>
+                  <Ionicons name={item.icon} size={22} color={GROUP_TONE[CATEGORY_TONE[item.category]].fg} />
+                </View>
                 <Text style={[typography.bodyStrong, styles.groupLabel]} numberOfLines={1}>
                   {item.label}
                 </Text>
@@ -482,7 +479,9 @@ export function AddAssetScreen({ navigation, route }: Props) {
       {step === 'type' && group ? (
         <View style={styles.section}>
           <View style={styles.selectedBanner}>
-            <Text style={styles.typeEmoji}>{group.emoji}</Text>
+            <View style={[styles.groupIconBox, { backgroundColor: GROUP_TONE[CATEGORY_TONE[group.category]].bg }]}>
+              <Ionicons name={group.icon} size={20} color={GROUP_TONE[CATEGORY_TONE[group.category]].fg} />
+            </View>
             <Text style={[typography.bodyStrong, styles.typeName]}>{group.label}</Text>
             <Pressable accessibilityRole="button" onPress={() => setStep('group')}>
               <Text style={[typography.caption, styles.link]}>Değiştir</Text>
@@ -875,6 +874,14 @@ function parseNumber(input: string | null | undefined): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+const GROUP_TONE = {
+  gold: { fg: colors.gold, bg: colors.goldSoft },
+  green: { fg: colors.green, bg: colors.greenSoft },
+  cyan: { fg: colors.cyan, bg: colors.cyanSoft },
+  purple: { fg: colors.purple, bg: colors.purpleSoft },
+  neutral: { fg: colors.textMuted, bg: colors.skeleton },
+} as const;
+
 const styles = StyleSheet.create({
   estimateCard: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
   estimateValue: { color: colors.text, textAlign: 'center' },
@@ -905,7 +912,20 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...elevation.sm,
   },
-  groupEmoji: { fontSize: 30, lineHeight: 38 },
+  /**
+   * Gümüş için ayrı bir renk simgesi yok: paletteki tonlar hep bir anlam
+   * taşıyor (yeşil = iyi, kırmızı = hızlı satış), gümüşe onlardan birini
+   * vermek yanlış sinyal olurdu. Nötr gri hem doğru hem de altının yanında
+   * gerçekten gümüş duruyor.
+   */
+  groupIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.purpleSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   groupLabel: { color: colors.text },
   groupHint: { color: colors.textMuted },
   typeRow: {

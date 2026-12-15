@@ -20,7 +20,7 @@ import type { RootStackParamList, TabParamList } from '@/navigation/types';
 import { useApp } from '@/store/AppContext';
 import { colors, spacing, typography } from '@/theme';
 import { AssetCategory } from '@/types';
-import { CATEGORY_EMOJI, EMPTY } from '@/content/vibes';
+import { EMPTY } from '@/content/vibes';
 import { CATEGORY_LABEL, formatCurrency, formatSignedCurrency, SCENARIO_LABEL } from '@/utils/format';
 
 type Props = BottomTabScreenProps<TabParamList, 'Assets'>;
@@ -152,7 +152,7 @@ export function AssetListScreen({}: Props) {
         {categories.map((item) => (
           <Chip
             key={item}
-            label={`${CATEGORY_EMOJI[item]} ${CATEGORY_LABEL[item]}`}
+            label={CATEGORY_LABEL[item]}
             selected={category === item}
             onPress={() => setCategory(item)}
             tone="green"

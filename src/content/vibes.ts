@@ -165,21 +165,50 @@ export const COHORT_VIBE: Record<RankCohort, { emoji: string; title: string; lin
 /* Kategori ve durum etiketleri                                        */
 /* ------------------------------------------------------------------ */
 
-export const CATEGORY_EMOJI: Record<AssetCategory, string> = {
-  gold: '🪙',
-  silver: '🥈',
-  jewelry: '💍',
-  watch: '⌚',
-  electronics: '📱',
-  photography: '📷',
-  vehicle: '🚗',
-  bicycle: '🚲',
-  furniture: '🛋️',
-  collectible: '🏆',
-  property: '🏠',
-  currency: '💵',
-  crypto: '₿',
-  other: '📦',
+export type CategoryTone = 'gold' | 'neutral' | 'green' | 'cyan' | 'purple';
+
+/**
+ * Kategorinin rengi. Hepsi mor olunca altınla gümüş aynı mor daire oluyordu
+ * — ne birbirinden ayrılıyorlardı ne de "altın" diyorlardı. Değer taşıyan
+ * kategoriler kendi rengini alır, gerisi markanın moru.
+ *
+ * Gümüş için ayrı bir renk simgesi yok: paletteki tonlar hep bir anlam
+ * taşıyor (yeşil = iyi, kırmızı = hızlı satış), gümüşe onlardan birini
+ * vermek yanlış sinyal olurdu. Nötr gri hem doğru hem de altının yanında
+ * gerçekten gümüş duruyor.
+ */
+export const CATEGORY_TONE: Record<AssetCategory, CategoryTone> = {
+  gold: 'gold',
+  silver: 'neutral',
+  jewelry: 'cyan',
+  watch: 'purple',
+  electronics: 'purple',
+  photography: 'purple',
+  vehicle: 'purple',
+  bicycle: 'purple',
+  furniture: 'purple',
+  collectible: 'purple',
+  property: 'purple',
+  currency: 'green',
+  crypto: 'gold',
+  other: 'purple',
+};
+
+export const CATEGORY_ICON: Record<AssetCategory, IoniconName> = {
+  gold: 'ellipse',
+  silver: 'ellipse-outline',
+  jewelry: 'diamond-outline',
+  watch: 'watch-outline',
+  electronics: 'phone-portrait-outline',
+  photography: 'camera-outline',
+  vehicle: 'car-outline',
+  bicycle: 'bicycle-outline',
+  furniture: 'bed-outline',
+  collectible: 'trophy-outline',
+  property: 'home-outline',
+  currency: 'cash-outline',
+  crypto: 'logo-bitcoin',
+  other: 'cube-outline',
 };
 
 /* ------------------------------------------------------------------ */

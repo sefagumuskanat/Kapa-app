@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, elevation, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { getAssetType } from '@/catalog';
 import { Asset, ValuationSnapshot } from '@/types';
-import { CATEGORY_EMOJI } from '@/content/vibes';
+import { CATEGORY_ICON, CATEGORY_TONE } from '@/content/vibes';
 import {
   CATEGORY_LABEL,
   CONDITION_LABEL,
@@ -37,8 +37,12 @@ export function AssetRow({ asset, valuation, onPress }: AssetRowProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={styles.iconBox}>
-        <Text style={styles.emoji}>{CATEGORY_EMOJI[asset.category]}</Text>
+      <View style={[styles.iconBox, { backgroundColor: TONE[CATEGORY_TONE[asset.category]].bg }]}>
+        <Ionicons
+          name={CATEGORY_ICON[asset.category]}
+          size={20}
+          color={TONE[CATEGORY_TONE[asset.category]].fg}
+        />
       </View>
 
       <View style={styles.body}>
@@ -76,6 +80,14 @@ function describeQuantity(asset: Asset): string {
   const symbol = getAssetType(asset.typeId)?.quote?.symbol;
   return `${formatQuantity(asset.quantity)} ${unitLabel(asset.unit, symbol)}`;
 }
+
+const TONE = {
+  gold: { fg: colors.gold, bg: colors.goldSoft },
+  green: { fg: colors.green, bg: colors.greenSoft },
+  cyan: { fg: colors.cyan, bg: colors.cyanSoft },
+  purple: { fg: colors.purple, bg: colors.purpleSoft },
+  neutral: { fg: colors.textMuted, bg: colors.skeleton },
+} as const;
 
 const styles = StyleSheet.create({
   row: {
