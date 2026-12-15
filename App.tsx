@@ -1,11 +1,11 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initAds } from '@/ads/mobileAds';
-import { BRAND } from '@/content/vibes';
+import { BrandMark } from '@/components/BrandMark';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { primeNotifications } from '@/services';
 import { AppProvider } from '@/store/AppContext';
@@ -69,11 +69,9 @@ export default function App() {
 function SplashPlaceholder() {
   return (
     <View style={styles.splash}>
-      <Text style={styles.splashEmoji}>🪙</Text>
-      {/* Marka yazı tipi henüz hazır değil; sistem fontuyla gösterilir. */}
-      <Text style={styles.splashWordmark}>{BRAND.name}</Text>
-      <Text style={styles.splashTagline}>{BRAND.tagline}</Text>
-      <ActivityIndicator color={colors.green} style={styles.splashSpinner} />
+      {/* Arma yol olarak çizilir; yazı tipi henüz hazır olmasa da doğru görünür. */}
+      <BrandMark size={120} />
+      <ActivityIndicator color={colors.gold} style={styles.splashSpinner} />
     </View>
   );
 }
@@ -87,13 +85,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     backgroundColor: colors.background,
   },
-  splashEmoji: { fontSize: 56, lineHeight: 68 },
-  splashWordmark: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  splashTagline: { color: colors.green, fontSize: 15 },
   splashSpinner: { marginTop: spacing.lg },
 });

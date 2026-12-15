@@ -10,6 +10,7 @@ import {
   Input,
   SectionTitle,
   BrandMark,
+  Wordmark,
 } from '@/components';
 import { Screen } from '@/components/Screen';
 import { BRAND } from '@/content/vibes';
@@ -17,7 +18,7 @@ import { findProfession, PROFESSIONS } from '@/data/professions';
 import type { RootStackParamList } from '@/navigation/types';
 import { authService } from '@/services';
 import { useApp } from '@/store/AppContext';
-import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Register'>;
 
@@ -67,8 +68,8 @@ export function RegisterScreen({}: Props) {
   return (
     <Screen title="Hoş geldin" subtitle="Üç soru, bitti">
       <View style={styles.brand}>
-        <BrandMark size={48} />
-        <Text style={styles.wordmark}>{BRAND.name}</Text>
+        <BrandMark size={72} />
+        <Wordmark size={19} style={styles.wordmark} />
         <Text style={[typography.caption, styles.tagline]}>{BRAND.tagline}</Text>
       </View>
 
@@ -246,14 +247,7 @@ export function ProfessionPicker({ visible, selected, onSelect, onClose }: Picke
 
 const styles = StyleSheet.create({
   brand: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
-  wordmark: {
-    fontFamily: fonts.display,
-    fontSize: 20,
-    lineHeight: 26,
-    letterSpacing: 4,
-    color: colors.text,
-    marginTop: spacing.sm,
-  },
+  wordmark: { marginTop: spacing.sm },
   tagline: { color: colors.textMuted },
 
   block: { gap: spacing.xs },

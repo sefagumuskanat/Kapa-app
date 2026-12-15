@@ -88,11 +88,6 @@ export const METAL_GLYPH_COLOR: Record<string, string | undefined> = {
   silver: '#A9A69E',
 };
 
-/** Marka arması: halka içinde "K". */
-export function BrandMark({ size = 52, onInk = false }: { size?: number; onInk?: boolean }) {
-  return <Crest size={size} text="K" onInk={onInk} />;
-}
-
 const EMOJI_ICON: Record<string, IconName> = {
   '🤑': 'cash-outline',
   '😎': 'glasses-outline',

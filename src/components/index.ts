@@ -1,6 +1,7 @@
 export { SectionTitle } from './SectionTitle';
 export { Card } from './Card';
-export { Crest, BrandMark, emojiIcon, METAL_GLYPH_COLOR } from './Crest';
+export { Crest, emojiIcon, METAL_GLYPH_COLOR } from './Crest';
+export { BrandMark, Wordmark } from './BrandMark';
 export { Button } from './Button';
 export { Chip } from './Chip';
 export { Input } from './Input';

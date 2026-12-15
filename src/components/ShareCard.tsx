@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { liralikAdamim, ShareLine } from '@/content/share';
+import { Wordmark } from './BrandMark';
 import { Crest } from './Crest';
 import { BRAND, KAPA_TIERS, KapaTier } from '@/content/vibes';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
@@ -37,7 +38,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
         {/* İç çerçeve: sertifika / davetiye kenarı gibi ince altın çizgi. */}
         <View pointerEvents="none" style={styles.frame} />
 
-        <Text style={[typography.label, styles.brandTop]}>{BRAND.name}</Text>
+        <Wordmark size={13} onInk />
 
         <View style={[styles.center, detailed && styles.centerDetailed]}>
           <Crest
@@ -130,7 +131,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.hairlineOnInk,
   },
-  brandTop: { color: colors.goldOnInk, letterSpacing: 4, fontSize: 11 },
 
   center: { alignItems: 'center', gap: spacing.sm, alignSelf: 'stretch' },
   centerDetailed: { gap: spacing.xs },

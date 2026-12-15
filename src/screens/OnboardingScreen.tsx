@@ -3,11 +3,11 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BrandMark, Button, Card, Crest, Disclaimer, ToggleRow } from '@/components';
+import { BrandMark, Button, Card, Crest, Disclaimer, ToggleRow, Wordmark } from '@/components';
 import { BRAND, RANK_PITCH } from '@/content/vibes';
 import type { RootStackParamList } from '@/navigation/types';
 import { useApp } from '@/store/AppContext';
-import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
@@ -73,8 +73,8 @@ export function OnboardingScreen({}: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brand}>
-          <BrandMark size={54} />
-          <Text style={styles.wordmark}>{BRAND.name}</Text>
+          <BrandMark size={84} />
+          <Wordmark size={25} style={styles.wordmark} />
           <Text style={[typography.subheading, styles.tagline]}>{BRAND.tagline}</Text>
           {step === 0 ? (
             <Text style={[typography.label, styles.expansion]}>
@@ -155,14 +155,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   brand: { gap: spacing.xs, alignItems: 'flex-start' },
-  wordmark: {
-    fontFamily: fonts.display,
-    fontSize: 27,
-    lineHeight: 34,
-    letterSpacing: 5,
-    color: colors.text,
-    marginTop: spacing.md,
-  },
+  wordmark: { marginTop: spacing.md },
   tagline: { color: colors.textMuted },
   expansion: { color: colors.gold, marginTop: spacing.sm },
 

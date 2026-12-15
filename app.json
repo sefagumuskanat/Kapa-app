@@ -25,7 +25,8 @@
       "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#160E27"
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#14120F"
       },
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
