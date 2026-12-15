@@ -37,6 +37,9 @@ export function SmartAddScreen({ navigation }: Props) {
   const [draft, setDraft] = useState<PurchaseDraft | null>(null);
   /** Alım son üç gün içinde mi — öyleyse bugünkü değeri de ödenenle doldururuz. */
   const [fresh, setFresh] = useState(false);
+  /** Okuyucudan gelen ham yazı; "ne okudun?" diye bakmak isteyene. Saklanmaz. */
+  const [rawText, setRawText] = useState('');
+  const [rawOpen, setRawOpen] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(!ocrAvailable);
   const [pasted, setPasted] = useState('');
 
@@ -62,6 +65,8 @@ export function SmartAddScreen({ navigation }: Props) {
 
   const accept = (lines: string | string[]) => {
     const next = parsePurchaseText(lines);
+    setRawText(Array.isArray(lines) ? lines.join('\n') : lines);
+    setRawOpen(false);
     if (!draftHasAnything(next)) {
       setDraft(null);
       setStatus({
@@ -254,6 +259,23 @@ export function SmartAddScreen({ navigation }: Props) {
               Daha hiçbir şey kaydedilmedi. Sonraki ekranda hepsini görüp düzeltebilir, eksik
               olanı yazabilir, istemediğini silebilirsin. “Ekle” demeden eklenmez.
             </Text>
+
+            {rawText ? (
+              <View>
+                <Text
+                  accessibilityRole="button"
+                  onPress={() => setRawOpen((open) => !open)}
+                  style={[typography.caption, styles.rawToggle]}
+                >
+                  {rawOpen ? 'Okunan yazıyı gizle' : 'Okunan yazıyı göster'}
+                </Text>
+                {rawOpen ? (
+                  <Text selectable style={[typography.caption, styles.rawText]}>
+                    {rawText}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
           </Card>
 
           {existing && prefill ? (
@@ -321,6 +343,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted },
   warning: { color: colors.gold },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  rawToggle: { color: colors.green, fontWeight: '700', paddingVertical: 6 },
+  rawText: { color: colors.textMuted, marginTop: 4 },
   messageCard: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
   messageText: { flex: 1, color: colors.text },
   pasteInput: { minHeight: 120, textAlignVertical: 'top' },
