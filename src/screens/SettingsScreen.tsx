@@ -147,7 +147,7 @@ export function SettingsScreen({}: Props) {
         <ToggleRow
           icon="podium-outline"
           title="Sıralamaya katıl"
-          description="Sadece toplamının hangi aralıkta olduğu, uydurma bir adla gider."
+          description="Toplamının hangi basamakta olduğunu gösterir. Telefonda hesaplanır, hiçbir şey gönderilmez."
           value={consent.granted}
           onValueChange={(value) => void setRankConsent(value)}
         />

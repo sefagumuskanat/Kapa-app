@@ -1060,6 +1060,34 @@ async function fetchTextWithHeaders(
 }
 
 /**
+ * FİYAT İSTEĞİ ASLA ÖNBELLEKTEN CEVAPLANMAZ.
+ *
+ * Truncgil yanıtına `cache-control: max-age=315360000` (10 YIL) koyuyor.
+ * Android'de React Native'in ağ katmanı (OkHttp) yanıtları diske
+ * önbelleğe alıyor ve bu başlığa uyuyor: ilk indirilen fiyat listesi on yıl
+ * "taze" sayılıp bir daha ağa hiç çıkılmıyordu. Sonuç emülatörde ölçüldü:
+ * Bitcoin (CoinGecko, 30 sn önbellek) güncellenirken altın ve dolar ilk
+ * açılıştaki fiyatta donuyor, uçak modunda bile "canlı · 1 dk önce" diye
+ * görünüyordu.
+ *
+ *  - Telefonda: istek başlığı `Cache-Control: no-cache, no-store`. OkHttp
+ *    bu başlığı görünce önbelleğe bakmaz ve yanıtı saklamaz.
+ *  - Tarayıcıda: `cache: 'no-store'`. Başlık yerine bu, çünkü özel istek
+ *    başlığı CORS ön kontrolü tetikler ve sağlayıcı izin vermeyebilir.
+ */
+export function freshRequest(
+  extraHeaders: Record<string, string> | undefined,
+  isWeb: boolean = typeof document !== 'undefined',
+): { headers: Record<string, string>; cache?: 'no-store' } {
+  const headers: Record<string, string> = {
+    accept: 'application/json, text/xml, */*',
+    ...extraHeaders,
+  };
+  if (isWeb) return { headers, cache: 'no-store' };
+  return { headers: { ...headers, 'cache-control': 'no-cache, no-store', pragma: 'no-cache' } };
+}
+
+/**
  * Süre sınırı GÖVDEYİ DE kapsar. Eskiden sayaç başlıklar gelince
  * duruyordu; gövdeyi yarıda bırakan bir sunucu isteği sonsuza kadar
  * askıda tutabiliyordu ve değerleme ekranı "hesaplanıyor"da kalıyordu.
@@ -1080,7 +1108,7 @@ async function fetchWithTimeout<T>(
   const work = (async () => {
     const response = await fetch(url, {
       signal: controller.signal,
-      headers: { accept: 'application/json, text/xml, */*', ...extraHeaders },
+      ...freshRequest(extraHeaders),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return read(response);

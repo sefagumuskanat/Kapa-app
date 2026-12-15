@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  freshRequest,
   GramhaneClient,
   LivePriceFeed,
   TcmbFxClient,
@@ -315,5 +316,41 @@ describe('ana sayfadaki kaynak yazısı', () => {
     const text = describeValuationSources([snapshot('stale-price'), snapshot('user-declared')]);
     expect(text).toContain('eski fiyat');
     expect(text).toContain('senin girdiklerin');
+  });
+});
+
+describe('fiyat isteği önbellekten cevaplanmaz', () => {
+  /**
+   * Truncgil yanıtına 10 yıllık önbellek süresi koyuyor; Android bunu
+   * dinleyip altın ve doları ilk açılıştaki fiyatta donduruyordu.
+   */
+  it('telefonda önbelleği atlatan başlıkla gider', () => {
+    const request = freshRequest({ 'user-agent': 'KAPAMETRE/1.0' }, false);
+    expect(request.headers['cache-control']).toBe('no-cache, no-store');
+    expect(request.headers.pragma).toBe('no-cache');
+    expect(request.headers['user-agent']).toBe('KAPAMETRE/1.0');
+    expect(request.cache).toBeUndefined();
+  });
+
+  it('tarayıcıda özel başlık yerine fetch seçeneği kullanır (CORS ön kontrolü olmasın)', () => {
+    const request = freshRequest(undefined, true);
+    expect(request.cache).toBe('no-store');
+    expect(request.headers['cache-control']).toBeUndefined();
+  });
+
+  it('gerçek istekte başlık gerçekten gönderilir', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ bitcoin: { try: 2_300_000 } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const net = fakeNetwork();
+    const feed = feedWith(net, memoryStore().memory);
+
+    await feed.getQuote('crypto', 'BTC');
+
+    const init = fetchMock.mock.calls[0][1] as { headers: Record<string, string> };
+    expect(init.headers['cache-control']).toBe('no-cache, no-store');
+    vi.unstubAllGlobals();
   });
 });
