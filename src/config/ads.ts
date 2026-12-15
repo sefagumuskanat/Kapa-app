@@ -55,3 +55,18 @@ export const NON_PERSONALIZED_ONLY = true;
 
 /** Reklam SDK'sı yalnızca gerçek cihazda var; web dışa aktarımında yok. */
 export const ADS_SUPPORTED = Platform.OS === 'android' || Platform.OS === 'ios';
+
+/**
+ * Uygulama açılır açılmaz tam ekran geçiş reklamı: KAPALI.
+ *
+ * AdMob kuralı geçiş reklamını yalnızca içerik arasındaki doğal geçişlere
+ * koymaya izin veriyor; "uygulama yüklenirken ve çıkarken geçiş reklamı
+ * koymayın" diyor ve açılış anı için ayrı bir biçim ("uygulama açılış
+ * reklamı") öneriyor. Açılışta geçiş reklamı göstermek hesabın
+ * kısıtlanmasına kadar gidebilen bir ihlal.
+ *
+ * Ekleme ve paylaşım öncesindeki geçiş reklamları yerinde: onlar gerçek
+ * geçiş anları. Açılışta reklam geri istenirse doğrusu AdMob'da bir
+ * "uygulama açılış" birimi açıp onu kullanmak; bu bayrağı açmak değil.
+ */
+export const LAUNCH_INTERSTITIAL_ENABLED = false;

@@ -74,7 +74,7 @@ export const PREMIUM_FEATURES: { key: PremiumFeature; title: string; description
   {
     key: 'ad-free',
     title: 'Reklam yok',
-    description: 'Açılışta, eklerken, paylaşırken çıkan reklamların hepsi kapanır.',
+    description: 'Eklerken ve paylaşırken çıkan reklamların hepsi kapanır.',
   },
 ];
 

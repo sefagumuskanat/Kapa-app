@@ -22,6 +22,7 @@ import {
  AdOverlay, Button } from '@/components';
 import { Screen } from '@/components/Screen';
 import type { DonutSlice } from '@/components';
+import { LAUNCH_INTERSTITIAL_ENABLED } from '@/config/ads';
 import type { RootStackParamList, TabParamList } from '@/navigation/types';
 import { describeValuationSources, rankService } from '@/services';
 import { useApp } from '@/store/AppContext';
@@ -69,8 +70,10 @@ export function HomeScreen({ navigation }: Props) {
   } = useApp();
 
   const [rank, setRank] = useState<RankResult | null>(null);
-  // Açılışta bir kez reklam; premium'da AdOverlay kendini atlar.
-  const [openAdVisible, setOpenAdVisible] = useState(!appOpenAdConsumed);
+  // Açılış reklamı AdMob kuralı gereği kapalı (bkz. LAUNCH_INTERSTITIAL_ENABLED).
+  const [openAdVisible, setOpenAdVisible] = useState(
+    LAUNCH_INTERSTITIAL_ENABLED && !appOpenAdConsumed,
+  );
   // Paylaşımdan önce reklam.
   const [shareAdVisible, setShareAdVisible] = useState(false);
 
