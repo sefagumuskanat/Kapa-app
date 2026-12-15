@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
@@ -30,6 +30,18 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
   const [creative, setCreative] = useState<AdCreative | null>(null);
   const [remaining, setRemaining] = useState(0);
 
+  /**
+   * onFinished her çizimde yeni bir fonksiyon olarak geliyor. Aşağıdaki
+   * effect ona bağlıyken, reklam yüklenirken ana sayfa her yeniden
+   * çizildiğinde (fiyatlar geldi, sıralama hesaplandı…) reklam baştan
+   * isteniyordu: aynı açılışta birkaç reklam isteği, bazen üst üste iki
+   * reklam. Son hâlini ref'te tutup effect'i yalnızca görünürlüğe bağlıyoruz.
+   */
+  const finishRef = useRef(onFinished);
+  useEffect(() => {
+    finishRef.current = onFinished;
+  });
+
   useEffect(() => {
     if (!visible) {
       setCreative(null);
@@ -40,7 +52,7 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
       if (!active) return;
       if (!result) {
         // Premium: reklam yok, akış kesintisiz devam etsin.
-        onFinished();
+        finishRef.current();
         return;
       }
 
@@ -62,7 +74,7 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
           offLoaded();
           offClosed();
           offError();
-          if (active) onFinished();
+          if (active) finishRef.current();
         });
         const offError = ad.addAdEventListener(AdEventType.ERROR, () => {
           offLoaded();
@@ -82,7 +94,7 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
     return () => {
       active = false;
     };
-  }, [visible, slot, isPremium, onFinished]);
+  }, [visible, slot, isPremium]);
 
   // Geri sayım
   useEffect(() => {

@@ -138,6 +138,17 @@ export function HomeScreen({ navigation }: Props) {
   if (status === 'empty' || assets.length === 0) {
     return (
       <Screen title={BRAND.name} subtitle={BRAND.tagline} offline={offline}>
+        {/* Liste bozuk kayıt yüzünden boşsa bunu söylemeden "boş" demek olmaz. */}
+        {migrationNotice?.unreadable ? (
+          <Card style={styles.migrationCard}>
+            <SectionTitle icon="alert-circle-outline" tone="cyan">Kayıtlı listen okunamadı</SectionTitle>
+            <Text style={[typography.caption, styles.migrationText]}>
+              Telefondaki kayıt bozuk çıktı, o yüzden liste boş açıldı. Bozuk kaydı silmedik;
+              telefonda yedek olarak duruyor.
+            </Text>
+            <Button label="Tamam" onPress={dismissMigrationNotice} variant="secondary" fullWidth />
+          </Card>
+        ) : null}
         <EmptyState
           emoji={EMPTY.home.emoji}
           title={EMPTY.home.title}
@@ -265,6 +276,9 @@ export function HomeScreen({ navigation }: Props) {
               : ''}
             {migrationNotice.dropped > 0
               ? ` ${migrationNotice.dropped} kayıt okunamadı ve listeden çıkarıldı, kusura bakma.`
+              : ''}
+            {migrationNotice.unreadable
+              ? ' Kayıtlı listen okunamadı, o yüzden liste boş açıldı. Bozuk kaydı silmedik; telefonda yedek olarak duruyor.'
               : ''}
           </Text>
           <Button label="Tamam" onPress={dismissMigrationNotice} variant="secondary" fullWidth />

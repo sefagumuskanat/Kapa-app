@@ -126,10 +126,16 @@ export const SILVER_PURITY_OPTIONS: FieldOption[] = [
   { value: '900', label: '900', factor: 0.9 },
 ];
 
-/** Sikkelerde eski tarih biraz daha ağır basar. */
+/**
+ * Eski tarihli sikke yeni tarihliden biraz UCUZDUR (Kapalıçarşı'da ölçülen
+ * fark: çeyrek yeni 9.475 ₺, eski 9.354 ₺ → %1,3). Burada eskiden 1,02
+ * yazıyordu; yani bağlantı yokken eski tarihli sikke yenisinden %2 pahalı
+ * gösteriliyordu — canlı fiyatın tam tersi yönde. Bu çarpan yalnızca canlı
+ * sikke fiyatı okunamayıp gram hesabına düşüldüğünde kullanılır.
+ */
 export const MINT_DATE_OPTIONS: FieldOption[] = [
   { value: 'yeni', label: 'Yeni tarih', factor: 1 },
-  { value: 'eski', label: 'Eski tarih', factor: 1.02 },
+  { value: 'eski', label: 'Eski tarih', factor: 0.987 },
 ];
 
 export const CONDITION_FIELD: FieldDef = {

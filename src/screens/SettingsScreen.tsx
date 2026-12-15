@@ -45,7 +45,6 @@ export function SettingsScreen({}: Props) {
   } = useApp();
 
   const [busy, setBusy] = useState(false);
-  const encryption = privacyService.getEncryptionStatus();
   const inventory = privacyService.getDataInventory();
 
   const confirmDeleteAll = () => {
@@ -162,21 +161,32 @@ export function SettingsScreen({}: Props) {
           }
           onPress={() => root.navigate('Paywall', { source: 'settings-ads' })}
         />
-        <ToggleRow
-          icon="finger-print-outline"
-          title="Parmak izi kilidi"
-          description="Meraklı gözlere karşı. (Demoda taklidini yapıyoruz)"
-          value={preferences.biometricLockEnabled}
-          onValueChange={toggleBiometric}
-          disabled={busy}
-        />
-        <ToggleRow
-          icon="pulse-outline"
-          title="Anonim hata raporu"
-          description="Uygulama çökerse haberimiz olsun diye. Neyin olduğu asla gitmez."
-          value={preferences.anonymousDiagnosticsEnabled}
-          onValueChange={(value) => void updatePreferences({ anonymousDiagnosticsEnabled: value })}
-        />
+        {/*
+          Parmak izi kilidi ve hata raporu henüz YAPILMADI: düğmeler bir tercihi
+          kaydediyor ama ne uygulama kilitleniyor ne de bir rapor gidiyor.
+          Çalışmayan bir kilidi mağaza sürümünde göstermek, kullanıcıya
+          olmayan bir koruma vaat etmek olur. Yalnızca deneme kurulumunda
+          görünürler.
+        */}
+        {DEMO_BUILD ? (
+          <>
+            <ToggleRow
+              icon="finger-print-outline"
+              title="Parmak izi kilidi"
+              description="Henüz çalışmıyor; denemede yalnızca düğmesi var."
+              value={preferences.biometricLockEnabled}
+              onValueChange={toggleBiometric}
+              disabled={busy}
+            />
+            <ToggleRow
+              icon="pulse-outline"
+              title="Anonim hata raporu"
+              description="Henüz çalışmıyor; hiçbir rapor gönderilmiyor."
+              value={preferences.anonymousDiagnosticsEnabled}
+              onValueChange={(value) => void updatePreferences({ anonymousDiagnosticsEnabled: value })}
+            />
+          </>
+        ) : null}
       </Section>
 
       <Card style={styles.card}>
@@ -198,25 +208,17 @@ export function SettingsScreen({}: Props) {
       </Card>
 
       <Card style={styles.card}>
-        <SectionTitle icon="lock-closed-outline" tone="green">Şifreleme</SectionTitle>
-        <View style={styles.metaRow}>
-          <Text style={[typography.body, styles.muted]}>Algoritma</Text>
-          <Text style={[typography.bodyStrong, styles.metaValue]}>{encryption.algorithm}</Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Text style={[typography.body, styles.muted]}>Anahtar</Text>
-          <Text style={[typography.bodyStrong, styles.metaValue]}>{encryption.keyLocation}</Text>
-        </View>
-        {encryption.isStub ? (
-          <Text style={[typography.caption, styles.warning]}>
-Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefonun kendi güvenli deposu kullanılacak. Şimdilik telefonunu birine verirken dikkat et.
-          </Text>
-        ) : null}
+        <SectionTitle icon="lock-closed-outline" tone="green">Kayıtların nasıl korunuyor</SectionTitle>
+        <Text style={[typography.caption, styles.warning]}>
+          Dürüst olalım: kayıtların telefonunda, uygulamanın kendi alanında duruyor ve düz yazı
+          olarak saklanmıyor, ama bu gerçek bir şifreleme değil. Asıl koruman telefonunun ekran
+          kilidi. Telefonunu birine verirken dikkat et.
+        </Text>
       </Card>
 
       <Section
         title="Fiyat hatırlatması"
-        footer="Altın ve gümüşü biz takip ediyoruz. Ev, arsa, pırlanta, araba gibi kalemlerin fiyatını sen giriyorsun — o yüzden ara ara dürtüyoruz. Kapatılmıyor, sadece sıklığı değişiyor."
+        footer="Premium'da altını, dövizi ve kriptoyu biz takip ediyoruz. Kendi girdiğin fiyatlar ise zamanla eskir — o yüzden ara ara dürtüyoruz. Kapatılmıyor, sadece sıklığı değişiyor."
       >
         {(Object.keys(FREQUENCY_LABEL) as (keyof typeof FREQUENCY_LABEL)[]).map((key) => (
           <ActionRow

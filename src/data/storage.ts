@@ -166,6 +166,24 @@ function deobfuscate(envelope: string, key: string): string {
   return out;
 }
 
+/**
+ * "Kayıt yok" ile "kayıt var ama okunamadı" aynı şey değildir.
+ *  - unavailable: depoya şu an ulaşılamadı (geçici olabilir, tekrar denenir)
+ *  - corrupt    : kayıt duruyor ama çözülemiyor
+ */
+export class StorageReadError extends Error {
+  constructor(
+    public readonly reason: 'unavailable' | 'corrupt',
+    key: string,
+  ) {
+    super(reason === 'corrupt' ? `"${key}" kaydı bozuk` : `"${key}" kaydına ulaşılamadı`);
+    this.name = 'StorageReadError';
+  }
+}
+
+/** Okunamayan kaydın kenara alındığı anahtarın eki. */
+export const CORRUPT_SUFFIX = '.bozuk';
+
 export class ObfuscatedLocalStore {
   constructor(
     private adapter: SecureStoreAdapter = new AsyncStorageAdapter(),
@@ -186,6 +204,36 @@ export class ObfuscatedLocalStore {
       return JSON.parse(deobfuscate(raw, this.obfuscationKey)) as T;
     } catch {
       return fallback;
+    }
+  }
+
+  /**
+   * Kullanıcının asıl verisi (varlık listesi) için okuma.
+   *
+   * `read()` her hatada varsayılanı döner; liste için bu tehlikeli: depo bir
+   * anlığına okunamazsa uygulama boş listeyle açılıyor, kullanıcı tek bir
+   * kalem eklediğinde de o boş liste gerçek listenin ÜZERİNE yazılıyordu.
+   * Burada kayıt gerçekten yoksa varsayılan döner; okunamadıysa hata atılır
+   * ve çağıran taraf üzerine yazmaz. Bozuk kayıt, silinmeden önce
+   * `<anahtar>.bozuk` adıyla kenara alınır.
+   */
+  async readStrict<T>(key: string, fallback: T): Promise<T> {
+    let raw: string | null;
+    try {
+      raw = await this.adapter.getItem(this.scoped(key));
+    } catch {
+      throw new StorageReadError('unavailable', key);
+    }
+    if (raw == null) return fallback;
+    try {
+      return JSON.parse(deobfuscate(raw, this.obfuscationKey)) as T;
+    } catch {
+      try {
+        await this.adapter.setItem(this.scoped(`${key}${CORRUPT_SUFFIX}`), raw);
+      } catch {
+        /* yedeklenemese de asıl kayda dokunmuyoruz */
+      }
+      throw new StorageReadError('corrupt', key);
     }
   }
 
@@ -219,6 +267,8 @@ export const STORAGE_KEYS = {
   onboarding: 'onboarding',
   profile: 'profile',
   reminders: 'reminders',
+  /** Son bilinen piyasa fiyatları — kişisel veri değil, bağlantı yokken kullanılır. */
+  priceCache: 'price-cache',
 } as const;
 
 export const localStore = new ObfuscatedLocalStore();

@@ -49,16 +49,40 @@ export function pickNudge() {
   return NUDGES[Math.floor(Math.random() * NUDGES.length)];
 }
 
+/**
+ * Bir sonraki bildirimin ne zaman atılacağı.
+ *
+ *  - none   : bayatlayabilecek kalem yok, bildirim kurulmaz
+ *  - at     : ilk kalemin bayatlayacağı an
+ *  - overdue: bayat kalem zaten var; sıklık kadar sonra bir daha hatırlat
+ */
+export type ReminderPlan = { kind: 'none' } | { kind: 'overdue' } | { kind: 'at'; at: string };
+
 export interface IReminderService {
   getSettings(): Promise<ReminderSettings>;
   setFrequency(frequency: ReminderFrequency): Promise<ReminderSettings>;
   markPrompted(): Promise<ReminderSettings>;
-  /** Elle güncellenmesi gereken ve süresi geçmiş varlıklar. */
-  findStaleAssets(assets: Asset[], settings: ReminderSettings): Asset[];
+  /**
+   * Elle güncellenmesi gereken ve süresi geçmiş varlıklar. Kullanıcı şeridi
+   * kapattıysa bir sıklık süresi boyunca boş döner.
+   */
+  findStaleAssets(
+    assets: Asset[],
+    settings: ReminderSettings,
+    isPremium?: boolean,
+    now?: number,
+  ): Asset[];
   /** Bir varlık elle mi fiyatlanıyor (yani bayatlar mı)? */
-  isManuallyPriced(asset: Asset): boolean;
+  isManuallyPriced(asset: Asset, isPremium?: boolean): boolean;
+  /** Bildirimin ne zaman atılacağını varlıklardan çıkarır. */
+  planNext(
+    assets: Asset[],
+    settings: ReminderSettings,
+    isPremium?: boolean,
+    now?: number,
+  ): ReminderPlan;
   /** Yerel bildirimi planlar. Ortam desteklemiyorsa sessizce false döner. */
-  schedule(settings: ReminderSettings): Promise<boolean>;
+  schedule(settings: ReminderSettings, plan: ReminderPlan): Promise<boolean>;
   cancelAll(): Promise<void>;
 }
 
@@ -71,7 +95,7 @@ class ReminderServiceImpl implements IReminderService {
     const current = await this.getSettings();
     const next = { ...current, frequency };
     await localStore.write(STORAGE_KEYS.reminders, next);
-    await this.schedule(next);
+    // Bildirimi AppContext yeniden kurar: ne zaman atılacağı varlıklara bağlı.
     return next;
   }
 
@@ -90,33 +114,92 @@ class ReminderServiceImpl implements IReminderService {
    * TÜFE'den yeniden üretildiği için bayatlamaz ve "şu değeri güncellemedin"
    * demek yanlış olur — ortada onun girdiği bir değer yok.
    *
-   * `metal` ve `quote` canlı fiyatlı: premium'da hiç bayatlamaz, ücretsiz
-   * kademede ise kullanıcının girdiği değer üzerinden bayatlar.
+   * `metal` ve `quote` canlı fiyatlı: premium'da hiç bayatlamaz (değer her
+   * hesaplamada piyasadan gelir, kullanıcının girdiği rakam kullanılmaz),
+   * ücretsiz kademede ise kullanıcının girdiği değer üzerinden bayatlar.
+   * Eskiden premium'a bakılmıyordu; altını canlı fiyatla değerlenen premium
+   * kullanıcıya "fiyatını güncellemedin" deniyordu.
    */
-  isManuallyPriced(asset: Asset): boolean {
+  isManuallyPriced(asset: Asset, isPremium = false): boolean {
     const type = getAssetType(asset.typeId);
     if (type == null) return false;
+    const autoPriced = type.pricing === 'metal' || type.pricing === 'quote';
+    if (autoPriced && isPremium) return false;
     const hasOwnValue =
       (asset.declaredSaleValue != null && asset.declaredSaleValue > 0) ||
       (asset.manualPrices != null && asset.manualPrices.normal > 0);
     return hasOwnValue;
   }
 
-  findStaleAssets(assets: Asset[], settings: ReminderSettings): Asset[] {
+  /** Kalemin bayatlayacağı an (ms); elle fiyatlanmıyorsa null. */
+  private staleAt(asset: Asset, settings: ReminderSettings, isPremium: boolean): number | null {
+    if (!this.isManuallyPriced(asset, isPremium)) return null;
+    const then = new Date(asset.valueUpdatedAt ?? asset.updatedAt).getTime();
+    if (Number.isNaN(then)) return null;
+    return then + FREQUENCY_DAYS[settings.frequency] * 86_400_000;
+  }
+
+  findStaleAssets(
+    assets: Asset[],
+    settings: ReminderSettings,
+    isPremium = false,
+    now: number = Date.now(),
+  ): Asset[] {
+    /**
+     * Şeridi kapatan kullanıcıya bir sıklık süresi boyunca bir daha
+     * gösterilmez. Eskiden kapatma anı kaydediliyor ama hiç okunmuyordu:
+     * çarpıya basınca şerit bir sonraki çizimde geri geliyordu.
+     */
     const limitMs = FREQUENCY_DAYS[settings.frequency] * 86_400_000;
-    const now = Date.now();
+    const dismissedAt = settings.lastPromptedAt ? new Date(settings.lastPromptedAt).getTime() : NaN;
+    if (Number.isFinite(dismissedAt) && now >= dismissedAt && now - dismissedAt < limitMs) {
+      return [];
+    }
     return assets.filter((asset) => {
-      if (!this.isManuallyPriced(asset)) return false;
-      const ref = asset.valueUpdatedAt ?? asset.updatedAt;
-      const then = new Date(ref).getTime();
-      if (Number.isNaN(then)) return false;
-      return now - then >= limitMs;
+      const at = this.staleAt(asset, settings, isPremium);
+      return at != null && now >= at;
     });
   }
 
-  async schedule(settings: ReminderSettings): Promise<boolean> {
+  planNext(
+    assets: Asset[],
+    settings: ReminderSettings,
+    isPremium = false,
+    now: number = Date.now(),
+  ): ReminderPlan {
+    let earliest: number | null = null;
+    for (const asset of assets) {
+      const at = this.staleAt(asset, settings, isPremium);
+      if (at == null) continue;
+      if (at <= now) return { kind: 'overdue' };
+      if (earliest == null || at < earliest) earliest = at;
+    }
+    return earliest == null ? { kind: 'none' } : { kind: 'at', at: new Date(earliest).toISOString() };
+  }
+
+  /**
+   * Bildirimi kalemlerin gerçekten bayatlayacağı güne kurar.
+   *
+   * Eskiden "şu andan itibaren N gün" diye tekrarlayan bir sayaç kuruluyor
+   * ve uygulama her açıldığında sıfırlanıyordu. İki sorunu vardı: uygulamayı
+   * sıklıktan daha sık açan kullanıcıya bildirim hiç gelmiyordu, ve elle
+   * fiyatlanan tek kalemi olmayan kullanıcıya "fiyatların bayatladı" diye
+   * doğru olmayan bir bildirim gidiyordu.
+   */
+  async schedule(settings: ReminderSettings, plan: ReminderPlan): Promise<boolean> {
     const notifications = await loadNotifications();
     if (!notifications) return false;
+
+    // Bayatlayacak bir şey yoksa bildirim de, izin sorusu da yok.
+    if (plan.kind === 'none') {
+      await this.cancelAll();
+      return false;
+    }
+
+    const periodMs = FREQUENCY_DAYS[settings.frequency] * 86_400_000;
+    const target = plan.kind === 'at' ? new Date(plan.at).getTime() : Date.now() + periodMs;
+    // Geçmişe ya da hemen şimdiye kurulmasın.
+    const fireAt = new Date(Math.max(target, Date.now() + 60_000));
 
     try {
       const permission = await notifications.getPermissionsAsync();
@@ -148,9 +231,8 @@ class ReminderServiceImpl implements IReminderService {
       await notifications.scheduleNotificationAsync({
         content: { title: nudge.title, body: nudge.body },
         trigger: {
-          type: 'timeInterval',
-          seconds: FREQUENCY_DAYS[settings.frequency] * 86_400,
-          repeats: true,
+          type: 'date',
+          date: fireAt,
           ...(Platform.OS === 'android' ? { channelId: REMINDER_CHANNEL_ID } : {}),
         },
       });

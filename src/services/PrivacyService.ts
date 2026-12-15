@@ -75,44 +75,57 @@ class LocalPrivacyService implements IPrivacyService {
 
   getEncryptionStatus() {
     return {
-      algorithm: 'AES-GCM (yer tutucu)',
-      keyLocation: 'Cihaz keystore (stub)',
-      // Dürüstlük kuralı: stub olduğunu kullanıcıdan gizlemeyiz.
+      // Gerçek şifreleme yok; depo yalnızca düz metin okunmasın diye perdeli.
+      algorithm: 'Yok (yalnızca perdeleme)',
+      keyLocation: 'Yok',
       isStub: true,
     };
   }
 
+  /**
+   * Ekranda "neyin nerede duruyor" diye gösterilen liste. Buradaki her cümle
+   * uygulamanın GERÇEKTE yaptığı şeyi söylemeli: eskiden "şifreli depo",
+   * "sunucuya takma kimlik gönderilir" gibi, olmayan şeyleri anlatıyordu.
+   */
   getDataInventory(): DataInventoryEntry[] {
     return [
       {
         key: 'assets',
-        label: 'Varlıklar ve edinim partileri',
+        label: 'Varlıkların ve alımların',
         location: 'device',
-        description: 'Şifreli yerel depoda tutulur, hiçbir zaman gönderilmez.',
+        description: 'Telefonunda durur, hiçbir yere gönderilmez. Sunucumuz yok.',
       },
       {
         key: 'account',
         label: 'Hesap bilgilerin',
         location: 'device',
-        description: 'Ad, doğum yılı ve meslek. E-posta hiç istenmiyor; cihazda kalır.',
+        description: 'Ad, doğum yılı ve meslek. E-posta hiç istenmiyor; telefonunda kalır.',
       },
       {
-        key: 'priceQuery',
-        label: 'Fiyat sorgusu',
-        location: 'server',
-        description: 'Yalnızca kategori, birim ve para birimi gönderilir.',
+        key: 'smartAdd',
+        label: 'Akıllı eklemedeki görsel',
+        location: 'device',
+        description: 'Yazı telefonda okunur. Görsel saklanmaz, hiçbir yere gönderilmez.',
       },
       {
         key: 'rank',
-        label: 'Sıralama katılımı',
+        label: 'Sıralama',
+        location: 'device',
+        description: 'Telefonunda hesaplanır; başkalarıyla karşılaştırma yok, hiçbir şey gönderilmez.',
+      },
+      {
+        key: 'priceQuery',
+        label: 'Fiyat listeleri',
         location: 'server',
-        description: 'Rıza verilirse takma kimlik + Normal Satış kovası gönderilir.',
+        description:
+          'Altın, döviz ve kripto fiyatları herkese açık servislerden indirilir. Neyin olduğu ya da ne kadar olduğu gönderilmez.',
       },
       {
         key: 'ads',
         label: 'Reklam',
         location: 'server',
-        description: 'Bağlam dışı; varlık verisiyle hedefleme yapılmaz.',
+        description:
+          'Reklamları Google gösterir ve bunun için cihaz bilgisi alır. Kişiselleştirme kapalı; neyin olduğu reklama gitmez.',
       },
     ];
   }

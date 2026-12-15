@@ -1,3 +1,4 @@
+import { localStore, STORAGE_KEYS } from '@/data/storage';
 import { Currency, MetalKind, ValuationSource } from '@/types';
 
 /**
@@ -71,7 +72,34 @@ export interface PriceQuote {
   currency: Currency;
   source: ValuationSource;
   isLive: boolean;
+  /**
+   * Canlı değilse fiyat nereden geldi:
+   *  - 'last-known': bu telefonun daha önce canlı olarak aldığı son fiyat
+   *  - 'reference' : uygulamayla birlikte gelen sabit tablo
+   * Canlı fiyatta boş kalır.
+   */
+  freshness?: 'last-known' | 'reference';
 }
+
+/** Son bilinen fiyatın saklanan hâli. */
+export interface StoredQuote {
+  unitPrice: number;
+  /** Fiyatı veren kaynağın adı ("Piyasa fiyatı (Truncgil)" gibi). */
+  label: string;
+  /** Fiyatın canlı olarak alındığı an, ISO-8601. */
+  timestamp: string;
+}
+
+/** Son bilinen fiyatların kalıcı deposu; testte bellekle değiştirilir. */
+export interface QuoteMemory {
+  load(): Promise<Record<string, StoredQuote>>;
+  save(all: Record<string, StoredQuote>): Promise<void>;
+}
+
+const diskQuoteMemory: QuoteMemory = {
+  load: () => localStore.read<Record<string, StoredQuote>>(STORAGE_KEYS.priceCache, {}),
+  save: (all) => localStore.write(STORAGE_KEYS.priceCache, all),
+};
 
 export interface IPriceFeed {
   /** 1 gram saf madenin TL fiyatı. */
@@ -172,8 +200,8 @@ interface CacheEntry<T> {
 
 function referenceSource(): ValuationSource {
   return {
-    kind: 'metal-price',
-    label: 'Demo referans fiyatı (canlı bağlantı yok)',
+    kind: 'stale-price',
+    label: 'Kayıtlı eski fiyat (bağlantı yok)',
     timestamp: REFERENCE_TIME,
   };
 }
@@ -221,6 +249,7 @@ class MockPriceFeed implements IPriceFeed {
       currency: 'TRY',
       source: referenceSource(),
       isLive: false,
+      freshness: 'reference',
     };
   }
 
@@ -243,11 +272,12 @@ class MockPriceFeed implements IPriceFeed {
         unitPrice: 0,
         currency: 'TRY',
         source: {
-          kind: 'metal-price',
+          kind: 'stale-price',
           label: `${symbol} için fiyat bulunamadı`,
           timestamp: REFERENCE_TIME,
         },
         isLive: false,
+        freshness: 'reference',
       };
     }
 
@@ -256,6 +286,7 @@ class MockPriceFeed implements IPriceFeed {
       currency: 'TRY',
       source: referenceSource(),
       isLive: false,
+      freshness: 'reference',
     };
   }
 
@@ -681,11 +712,30 @@ export class LivePriceFeed implements IPriceFeed {
   private cryptoCache: CacheEntry<Record<string, number>> | null = null;
   private cryptoInFlight: Promise<Record<string, number> | null> | null = null;
 
+  /**
+   * SON BİLİNEN FİYATLAR.
+   *
+   * Eskiden bağlantı koptuğu an doğrudan uygulamayla gelen sabit tabloya
+   * düşüyorduk. O tablo derleme gününde donmuş; uygulama aylarca telefonda
+   * kalınca, metroda bir anlık bağlantı kopması bile kullanıcının altınını
+   * aylar önceki fiyatla gösteriyordu — üstelik bir dakika önce canlı fiyatı
+   * almış olmamıza rağmen.
+   *
+   * Artık her başarılı okuma buraya (ve telefonun deposuna) yazılıyor.
+   * Bağlantı yoksa önce bu, o da yoksa sabit tablo kullanılıyor. İkisi de
+   * `isLive: false` ve 'stale-price' kaynağıyla döner: ekranda "canlı" ya da
+   * "piyasa fiyatı" yazmaz, ne zamandan kaldığı yazar.
+   */
+  private lastKnown = new Map<string, StoredQuote>();
+  private hydration: Promise<void> | null = null;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(
     private gramhane = new GramhaneClient(),
     private truncgil = new TruncgilClient(),
     private tcmb = new TcmbFxClient(),
     private coingeckoUrl = 'https://api.coingecko.com/api/v3/simple/price',
+    private memory: QuoteMemory = diskQuoteMemory,
   ) {}
 
   /**
@@ -705,32 +755,35 @@ export class LivePriceFeed implements IPriceFeed {
      */
     const dated = /\((?:Yeni|Eski)\)\s*$/i.test(name);
     const order = dated ? ['gramhane', 'truncgil'] : ['truncgil', 'gramhane'];
+    const key = `ziynet:${name}`;
 
     for (const provider of order) {
       if (provider === 'gramhane') {
         const pair = (await this.gramhane.getSnapshot())?.ziynet[name];
         if (pair) {
-          return {
+          return this.remember(key, {
             unitPrice: pair.alis,
             currency: 'TRY',
             source: liveSource('Kapalıçarşı canlı fiyatı (Gramhane)'),
             isLive: true,
-          };
+          });
         }
       } else {
         const code = TRUNCGIL_ZIYNET_CODE[stripMintDate(name)];
         const alt = code ? (await this.truncgil.getSnapshot())?.rows[code] : undefined;
         if (alt) {
-          return {
+          return this.remember(key, {
             unitPrice: alt.alis,
             currency: 'TRY',
             source: liveSource('Piyasa fiyatı (Truncgil)'),
             isLive: true,
-          };
+          });
         }
       }
     }
-    return null;
+    // Bağlantı yoksa bu sikkenin son bilinen fiyatı; o da yoksa null ve
+    // çağıran taraf gram hesabına düşer.
+    return this.recall(key);
   }
 
   async getMetalGram(metal: MetalKind): Promise<PriceQuote> {
@@ -768,7 +821,7 @@ export class LivePriceFeed implements IPriceFeed {
       });
     }
 
-    return this.fallback.getMetalGram(metal);
+    return (await this.recall(key)) ?? this.fallback.getMetalGram(metal);
   }
 
   async getQuote(kind: QuoteKind, symbol: string): Promise<PriceQuote> {
@@ -778,7 +831,8 @@ export class LivePriceFeed implements IPriceFeed {
 
     if (kind === 'crypto') {
       const quote = await this.fetchCrypto(symbol);
-      return quote ? this.store(key, quote) : this.fallback.getQuote(kind, symbol);
+      if (quote) return this.store(key, quote);
+      return (await this.recall(key)) ?? this.fallback.getQuote(kind, symbol);
     }
 
     // 1) Truncgil — serbest piyasa kuru, anahtarsız, CORS açık
@@ -815,7 +869,7 @@ export class LivePriceFeed implements IPriceFeed {
       });
     }
 
-    return this.fallback.getQuote(kind, symbol);
+    return (await this.recall(key)) ?? this.fallback.getQuote(kind, symbol);
   }
 
   /** Ölçeği bozuk kuru reddeder ve nedenini geliştirmede yazar. */
@@ -889,7 +943,94 @@ export class LivePriceFeed implements IPriceFeed {
 
   private store(key: string, quote: PriceQuote): PriceQuote {
     this.cache.set(key, { value: quote, at: Date.now() });
+    return this.remember(key, quote);
+  }
+
+  /** Canlı gelen fiyatı "son bilinen" olarak kaydeder. */
+  private remember(key: string, quote: PriceQuote): PriceQuote {
+    if (quote.isLive && Number.isFinite(quote.unitPrice) && quote.unitPrice > 0) {
+      this.lastKnown.set(key, {
+        unitPrice: quote.unitPrice,
+        label: quote.source.label,
+        timestamp: quote.source.timestamp,
+      });
+      this.saveSoon();
+    }
     return quote;
+  }
+
+  /**
+   * Bağlantı yokken son bilinen fiyat. Uygulamayla gelen tablodan daha eski
+   * bir kayıt işe yaramaz (tablo ondan tazedir), o zaman null döner.
+   */
+  private async recall(key: string): Promise<PriceQuote | null> {
+    await this.hydrate();
+    const hit = this.lastKnown.get(key);
+    if (!hit || !(hit.unitPrice > 0)) return null;
+    if (!(Date.parse(hit.timestamp) > Date.parse(REFERENCE_TIME))) return null;
+    return {
+      unitPrice: hit.unitPrice,
+      currency: 'TRY',
+      source: {
+        kind: 'stale-price',
+        label: 'Son bilinen fiyat (bağlantı yok)',
+        timestamp: hit.timestamp,
+      },
+      isLive: false,
+      freshness: 'last-known',
+    };
+  }
+
+  /** Depodaki kayıtları bir kez okur; bellekteki daha taze kaydı ezmez. */
+  private hydrate(): Promise<void> {
+    if (!this.hydration) {
+      this.hydration = (async () => {
+        try {
+          const stored = await this.memory.load();
+          for (const [key, value] of Object.entries(stored ?? {})) {
+            if (
+              !value ||
+              typeof value.unitPrice !== 'number' ||
+              typeof value.timestamp !== 'string' ||
+              !Number.isFinite(Date.parse(value.timestamp))
+            ) {
+              continue;
+            }
+            const current = this.lastKnown.get(key);
+            if (!current || Date.parse(current.timestamp) < Date.parse(value.timestamp)) {
+              this.lastKnown.set(key, value);
+            }
+          }
+        } catch {
+          /* depo okunamadıysa elimizdekiyle devam */
+        }
+      })();
+    }
+    return this.hydration;
+  }
+
+  /** Art arda gelen fiyatları tek yazmada toplar. */
+  private saveSoon(): void {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      void this.flush();
+    }, 400);
+  }
+
+  /** Son bilinen fiyatları depoya yazar (testte doğrudan çağrılır). */
+  async flush(): Promise<void> {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
+    try {
+      // Önce depodakini oku: yoksa bu oturumda sorulmamış kalemler silinir.
+      await this.hydrate();
+      await this.memory.save(Object.fromEntries(this.lastKnown));
+    } catch {
+      /* yazılamadıysa bir sonraki başarılı okumada yeniden denenir */
+    }
   }
 
   invalidate(): void {
@@ -904,38 +1045,52 @@ export class LivePriceFeed implements IPriceFeed {
 /* ------------------------------------------------------------------ */
 
 async function fetchJson(url: string, headers?: Record<string, string>): Promise<unknown> {
-  const response = await fetchWithTimeout(url, headers);
-  return response.json();
+  return fetchWithTimeout(url, headers, (response) => response.json());
 }
 
 async function fetchText(url: string): Promise<string> {
-  const response = await fetchWithTimeout(url);
-  return response.text();
+  return fetchWithTimeout(url, undefined, (response) => response.text());
 }
 
 async function fetchTextWithHeaders(
   url: string,
   headers: Record<string, string>,
 ): Promise<string> {
-  const response = await fetchWithTimeout(url, headers);
-  return response.text();
+  return fetchWithTimeout(url, headers, (response) => response.text());
 }
 
-async function fetchWithTimeout(
+/**
+ * Süre sınırı GÖVDEYİ DE kapsar. Eskiden sayaç başlıklar gelince
+ * duruyordu; gövdeyi yarıda bırakan bir sunucu isteği sonsuza kadar
+ * askıda tutabiliyordu ve değerleme ekranı "hesaplanıyor"da kalıyordu.
+ */
+async function fetchWithTimeout<T>(
   url: string,
-  extraHeaders?: Record<string, string>,
-): Promise<Response> {
+  extraHeaders: Record<string, string> | undefined,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('zaman aşımı'));
+    }, FETCH_TIMEOUT_MS);
+  });
+  const work = (async () => {
     const response = await fetch(url, {
       signal: controller.signal,
       headers: { accept: 'application/json, text/xml, */*', ...extraHeaders },
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response;
+    return read(response);
+  })();
+  // Süre dolunca `work` arkada reddedilirse yakalanmamış hata olmasın.
+  work.catch(() => undefined);
+  try {
+    return await Promise.race([work, timeout]);
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 

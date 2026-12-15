@@ -8,6 +8,7 @@ import { computeLotGains, summarizeGains } from './gains';
 import { inflationService } from './InflationService';
 import { computePureWeight } from './MetalPriceService';
 import { priceFeed, ziynetPrice } from './PriceFeedService';
+import type { PriceQuote } from './PriceFeedService';
 import { getAssetType } from '@/catalog';
 import type { AssetTypeDef } from '@/catalog';
 import {
@@ -21,6 +22,7 @@ import {
   ValuationSnapshot,
   ValuationSource,
 } from '@/types';
+import { formatDate } from '@/utils/format';
 import { createId, nowIso } from '@/utils/id';
 
 /**
@@ -233,7 +235,7 @@ class ValuationServiceImpl implements IValuationService {
     } else if (type.metal.marketFactor > 1) {
       factors.push(`Piyasa primi eklendi (×${type.metal.marketFactor})`);
     }
-    if (!quote.isLive) factors.push('Canlı fiyat bağlantısı yok, demo tablo kullanıldı');
+    if (!quote.isLive) factors.push(staleNote(quote));
 
     return {
       fast: base * (1 - liquidity.fastDiscount),
@@ -273,10 +275,12 @@ class ValuationServiceImpl implements IValuationService {
       patient: base * (1 + liquidity.patientPremium),
       source: quote.source,
       // Ürünün kendi piyasa fiyatı: hesaplanmış değil, okunmuş değer.
-      reliability: 0.95,
+      reliability: quote.isLive ? 0.95 : 0.8,
       factors: [
         `${quantity} × ${name} · tanesi ${Math.round(quote.unitPrice).toLocaleString('tr-TR')} ₺`,
-        'Kapalıçarşı fiyatı doğrudan okundu, gram hesabı yapılmadı',
+        quote.isLive
+          ? 'Kapalıçarşı fiyatı doğrudan okundu, gram hesabı yapılmadı'
+          : staleNote(quote),
       ],
     };
   }
@@ -304,7 +308,7 @@ class ValuationServiceImpl implements IValuationService {
     const factors = [
       `${amount} ${type.quote.symbol} × ${Math.round(quote.unitPrice).toLocaleString('tr-TR')} ₺`,
     ];
-    if (!quote.isLive) factors.push('Canlı bağlantı kapalı, demo tablo kullanıldı');
+    if (!quote.isLive) factors.push(staleNote(quote));
 
     return {
       fast: base * (1 - liquidity.fastDiscount),
@@ -651,15 +655,26 @@ export function describeValuationSources(valuations: ValuationSnapshot[]): strin
 
   const parts: string[] = [];
   if (kinds.has('metal-price')) parts.push('piyasa fiyatı');
+  // Bağlantı yokken kullanılan fiyata "piyasa fiyatı" demiyoruz.
+  if (kinds.has('stale-price')) parts.push('eski fiyat');
   if (kinds.has('user-declared') || kinds.has('user-three-prices')) parts.push('senin girdiklerin');
   if (kinds.has('estimated')) parts.push('tahmin');
   if (kinds.has('acquisition-fallback')) parts.push('alış fiyatı');
 
   if (parts.length === 1) {
+    if (parts[0] === 'eski fiyat') return 'Bağlantı yok; rakamlar eski fiyatla hesaplandı';
     return `Rakamlar ${parts[0]} üzerinden hesaplandı`;
   }
   const last = parts.pop() as string;
   return `Rakamlar ${parts.join(', ')} ve ${last} karışımı`;
+}
+
+/** Canlı olmayan fiyatın ne olduğunu ve ne zamandan kaldığını söyler. */
+function staleNote(quote: PriceQuote): string {
+  const when = formatDate(quote.source.timestamp);
+  return quote.freshness === 'last-known'
+    ? `Bağlantı kurulamadı; en son ${when} tarihinde alınan fiyat kullanıldı`
+    : `Bağlantı kurulamadı; uygulamadaki ${when} tarihli kayıtlı fiyat kullanıldı`;
 }
 
 function round(value: number): number {

@@ -6,11 +6,12 @@ import React, {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
 } from 'react';
 
 import { DEMO_ASSETS } from '@/data/demoData';
 import { migrateAssets } from '@/data/migrations';
-import { localStore, STORAGE_KEYS } from '@/data/storage';
+import { localStore, STORAGE_KEYS, StorageReadError } from '@/data/storage';
 import {
   authService,
   DEFAULT_PREFERENCES,
@@ -49,6 +50,8 @@ const DEFAULT_ONBOARDING: OnboardingState = { completed: false, ageGatePassed: f
 export interface MigrationNotice {
   migrated: number;
   dropped: number;
+  /** Kayıtlı liste bozuk çıktı; kenara alındı ve liste boş açıldı. */
+  unreadable?: boolean;
 }
 
 interface State {
@@ -202,7 +205,16 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
+  /**
+   * Liste depodan okunamadıysa (hata ekranındayken) üzerine yazmayız:
+   * bellekteki boş liste gerçek kaydı silerdi.
+   */
+  const assetsReadable = useRef(true);
+
   const persistAssets = useCallback(async (assets: Asset[]) => {
+    if (!assetsReadable.current) {
+      throw new Error('Kayıtlı listene şu an ulaşılamıyor. Ana sayfadan "Tekrar dene" de, sonra ekle.');
+    }
     await localStore.write(STORAGE_KEYS.assets, assets);
   }, []);
 
@@ -220,9 +232,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const reload = useCallback(async () => {
     dispatch({ type: 'load/start' });
     try {
+      /**
+       * Liste "yok" ile "okunamadı" ayrımıyla okunur. Depoya ulaşılamadıysa
+       * hata ekranı çıkar ve hiçbir şey yazılmaz. Kayıt bozuksa depo onu
+       * kenara almıştır; liste boş açılır ve kullanıcıya söylenir.
+       */
+      let unreadable = false;
+      const readAssets = localStore.readStrict<unknown>(STORAGE_KEYS.assets, []).catch((error) => {
+        if (error instanceof StorageReadError && error.reason === 'corrupt') {
+          unreadable = true;
+          return [] as unknown;
+        }
+        assetsReadable.current = false;
+        throw new Error('Kayıtlı listene şu an ulaşamadık. Hiçbir şey silinmedi; bir daha dene.');
+      });
+
       const [rawAssets, profile, reminders, consent, entitlement, preferences, onboarding] =
         await Promise.all([
-          localStore.read<unknown>(STORAGE_KEYS.assets, []),
+          readAssets,
           authService.getProfile(),
           reminderService.getSettings(),
           rankService.getConsent(),
@@ -235,6 +262,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
        * Eski sürümden gelen kayıtlar yeni şemaya taşınır. Taşınamayan olursa
        * sessizce silmiyoruz; sayısını tutup kullanıcıya bildiriyoruz.
        */
+      assetsReadable.current = true;
       const { assets, migrated, dropped } = migrateAssets(rawAssets);
       if (migrated > 0 || dropped > 0) {
         await localStore.write(STORAGE_KEYS.assets, assets);
@@ -244,8 +272,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         type: 'load/success',
         payload: { assets, profile, reminders, consent, entitlement, preferences, onboarding },
       });
-      if (migrated > 0 || dropped > 0) {
-        dispatch({ type: 'migration/set', notice: { migrated, dropped } });
+      if (migrated > 0 || dropped > 0 || unreadable) {
+        dispatch({ type: 'migration/set', notice: { migrated, dropped, unreadable } });
       }
       await revaluate(assets, entitlement.active && entitlement.tier === 'premium');
     } catch (error) {
@@ -261,28 +289,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [reload]);
 
   /**
-   * Hatırlatmayı her açılışta yeniden kuruyoruz.
+   * Hatırlatma bildirimini varlıklar, sıklık ya da üyelik değiştikçe
+   * yeniden kuruyoruz (ve her açılışta: Android planlanmış bildirimleri
+   * uygulama güncellenince düşürüyor).
    *
-   * Eskiden yalnızca hesap kurulurken bir kez planlanıyordu. Oysa Android
-   * planlanmış bildirimleri uygulama güncellenince düşürüyor ve cihaz
-   * yeniden başladığında da yeniden kurulmaları gerekiyor. Sonuç: ilk
-   * güncellemeden sonra hatırlatma sessizce bir daha hiç gelmiyordu —
-   * kapatılamaz denen bir özellik için kabul edilemez.
-   *
-   * schedule() önce planlanmış her şeyi iptal edip tek bir tetikleyici
-   * kurduğu için tekrar çağrılması zararsızdır; bildirim kanalı da orada
-   * açıldığından kanal da garantiye alınmış olur.
+   * Bildirim artık "şu andan N gün sonra" değil, elle fiyatlanan ilk
+   * kalemin bayatlayacağı güne kuruluyor; bayatlayacak kalem yoksa hiç
+   * kurulmuyor. Plan aynı kaldıkça yeniden kurmak aynı günü verir, yani
+   * tekrar çağrılması zararsız.
    */
   const hasProfile = state.profile != null;
+  const loaded = state.status === 'ready' || state.status === 'empty';
   const reminderFrequency = state.reminders.frequency;
+  const premiumNow = state.entitlement.active && state.entitlement.tier === 'premium';
+  const reminderPlan = useMemo(
+    () => reminderService.planNext(state.assets, state.reminders, premiumNow),
+    [state.assets, state.reminders, premiumNow],
+  );
+  const reminderPlanKey = reminderPlan.kind === 'at' ? reminderPlan.at : reminderPlan.kind;
   useEffect(() => {
-    if (!hasProfile) return;
-    void reminderService.schedule(state.reminders);
-    // state.reminders bilerek bağımlılık değil: nesne her render'da yeni
-    // referans olduğu için eklenirse her render'da yeniden planlanır.
-    // Yeniden planlamayı gerektiren tek alan frequency.
+    if (!hasProfile || !loaded) return;
+    void reminderService.schedule(state.reminders, reminderPlan);
+    // state.reminders ve reminderPlan bilerek bağımlılık değil: ikisi de her
+    // render'da yeni nesne. Yeniden kurmayı gerektiren her şey anahtarlarda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasProfile, reminderFrequency]);
+  }, [hasProfile, loaded, reminderFrequency, reminderPlanKey]);
 
   const commitAssets = useCallback(
     async (assets: Asset[], isPremium: boolean) => {
@@ -296,7 +327,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppContextValue>(() => {
     const isPremium = state.entitlement.active && state.entitlement.tier === 'premium';
     const isAuthenticated = state.profile != null;
-    const staleAssets = reminderService.findStaleAssets(state.assets, state.reminders);
+    const staleAssets = reminderService.findStaleAssets(state.assets, state.reminders, isPremium);
 
     return {
       ...state,
@@ -324,8 +355,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       registerAccount: async (input: RegistrationInput) => {
         const profile = await authService.register(input);
         dispatch({ type: 'profile/set', profile });
-        // Hatırlatma her zaman açık; hesap kurulur kurulmaz planlanır.
-        await reminderService.schedule(state.reminders);
+        // Hatırlatma bildirimi, profil gelince yukarıdaki effect'te kurulur.
       },
 
       signOut: async () => {

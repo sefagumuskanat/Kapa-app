@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { DEMO_BUILD } from './build';
+
 /**
  * AdMob kimlikleri.
  *
@@ -7,9 +9,12 @@ import { Platform } from 'react-native';
  * konsolunda da herkese görünür. O yüzden depoda durmaları sorun değil;
  * gizlenmesi gereken şey yayıncı hesabının kendisi, kimlikler değil.
  *
- * Geliştirmede Google'ın test kimlikleri kullanılır: gerçek kimliklerle
- * test reklamı istemek AdMob politikalarına aykırı ve hesabı askıya
- * aldırabiliyor. __DEV__ ayrımı bu yüzden var, kolaylık için değil.
+ * Geliştirmede VE elden kurulan deneme paketinde Google'ın test kimlikleri
+ * kullanılır: gerçek kimliklerle kendi telefonunda reklam açıp kapatmak
+ * (hele yanlışlıkla tıklamak) AdMob politikalarına aykırı ve hesabı askıya
+ * aldırabiliyor. Eskiden ayrım yalnızca __DEV__ idi; telefona elden kurulan
+ * paket de "yayın" derlemesi olduğu için gerçek reklam istiyordu. Gerçek
+ * kimlikler artık yalnızca mağazaya giden pakette (DEMO_BUILD kapalı).
  */
 
 const REAL = {
@@ -35,8 +40,8 @@ const TEST = {
 export const ADMOB_APP_ID = REAL.androidAppId;
 
 export const AD_UNITS = {
-  banner: __DEV__ ? TEST.banner : REAL.banner,
-  interstitial: __DEV__ ? TEST.interstitial : REAL.interstitial,
+  banner: DEMO_BUILD ? TEST.banner : REAL.banner,
+  interstitial: DEMO_BUILD ? TEST.interstitial : REAL.interstitial,
 } as const;
 
 /**

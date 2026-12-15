@@ -37,6 +37,8 @@ export type ValuationScenario = 'fast' | 'normal' | 'patient';
 /** Değer hangi veriden türetildi — sahte kesinlik yok, kaynak her zaman görünür. */
 export type ValuationSourceKind =
   | 'metal-price'
+  /** Piyasa fiyatı ama taze değil: son bilinen fiyat ya da uygulamayla gelen tablo. */
+  | 'stale-price'
   | 'user-declared'
   | 'user-three-prices'
   /** Alış fiyatı + enflasyon + eskime + kondisyondan türetilen tahmin. */

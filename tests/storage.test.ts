@@ -72,3 +72,57 @@ describe('yerel depo', () => {
     expect(mem.get('baska.uygulama.verisi')).toBe('dokunma');
   });
 });
+
+describe('liste okuması: "yok" ile "okunamadı" ayrı', () => {
+  it('kayıt hiç yoksa varsayılanı döner', async () => {
+    expect(await localStore.readStrict(STORAGE_KEYS.assets, [])).toEqual([]);
+  });
+
+  it('sağlam kaydı okur', async () => {
+    await localStore.write(STORAGE_KEYS.assets, [{ id: 'a1' }]);
+    expect(await localStore.readStrict(STORAGE_KEYS.assets, [])).toEqual([{ id: 'a1' }]);
+  });
+
+  it('bozuk kayıtta boş liste dönmez, hata atar ve kaydı kenara alır', async () => {
+    await localStore.write(STORAGE_KEYS.assets, [{ id: 'a1' }]);
+    const key = Array.from(mem.keys())[0];
+    const broken = `${mem.get(key)?.slice(0, 20)}`;
+    mem.set(key, broken);
+
+    await expect(localStore.readStrict(STORAGE_KEYS.assets, [])).rejects.toMatchObject({
+      name: 'StorageReadError',
+      reason: 'corrupt',
+    });
+    // Asıl kayıt yerinde, bir kopyası da kenarda.
+    expect(mem.get(key)).toBe(broken);
+    expect(mem.get(`${key}.bozuk`)).toBe(broken);
+  });
+
+  it('depoya ulaşılamıyorsa boş liste dönmez, hata atar', async () => {
+    const store = new ObfuscatedLocalStore({
+      getItem: async () => {
+        throw new Error('disk dolu');
+      },
+      setItem: async () => undefined,
+      removeItem: async () => undefined,
+      getAllKeys: async () => [],
+    });
+
+    await expect(store.readStrict(STORAGE_KEYS.assets, [])).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
+    // Eski gevşek okuma aynı durumda sessizce boş liste veriyordu.
+    expect(await store.read(STORAGE_KEYS.assets, [])).toEqual([]);
+  });
+
+  it('"her şeyi sil" kenara alınan kopyayı da siler', async () => {
+    await localStore.write(STORAGE_KEYS.assets, [{ id: 'a1' }]);
+    const key = Array.from(mem.keys())[0];
+    mem.set(key, 'kpm1:%%%');
+    await localStore.readStrict(STORAGE_KEYS.assets, []).catch(() => undefined);
+    expect(mem.size).toBe(2);
+
+    await localStore.wipeAll();
+    expect(mem.size).toBe(0);
+  });
+});
