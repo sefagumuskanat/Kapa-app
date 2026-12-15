@@ -266,6 +266,33 @@ Kurallar (`src/services/gains.ts`):
 - Alış tarihi `2024`, `03.2024` ya da `15.03.2024` yazılabilir (`src/utils/date.ts`).
 - Miktar değişince kullanıcının elle girdiği güncel değer aynı birim fiyattan ölçeklenir.
 
+### Akıllı ürün ekleme
+
+Kullanıcı bir fişi, faturayı ya da ekran görüntüsünü verir (galeriden seçer, fotoğrafını
+çeker ya da yazısını yapıştırır); uygulama **ne aldığını, kategorisini, adını, miktarını,
+alış tarihini ve ödenen tutarı** çıkarıp ekleme formunu dolu açar.
+
+| Adım | Nerede | Ne olur |
+| --- | --- | --- |
+| Yazıyı oku | `src/ocr/reader.native.ts` | Cihaz üstü okuyucu (Android ML Kit, iOS Vision) |
+| Anlamlandır | `src/services/SmartAddParser.ts` | Kural tabanlı; sunucu ya da yapay zekâ servisi yok |
+| Göster | `SmartAddScreen` | "Bulduklarımız" — bulunan ve bulunamayan alanlar ayrı ayrı |
+| Onayla | `AddAssetScreen` / `AddLotScreen` | Form dolu açılır; kullanıcı düzeltir, "Ekle" der |
+
+Sözler:
+
+- **Görsel telefondan çıkmaz ve saklanmaz.** Okuma cihazın üzerinde yapılır; geriye yalnızca
+  metin kalır, o da kaydedilmez.
+- **Kendiliğinden hiçbir şey eklenmez.** Çıkan şey taslaktır; kayıt yalnızca formdaki düğmeyle olur.
+- **Bulunamayan alan uydurulmaz.** Boş kalır ve ekranda "bulamadık" yazar. Birim fiyat
+  "ödenen" diye sunulmaz, verilen nakit "toplam" sayılmaz, tarih yoksa bugün yazılmaz.
+- Aynı şeyden zaten varsa (ör. Bitcoin) yeni kalem yerine **o kayda alım olarak** eklenebilir.
+
+İyi okunanlar düzenli ekranlardır (kripto/döviz alımı, uygulama sipariş ekranı). Kasa
+fişinde tarih ve toplam genelde bulunur, ürün adı çoğu zaman tahmindir. Tutar lira değilse
+(USDT ile alım) çevrilmez, kullanıcıya sorulur. Yazı okuma modeli Google Play Hizmetleri
+üzerinden kurulumda iner (`plugins/withMlKitOcr.js`).
+
 ### Fiyat kaynakları
 
 Canlı besleme varsayılan olarak **açıktır** (`USE_LIVE_FEED`). Her varlık türü için bir
@@ -386,6 +413,7 @@ Düzenlemede kutlama çıkmaz — yeni bir şey kazanılmadı.
 | 3 | Karnem (Home) | Karne, toplam, "… liralık adamsın", paylaş, kategori kâr/zararı, hatırlatma şeridi |
 | 4 | Mal Varlığım | Filtre, arama, sıralama, kalem başına ve toplam kâr/zarar |
 | 5 | Ekleme | 3 adım: türü ara → türe özel sorular → fiyat · sonunda kutlama |
+| 5b | Akıllı ekleme | Fiş, fatura ya da ekran görüntüsünden taslak · form dolu açılır, kullanıcı onaylar |
 | 6 | Varlık detayı | 3 değer, güven + kaynak, bilgiler, alım alım kâr/zarar, değeri güncelle |
 | 6b | Alım ekle/düzelt | Miktar, tarih, ödenen para; alım silme |
 | 7 | Paylaşım | 9:16 story kartı (1080×1920) · "sadece toplam" ya da "mal varlığıyla" |
@@ -394,8 +422,8 @@ Düzenlemede kutlama çıkmaz — yeni bir şey kazanılmadı.
 | 10 | Ayarlar | Hesap, hatırlatma sıklığı, gizlilik, veri silme |
 
 E-posta doğrulama ekranı **yoktur**: uygulama e-posta sormuyor, bu yüzden doğrulayacak
-bir şey de yok. Belge/OCR ekranı da yoktur — fotoğraf tabanlı envanter ürün kuralı gereği
-kapsam dışı.
+bir şey de yok. Fotoğraf tabanlı envanter de yoktur: uygulama eşyalarının fotoğrafını
+tutmaz. Akıllı ekleme bir görseli yalnızca **okur** ve bırakır (aşağıya bakınız).
 
 Her ekran **loading skeleton, empty state, error state ve offline** durumlarını taşır.
 Çevrimdışı davranış Ayarlar → Demo bölümünden simüle edilebilir.

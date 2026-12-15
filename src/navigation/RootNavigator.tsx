@@ -12,6 +12,7 @@ import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { PaywallScreen } from '@/screens/PaywallScreen';
 import { RegisterScreen } from '@/screens/RegisterScreen';
 import { ShareScreen } from '@/screens/ShareScreen';
+import { SmartAddScreen } from '@/screens/SmartAddScreen';
 import { useApp } from '@/store/AppContext';
 import { colors } from '@/theme';
 
@@ -65,6 +66,11 @@ export function RootNavigator() {
         <Stack.Screen
           name="AddAsset"
           component={AddAssetScreen}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="SmartAdd"
+          component={SmartAddScreen}
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="AssetDetail" component={AssetDetailScreen} />

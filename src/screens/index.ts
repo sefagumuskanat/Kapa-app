@@ -9,3 +9,4 @@ export { PaywallScreen } from './PaywallScreen';
 export { SettingsScreen } from './SettingsScreen';
 export { RegisterScreen } from './RegisterScreen';
 export { ShareScreen } from './ShareScreen';
+export { SmartAddScreen } from './SmartAddScreen';

@@ -29,6 +29,7 @@ import {
   adService,
   estimateRetention,
   inflationService,
+  moneyToInput,
   quantityKey,
   quantityToInput,
   sumLotQuantity,
@@ -60,29 +61,63 @@ export function AddAssetScreen({ navigation, route }: Props) {
     [assets, editingId],
   );
 
-  const [step, setStep] = useState<Step>(editing ? 'details' : 'group');
-  const [group, setGroup] = useState<AddGroup | null>(null);
-  const [selectedType, setSelectedType] = useState<AssetTypeDef | null>(
-    editing ? getAssetType(editing.typeId) : null,
+  /**
+   * Akıllı eklemeden gelen taslak. Form bununla DOLU açılır ama hiçbir şey
+   * kaydedilmiş değildir: kullanıcı her alanı görür, düzeltir, sonunda
+   * "Ekle gitsin" der. Düzenlemede kullanılmaz.
+   */
+  const prefill = editingId ? undefined : route.params?.prefill;
+  const prefillType = getAssetType(prefill?.typeId);
+
+  const [step, setStep] = useState<Step>(editing || prefillType ? 'details' : 'group');
+  const [group, setGroup] = useState<AddGroup | null>(
+    prefillType ? (ADD_GROUPS.find((item) => item.category === prefillType.category) ?? null) : null,
   );
-  // Ekleme öncesi reklam (premium'da AdOverlay kendini atlar).
-  const [adPending, setAdPending] = useState(!editing);
+  const [selectedType, setSelectedType] = useState<AssetTypeDef | null>(
+    editing ? getAssetType(editing.typeId) : prefillType,
+  );
+  // Ekleme öncesi reklam (premium'da AdOverlay kendini atlar). Akıllı eklemeden
+  // gelen kullanıcı reklamı bu akışa girerken zaten gördü; ikinci kez çıkmaz.
+  const [adPending, setAdPending] = useState(!editing && !prefill);
   /**
    * Fiyat güncellerken çıkan reklam günde bir kez gösterilir.
    * 10 kalem güncelleyen kullanıcı 10 reklam görmesin diye.
    */
   const [updateAdPending, setUpdateAdPending] = useState(false);
 
-  const [name, setName] = useState(editing?.name ?? '');
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    initialValues(getAssetType(editing?.typeId)?.fields ?? [], editing?.attributes),
-  );
+  const [name, setName] = useState(editing?.name ?? prefill?.name ?? prefillType?.label ?? '');
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    if (editing || !prefillType) {
+      return initialValues(getAssetType(editing?.typeId)?.fields ?? [], editing?.attributes);
+    }
+    const base = initialValues(prefillType.fields);
+    if (prefill?.quantity != null && prefill.quantity > 0) {
+      // Miktar alanının adı türe göre değişiyor (adet / gram / miktar).
+      const keys = prefillType.fields.map((field) => field.key);
+      const key =
+        prefill.quantityUnit && keys.includes(prefill.quantityUnit)
+          ? prefill.quantityUnit
+          : ['adet', 'gram', 'miktar'].find((candidate) => keys.includes(candidate));
+      if (key) base[key] = quantityToInput(prefill.quantity);
+    }
+    return base;
+  });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState(editing?.notes ?? '');
 
   // Fiyat adımı
+  /**
+   * Alan TOPLAM bedeli soruyor, model ise birim maliyet tutuyor. Düzenlemede
+   * buraya eskiden birim maliyet olduğu gibi yazılıyordu: 10 gramı 50.000 ₺'ye
+   * alan kişi düzenle'ye basınca kutuda 5.000 görüyor, kaydedince de maliyeti
+   * 500 ₺/grama düşüyordu — her düzenlemede on kat. Artık toplam yazılıyor.
+   */
   const [purchasePrice, setPurchasePrice] = useState(
-    editing?.lots[0]?.unitCost != null ? String(editing.lots[0].unitCost) : '',
+    editing?.lots[0]?.unitCost != null
+      ? moneyToInput(editing.lots[0].unitCost * (editing.lots[0].quantity > 0 ? editing.lots[0].quantity : 1))
+      : prefill?.totalCost != null
+        ? moneyToInput(prefill.totalCost)
+        : '',
   );
   const [purchaseUnknown, setPurchaseUnknown] = useState(
     editing != null && editing.lots.length > 0 && editing.lots[0].unitCost == null,
@@ -100,7 +135,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
    * Alanın adı tarihsel sebeple `purchaseYear` kaldı.
    */
   const [purchaseYear, setPurchaseYear] = useState(
-    purchaseDateToInput(editing?.lots[0]?.acquiredAt),
+    editing ? purchaseDateToInput(editing.lots[0]?.acquiredAt) : (prefill?.dateText ?? ''),
   );
   /**
    * Birden fazla alımı olan varlıkta alış bilgisi bu ekrandan düzenlenmez:
@@ -109,8 +144,17 @@ export function AddAssetScreen({ navigation, route }: Props) {
    * Alımlar detay ekranından tek tek düzeltiliyor.
    */
   const multiLot = (editing?.lots.length ?? 0) > 1;
+  /**
+   * Yeni alınmış şeyin bugünkü değeri ödenen paradır. Akıllı ekleme son üç
+   * gün içinde yapılmış bir alım okuduysa `currentValue` dolu gelir; daha
+   * eski alımda fiyat değişmiş olabilir, o yüzden boş kalır ve sorarız.
+   */
   const [saleValue, setSaleValue] = useState(
-    editing?.declaredSaleValue != null ? String(editing.declaredSaleValue) : '',
+    editing?.declaredSaleValue != null
+      ? String(editing.declaredSaleValue)
+      : prefill?.currentValue != null
+        ? moneyToInput(prefill.currentValue)
+        : '',
   );
   const [fastPrice, setFastPrice] = useState(
     editing?.manualPrices ? String(editing.manualPrices.fast) : '',
@@ -447,8 +491,45 @@ export function AddAssetScreen({ navigation, route }: Props) {
       <StepBar current={step} />
 
       {/* 1 — Hangi tür varlık? */}
+      {prefill && (step === 'details' || step === 'price') ? (
+        <Card style={styles.smartBanner}>
+          <Ionicons name="scan-outline" size={18} color={colors.green} />
+          <Text style={[typography.caption, styles.smartBannerText]}>
+            Görselden okuduklarımızı yazdık. Hepsini kontrol et; yanlışı düzelt, eksiği yaz.
+            “Ekle gitsin” demeden kaydedilmez.
+          </Text>
+        </Card>
+      ) : null}
+
       {step === 'group' ? (
         <View style={styles.section}>
+          {!prefill ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Akıllı ekleme: fişten ya da ekran görüntüsünden doldur"
+              onPress={() => navigation.replace('SmartAdd')}
+              style={({ pressed }) => [styles.smartEntry, pressed && styles.pressed]}
+            >
+              <View style={styles.smartEntryIcon}>
+                <Ionicons name="scan-outline" size={22} color={colors.green} />
+              </View>
+              <View style={styles.smartEntryBody}>
+                <Text style={[typography.bodyStrong, styles.smartEntryTitle]}>Akıllı ekleme</Text>
+                <Text style={[typography.caption, styles.muted]}>
+                  Fişi, faturayı ya da ekran görüntüsünü ver; formu biz dolduralım.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+            </Pressable>
+          ) : (
+            <Card style={styles.smartBanner}>
+              <Ionicons name="scan-outline" size={18} color={colors.green} />
+              <Text style={[typography.caption, styles.smartBannerText]}>
+                Ne olduğunu görselden çıkaramadık. Türünü seç; okuduğumuz ad, tarih ve tutar
+                formda hazır bekliyor.
+              </Text>
+            </Card>
+          )}
           <Text style={[typography.body, styles.muted]}>Ne ekliyoruz bakalım?</Text>
           <View style={styles.groupGrid}>
             {ADD_GROUPS.map((item) => (
@@ -850,6 +931,34 @@ const GROUP_TONE = {
 } as const;
 
 const styles = StyleSheet.create({
+  smartEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.greenSoft,
+    borderWidth: 1,
+    borderColor: colors.green,
+    minHeight: TOUCH_TARGET,
+  },
+  smartEntryIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+  },
+  smartEntryBody: { flex: 1, gap: 2 },
+  smartEntryTitle: { color: colors.text },
+  smartBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    backgroundColor: colors.greenSoft,
+  },
+  smartBannerText: { flex: 1, color: colors.text },
   estimateCard: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
   estimateValue: { color: colors.text, textAlign: 'center' },
   estimateNote: { color: colors.textMuted, marginTop: spacing.xs },

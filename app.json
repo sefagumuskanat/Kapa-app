@@ -42,12 +42,21 @@
     },
     "plugins": [
       "./plugins/withReleaseSigning",
+      "./plugins/withMlKitOcr",
       [
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-5656937981726015~2274744197",
           "iosAppId": "ca-app-pub-5656937981726015~1157937793",
           "delayAppMeasurementInit": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "KAPAMETRE fişin ya da faturanın fotoğrafını çekip üzerindeki yazıyı okumak için kamerayı kullanır. Fotoğraf saklanmaz.",
+          "photosPermission": "KAPAMETRE seçtiğin ekran görüntüsünün ya da fişin üzerindeki yazıyı okur. Görsel saklanmaz, hiçbir yere gönderilmez.",
+          "microphonePermission": false
         }
       ]
     ]

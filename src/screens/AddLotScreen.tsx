@@ -7,7 +7,7 @@ import { Button, Card, Chip, ErrorState, Input, SectionTitle } from '@/component
 import { Screen } from '@/components/Screen';
 import { getAssetType } from '@/catalog';
 import type { RootStackParamList } from '@/navigation/types';
-import { quantityKey, withLots } from '@/services';
+import { moneyToInput, quantityKey, quantityToInput, withLots } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, radius, spacing, typography } from '@/theme';
 import { AcquisitionLot, AcquisitionSource } from '@/types';
@@ -34,6 +34,8 @@ const SOURCES: { value: AcquisitionSource; label: string }[] = [
  */
 export function AddLotScreen({ navigation, route }: Props) {
   const { assetId, lotId } = route.params;
+  /** Akıllı eklemeden gelen taslak; yalnızca yeni alımda kullanılır. */
+  const prefill = lotId ? undefined : route.params.prefill;
   const { assets, updateAsset } = useApp();
 
   const asset = useMemo(() => assets.find((item) => item.id === assetId) ?? null, [assets, assetId]);
@@ -48,16 +50,22 @@ export function AddLotScreen({ navigation, route }: Props) {
   const unit = asset ? unitLabel(asset.unit, assetType?.quote?.symbol) : '';
 
   const [quantity, setQuantity] = useState(
-    editing ? String(editing.quantity).replace('.', ',') : '',
+    editing
+      ? quantityToInput(editing.quantity)
+      : prefill?.quantity != null
+        ? quantityToInput(prefill.quantity)
+        : '',
   );
   const [dateText, setDateText] = useState(
-    editing ? purchaseDateToInput(editing.acquiredAt) : monthsAgoInput(0),
+    editing ? purchaseDateToInput(editing.acquiredAt) : (prefill?.dateText ?? monthsAgoInput(0)),
   );
   const [costUnknown, setCostUnknown] = useState(editing != null && editing.unitCost == null);
   const [cost, setCost] = useState(
     editing?.unitCost != null
-      ? String(Math.round(editing.unitCost * editing.quantity * 100) / 100).replace('.', ',')
-      : '',
+      ? moneyToInput(editing.unitCost * editing.quantity)
+      : prefill?.totalCost != null
+        ? moneyToInput(prefill.totalCost)
+        : '',
   );
   const [source, setSource] = useState<AcquisitionSource>(
     editing && editing.source !== 'unknown' ? editing.source : 'purchase',
@@ -180,6 +188,15 @@ export function AddLotScreen({ navigation, route }: Props) {
       subtitle={`${asset.name} · şu an ${formatQuantity(asset.quantity)} ${unit}`}
       onBack={() => navigation.goBack()}
     >
+      {prefill ? (
+        <Card style={styles.card}>
+          <Text style={[typography.caption, styles.muted]}>
+            Görselden okuduklarımızı yazdık. Kontrol et, yanlışsa düzelt; “Alımı ekle” demeden
+            kaydedilmez.
+          </Text>
+        </Card>
+      ) : null}
+
       <Card style={styles.card}>
         <SectionTitle icon="receipt-outline" tone="purple">
           {editing ? 'Bu alımın bilgileri' : 'Ne zaman, ne kadar, kaça?'}

@@ -1,0 +1,540 @@
+import { ASSET_TYPES, getAssetType, normalizeTr } from '@/catalog';
+import type { AssetTypeDef } from '@/catalog';
+import { parsePurchaseDate, purchaseDateToInput } from '@/utils/date';
+
+/**
+ * Akıllı ürün ekleme — okunan metinden alım taslağı çıkarır.
+ *
+ * Girdi bir fişin, faturanın ya da ekran görüntüsünün ÜZERİNDEKİ YAZIDIR;
+ * görselin kendisi buraya hiç gelmez. Yazıyı telefon okur (bkz. `src/ocr`),
+ * burası onu anlamlandırır. Sunucu yok, yapay zekâ servisi yok: hepsi kural.
+ *
+ * Kuralın sınırı belli, o yüzden iki söz veriyoruz:
+ *  1. Bulamadığımız alanı UYDURMAYIZ — null kalır, ekranda "bulamadık" yazar.
+ *  2. Hiçbir şeyi kendiliğimizden kaydetmeyiz — çıkan şey taslaktır, kullanıcı
+ *     formda görür, düzeltir, "ekle" der.
+ *
+ * İyi okunanlar: kripto/döviz alım ekranları (düzenli, etiketli), uygulama
+ * sipariş ekranları. Zor olan: kasa fişi — tarih ve toplam genelde bulunur,
+ * ürün adı çoğu zaman tahmindir.
+ */
+
+export type QuantityUnit = 'adet' | 'gram' | 'miktar';
+
+export interface PurchaseDraft {
+  /** Katalogdaki tür; bulunamadıysa null (kullanıcı seçer). */
+  typeId: string | null;
+  name: string | null;
+  quantity: number | null;
+  quantityUnit: QuantityUnit | null;
+  /** Ödenen toplam, TL. Tutar TL değilse null kalır. */
+  totalCost: number | null;
+  /** Form alanına yazılacak biçimde: "15.03.2024". */
+  dateText: string | null;
+  acquiredAt: string | null;
+  /** Kullanıcıya gösterilecek uyarılar ("tutar TL değil" gibi). */
+  notes: string[];
+}
+
+const EMPTY: PurchaseDraft = {
+  typeId: null,
+  name: null,
+  quantity: null,
+  quantityUnit: null,
+  totalCost: null,
+  dateText: null,
+  acquiredAt: null,
+  notes: [],
+};
+
+export function parsePurchaseText(input: string | string[], now: Date = new Date()): PurchaseDraft {
+  const raw = Array.isArray(input) ? input.join('\n') : input;
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (lines.length === 0) return { ...EMPTY, notes: ['Okunacak yazı bulamadık.'] };
+
+  const draft: PurchaseDraft = { ...EMPTY, notes: [] };
+
+  const date = findDate(lines, now);
+  if (date) {
+    draft.acquiredAt = date.iso;
+    draft.dateText = purchaseDateToInput(date.iso);
+  }
+
+  // Sıra önemli: borsa ekranı da "Toplam" der, fiş de. Önce düzenli olanlara
+  // (kripto, döviz, altın) bakıyoruz; tutmazsa mağaza alışverişi sayıyoruz.
+  const market = findCrypto(lines) ?? findFx(lines) ?? findMetal(lines);
+  if (market) {
+    draft.typeId = market.type.id;
+    draft.name = market.type.label;
+    draft.quantity = market.quantity;
+    draft.quantityUnit = market.unit;
+    if (market.quoteCurrency && !isLira(market.quoteCurrency)) {
+      draft.notes.push(
+        `Tutar ${market.quoteCurrency} cinsinden görünüyor. Kaç lira ödediğini sen yaz.`,
+      );
+    } else {
+      draft.totalCost = findMarketTotal(lines, market.quantity);
+    }
+    if (market.quantity == null) draft.notes.push('Miktarı okuyamadık, sen yaz.');
+  } else {
+    const product = findProduct(lines);
+    draft.typeId = product.typeId;
+    draft.name = product.name;
+    draft.totalCost = findReceiptTotal(lines);
+    /**
+     * Ne tür, ne tutar, ne tarih bulunduysa bu bir alışveriş belgesi değil;
+     * sayfadaki en uzun cümleyi "ürün adı" diye sunmak uydurmak olur.
+     */
+    if (product.guessed && draft.totalCost == null && draft.dateText == null) {
+      draft.name = null;
+    } else if (product.guessed && product.name) {
+      draft.notes.push('Ürün adı tahmin. Yanlışsa düzelt.');
+    }
+  }
+
+  if (draft.totalCost == null && !draft.notes.some((note) => note.includes('cinsinden'))) {
+    draft.notes.push('Kaç para ödediğini bulamadık, sen yaz.');
+  }
+  if (draft.dateText == null) draft.notes.push('Alış tarihini bulamadık, sen yaz.');
+  if (draft.typeId == null) draft.notes.push('Ne olduğunu çıkaramadık, türünü sen seç.');
+
+  return draft;
+}
+
+/** Taslakta işe yarar tek bir şey var mı? Hiçbiri yoksa forma aktarmanın anlamı yok. */
+export function draftHasAnything(draft: PurchaseDraft): boolean {
+  return (
+    draft.typeId != null ||
+    draft.name != null ||
+    draft.totalCost != null ||
+    draft.dateText != null ||
+    draft.quantity != null
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Sayı                                                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Fişteki/ekrandaki sayıyı okur. Türkçe (1.234,56) ve İngilizce (1,234.56)
+ * yazımın ikisi de çıkıyor — borsa uygulamaları dile göre değiştiriyor.
+ *
+ *  - İki ayırıcı da varsa SONUNCUSU ondalıktır.
+ *  - Tek ayırıcı varsa: önünde yalnızca 0 varsa ondalık (0,0125); ardından
+ *    tam 3 hane geliyorsa binlik (1.250 / 1,250); değilse ondalık (12,5).
+ */
+export function parseLooseNumber(text: string): number | null {
+  const cleaned = text.replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+  if (!/\d/.test(cleaned)) return null;
+
+  const lastDot = cleaned.lastIndexOf('.');
+  const lastComma = cleaned.lastIndexOf(',');
+  let normalized: string;
+
+  if (lastDot >= 0 && lastComma >= 0) {
+    const decimal = lastDot > lastComma ? '.' : ',';
+    const thousands = decimal === '.' ? ',' : '.';
+    normalized = cleaned.split(thousands).join('').replace(decimal, '.');
+  } else if (lastDot >= 0 || lastComma >= 0) {
+    const separator = lastDot >= 0 ? '.' : ',';
+    const parts = cleaned.split(separator);
+    const allGroupsOfThree = parts.slice(1).every((part) => part.length === 3);
+    const leadingZero = /^0*$/.test(parts[0]);
+    if (parts.length > 2 || (allGroupsOfThree && !leadingZero)) {
+      normalized = parts.join('');
+    } else {
+      normalized = `${parts[0]}.${parts[1]}`;
+    }
+  } else {
+    normalized = cleaned;
+  }
+
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+const NUMBER = String.raw`\d[\d.,]*`;
+const LIRA = String.raw`(?:₺|TL|TRY)`;
+
+function isLira(code: string): boolean {
+  return /^(TL|TRY|₺)$/i.test(code);
+}
+
+/** Satırdaki TL tutarları: "₺1.250,00", "1.250,00 TL", "43.125 TRY". */
+function liraAmounts(line: string): number[] {
+  const found: number[] = [];
+  const pattern = new RegExp(
+    String.raw`${LIRA}\s*(${NUMBER})|(${NUMBER})\s*${LIRA}(?![A-Za-zÇĞİÖŞÜçğıöşü])`,
+    'gi',
+  );
+  for (const match of line.matchAll(pattern)) {
+    const value = parseLooseNumber(match[1] ?? match[2]);
+    if (value != null && value > 0) found.push(value);
+  }
+  return found;
+}
+
+/** Para birimi yazmayan ama kuruşu olan sayılar: fişteki "*1.250,00". */
+function decimalAmounts(line: string): number[] {
+  const found: number[] = [];
+  for (const match of line.matchAll(/\d[\d.]*,\d{2}(?!\d)|\d[\d,]*\.\d{2}(?!\d)/g)) {
+    const value = parseLooseNumber(match[0]);
+    if (value != null && value > 0) found.push(value);
+  }
+  return found;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tarih                                                               */
+/* ------------------------------------------------------------------ */
+
+const MONTHS: Record<string, number> = {
+  oca: 1, ocak: 1, jan: 1, january: 1,
+  sub: 2, subat: 2, feb: 2, february: 2,
+  mar: 3, mart: 3, march: 3,
+  nis: 4, nisan: 4, apr: 4, april: 4,
+  may: 5, mayis: 5,
+  haz: 6, haziran: 6, jun: 6, june: 6,
+  tem: 7, temmuz: 7, jul: 7, july: 7,
+  agu: 8, agustos: 8, aug: 8, august: 8,
+  eyl: 9, eylul: 9, sep: 9, sept: 9, september: 9,
+  eki: 10, ekim: 10, oct: 10, october: 10,
+  kas: 11, kasim: 11, nov: 11, november: 11,
+  ara: 12, aralik: 12, dec: 12, december: 12,
+};
+
+const DATE_HINT = /tarih|date|siparis|islem|zaman|olusturul|duzenle/;
+
+function findDate(lines: string[], now: Date): { iso: string } | null {
+  const candidates: { iso: string; hinted: boolean }[] = [];
+
+  lines.forEach((line) => {
+    const hinted = DATE_HINT.test(normalizeTr(line));
+    const push = (day: number, month: number, year: number) => {
+      const parsed = parsePurchaseDate(`${day}.${month}.${year}`, now);
+      if (parsed) candidates.push({ iso: parsed.iso, hinted });
+    };
+
+    // 2026-12-14 (borsa ekranları, e-arşiv)
+    for (const m of line.matchAll(/(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/g)) {
+      push(Number(m[3]), Number(m[2]), Number(m[1]));
+    }
+    // 14.12.2026 · 14/12/2026 · 14-12-2026
+    for (const m of line.matchAll(/(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)/g)) {
+      push(Number(m[1]), Number(m[2]), Number(m[3]));
+    }
+    // 14.12.26 — yazarkasa fişlerinde iki haneli yıl
+    for (const m of line.matchAll(/(?<![\d.,])(\d{1,2})[./-](\d{1,2})[./-](\d{2})(?![\d.,])/g)) {
+      push(Number(m[1]), Number(m[2]), 2000 + Number(m[3]));
+    }
+    // 14 Aralık 2026 · 14 Ara 2026 · 14 Dec 2026
+    for (const m of normalizeTr(line).matchAll(/(?<!\d)(\d{1,2})\s+([a-z]{3,9})\.?,?\s+(\d{4})(?!\d)/g)) {
+      const month = MONTHS[m[2]];
+      if (month) push(Number(m[1]), month, Number(m[3]));
+    }
+  });
+
+  /**
+   * Birden fazla tarih varsa: önce "tarih / sipariş / işlem" yazan satırdaki,
+   * yoksa metinde ilk geçen. Sipariş ekranında sipariş tarihi teslimat
+   * tarihinden önce yazar; ileri tarihler (son iade günü) zaten elenmiş olur.
+   */
+  return candidates.find((candidate) => candidate.hinted) ?? candidates[0] ?? null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kripto, döviz, altın                                                */
+/* ------------------------------------------------------------------ */
+
+interface MarketHit {
+  type: AssetTypeDef;
+  quantity: number | null;
+  unit: QuantityUnit;
+  /** İşlem çiftinin karşı tarafı (TRY, USDT…); bilinmiyorsa null. */
+  quoteCurrency: string | null;
+}
+
+const CRYPTO_TYPES = ASSET_TYPES.filter((type) => type.quote?.kind === 'crypto');
+const FX_TYPES = ASSET_TYPES.filter((type) => type.quote?.kind === 'fx');
+const QUOTE_CODES = ['TRY', 'TL', 'USDT', 'USDC', 'USD', 'EUR', 'BUSD', 'FDUSD'];
+
+function quantityBefore(lines: string[], symbol: string): number | null {
+  const pattern = new RegExp(String.raw`(?<![\d.,])(${NUMBER})\s*${symbol}(?![A-Za-z])`, 'i');
+  /**
+   * "Miktar / Adet / Alınan" yazan satır önceliklidir: aynı ekranda
+   * "1 BTC = 3.450.000 TRY" gibi kur satırı da olur, onu miktar sanmamalıyız.
+   */
+  const ordered = [
+    ...lines.filter((line) => /miktar|adet|alinan|amount|quantity|filled|gerceklesen/.test(normalizeTr(line))),
+    ...lines.filter((line) => !/=|kur|fiyat|price|rate/.test(normalizeTr(line))),
+    ...lines,
+  ];
+  for (const line of ordered) {
+    const match = line.match(pattern);
+    const value = match ? parseLooseNumber(match[1]) : null;
+    if (value != null && value > 0) return value;
+  }
+  return null;
+}
+
+function findCrypto(lines: string[]): MarketHit | null {
+  const text = lines.join('\n');
+
+  // 1) İşlem çifti en güvenilir işaret: BTC/TRY, ETH_USDT, BTCTRY
+  for (const type of CRYPTO_TYPES) {
+    const symbol = type.quote!.symbol;
+    const pair = text.match(
+      new RegExp(String.raw`(?<![A-Za-z])${symbol}\s*[/_\-]?\s*(${QUOTE_CODES.join('|')})(?![A-Za-z])`, 'i'),
+    );
+    if (pair && pair[1].toUpperCase() !== symbol) {
+      return {
+        type,
+        quantity: quantityBefore(lines, symbol),
+        unit: 'miktar',
+        quoteCurrency: pair[1].toUpperCase(),
+      };
+    }
+  }
+
+  // 2) "0,0125 BTC" gibi miktar + sembol. USDT hem coin hem karşı para olduğu
+  //    için sona bırakılıyor: "100 USDT" yazan ekran çoğu zaman bir ödemedir.
+  const bySymbol = [...CRYPTO_TYPES].sort(
+    (a, b) => Number(a.quote!.symbol === 'USDT') - Number(b.quote!.symbol === 'USDT'),
+  );
+  for (const type of bySymbol) {
+    const quantity = quantityBefore(lines, type.quote!.symbol);
+    if (quantity != null) return { type, quantity, unit: 'miktar', quoteCurrency: null };
+  }
+
+  // 3) Adı geçiyor mu ("Bitcoin satın alındı")
+  const normalized = normalizeTr(text);
+  for (const type of CRYPTO_TYPES) {
+    const label = normalizeTr(type.label);
+    if (label.length >= 4 && new RegExp(String.raw`(?<![a-z])${escapeRegExp(label)}(?![a-z])`).test(normalized)) {
+      return { type, quantity: null, unit: 'miktar', quoteCurrency: null };
+    }
+  }
+  return null;
+}
+
+function findFx(lines: string[]): MarketHit | null {
+  const normalized = normalizeTr(lines.join('\n'));
+  /**
+   * Döviz kodu her faturada geçebilir ("Garanti: 2 yıl, fiyat 999 USD").
+   * Döviz ALIMI saymak için alım/kur kelimesi de arıyoruz.
+   */
+  if (!/doviz|alis|alim|satin al|kur|exchange|bozdur|cevir/.test(normalized)) return null;
+
+  for (const type of FX_TYPES) {
+    const symbol = type.quote!.symbol;
+    const quantity = quantityBefore(lines, symbol);
+    if (quantity != null) return { type, quantity, unit: 'miktar', quoteCurrency: 'TRY' };
+  }
+  return null;
+}
+
+const METAL_ALIASES: { pattern: RegExp; typeId: string; unit: QuantityUnit }[] = [
+  { pattern: /ceyrek/, typeId: 'gold_ceyrek', unit: 'adet' },
+  { pattern: /yarim altin/, typeId: 'gold_yarim', unit: 'adet' },
+  { pattern: /tam altin/, typeId: 'gold_tam', unit: 'adet' },
+  { pattern: /resat/, typeId: 'gold_resat', unit: 'adet' },
+  { pattern: /cumhuriyet|ata altin/, typeId: 'gold_ata', unit: 'adet' },
+  { pattern: /gram altin|gr altin|has altin|24 ayar altin|kulce altin/, typeId: 'gold_gram', unit: 'gram' },
+  { pattern: /gram gumus|gr gumus|has gumus/, typeId: 'silver_gram', unit: 'gram' },
+];
+
+function findMetal(lines: string[]): MarketHit | null {
+  const normalized = normalizeTr(lines.join('\n'));
+  const alias = METAL_ALIASES.find((entry) => entry.pattern.test(normalized));
+  const type = alias ? getAssetType(alias.typeId) : null;
+  if (!alias || !type) return null;
+
+  let quantity: number | null = null;
+  const pattern =
+    alias.unit === 'gram'
+      ? new RegExp(String.raw`(?<![\d.,])(${NUMBER})\s*(?:gram|gr|g)(?![a-z])`)
+      : new RegExp(String.raw`(?<![\d.,])(${NUMBER})\s*(?:adet|ad|tane|x)(?![a-z])`);
+  const match = normalized.match(pattern);
+  if (match) quantity = parseLooseNumber(match[1]);
+
+  return { type, quantity, unit: alias.unit, quoteCurrency: 'TRY' };
+}
+
+/**
+ * Borsa/kuyumcu ekranındaki ödenen toplam.
+ *
+ * "En büyük TL rakamı" burada YANLIŞ cevaptır: 0,0125 BTC alınan ekranda en
+ * büyük rakam birim fiyattır (3.450.000 ₺), ödenen 43.125 ₺'dir. O yüzden
+ * önce etikete, sonra tutarlılığa (fiyat × miktar ≈ toplam) bakıyoruz;
+ * ikisi de tutmazsa ve birden fazla rakam varsa tahmin etmiyoruz.
+ */
+function findMarketTotal(lines: string[], quantity: number | null): number | null {
+  const labelled = amountOnLabelledLine(lines, [/toplam|total|odenen|harcanan|islem tutari|tutar/]);
+  if (labelled != null) return labelled;
+
+  const amounts = lines.flatMap(liraAmounts);
+  const unique = [...new Set(amounts)];
+  if (unique.length === 1) return unique[0];
+
+  if (quantity != null && quantity > 0) {
+    for (const total of unique) {
+      const matches = unique.some(
+        (price) => price !== total && Math.abs(price * quantity - total) / total < 0.03,
+      );
+      if (matches) return total;
+    }
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mağaza fişi, fatura, sipariş ekranı                                 */
+/* ------------------------------------------------------------------ */
+
+/** Toplam sanılmaması gereken satırlar. */
+const NOT_TOTAL = /kdv|ara toplam|aratoplam|indirim|para ustu|paraustu|nakit|kargo|puan|taksit|iskonto|matrah/;
+
+function amountOnLabelledLine(lines: string[], labels: RegExp[]): number | null {
+  for (const label of labels) {
+    for (let index = 0; index < lines.length; index += 1) {
+      const normalized = normalizeTr(lines[index]);
+      if (!label.test(normalized) || NOT_TOTAL.test(normalized)) continue;
+
+      const here = [...liraAmounts(lines[index]), ...decimalAmounts(lines[index])];
+      if (here.length > 0) return Math.max(...here);
+
+      /**
+       * Yazı okuyucu sütunları ayrı bloklara böler: "TOPLAM" bir satırda,
+       * rakamı bir sonrakinde kalır. Hemen altındaki satır yalnızca bir
+       * tutardan ibaretse onu alıyoruz.
+       */
+      const next = lines[index + 1];
+      if (next && /^[^A-Za-zÇĞİÖŞÜçğıöşü]*(?:₺|TL|TRY)?[^A-Za-zÇĞİÖŞÜçğıöşü]*(?:TL|TRY)?$/i.test(next)) {
+        const below = [...liraAmounts(next), ...decimalAmounts(next)];
+        if (below.length > 0) return Math.max(...below);
+      }
+    }
+  }
+  return null;
+}
+
+function findReceiptTotal(lines: string[]): number | null {
+  const labelled = amountOnLabelledLine(lines, [
+    /genel toplam|odenecek tutar|odenen tutar|toplam tutar|siparis tutari|odeme tutari/,
+    /toplam|total/,
+    /tutar|odenen|amount/,
+  ]);
+  if (labelled != null) return labelled;
+
+  /**
+   * Etiket yoksa en büyük tutar. Mağaza alışverişinde ödenen, kalemlerin
+   * her birinden büyüktür; "verilen nakit" gibi daha büyük olabilecek
+   * satırlar baştan eleniyor.
+   */
+  const amounts = lines
+    .filter((line) => !NOT_TOTAL.test(normalizeTr(line)))
+    .flatMap((line) => {
+      const lira = liraAmounts(line);
+      return lira.length > 0 ? lira : decimalAmounts(line);
+    });
+  return amounts.length > 0 ? Math.max(...amounts) : null;
+}
+
+/**
+ * Ürün türünü ele veren kelimeler. Kataloğun kendi anahtar kelimeleri
+ * burada kullanılamıyor: "saat" her fişte geçer (Saat: 14:32), "kart" da
+ * (kredi kartı), "para" da (para üstü). Buradakiler bilerek dar tutuldu.
+ */
+const PRODUCT_HINTS: { typeId: string; words: string[] }[] = [
+  {
+    typeId: 'manual_photo',
+    words: ['fotograf makinesi', 'kamera', 'objektif', 'lens', 'gopro', 'tripod'],
+  },
+  {
+    typeId: 'manual_watch',
+    words: ['kol saati', 'rolex', 'omega', 'seiko', 'casio', 'tissot', 'akilli saat', 'apple watch'],
+  },
+  {
+    typeId: 'manual_electronics',
+    words: [
+      'iphone', 'galaxy', 'xiaomi', 'redmi', 'huawei', 'telefon', 'laptop', 'notebook', 'macbook',
+      'ipad', 'tablet', 'bilgisayar', 'monitor', 'televizyon', 'playstation', 'ps5', 'xbox',
+      'nintendo', 'kulaklik', 'airpods', 'ekran karti', 'hoparlor', 'drone', 'konsol', 'smart tv',
+    ],
+  },
+  { typeId: 'manual_bicycle', words: ['bisiklet', 'scooter'] },
+  {
+    typeId: 'manual_furniture',
+    words: [
+      'koltuk', 'kanepe', 'yemek masasi', 'sandalye', 'yatak', 'gardirop', 'buzdolabi',
+      'camasir makinesi', 'bulasik makinesi', 'kurutma makinesi', 'firin', 'klima', 'mobilya',
+      'sehpa', 'kitaplik', 'supurge',
+    ],
+  },
+  { typeId: 'manual_vehicle', words: ['otomobil', 'motosiklet'] },
+  { typeId: 'gem_solitaire', words: ['tektas', 'pirlanta'] },
+  { typeId: 'manual_collectible', words: ['koleksiyon', 'antika', 'plak'] },
+  { typeId: 'manual_hobby', words: ['gitar', 'olta', 'cadir', 'kamp'] },
+];
+
+/** Ürün adı olamayacak satırlar: fişin kendi lafı. */
+const NOT_A_PRODUCT =
+  /toplam|kdv|tarih|saat|fis|fatura|vergi|adres|tel|mersis|tesekkur|kredi|nakit|siparis|kargo|teslim|odeme|banka|musteri|kasiyer|magaza|a\.s\.|ltd|www|http|@|iade|tutar|indirim|puan|taksit|onay|z no|eku|sicil/;
+
+function findProduct(lines: string[]): { typeId: string | null; name: string | null; guessed: boolean } {
+  for (const hint of PRODUCT_HINTS) {
+    for (const line of lines) {
+      const normalized = normalizeTr(line);
+      const hit = hint.words.some((word) =>
+        new RegExp(String.raw`(?<![a-z])${escapeRegExp(word)}`).test(normalized),
+      );
+      if (hit && getAssetType(hint.typeId)) {
+        return { typeId: hint.typeId, name: cleanProductName(line), guessed: false };
+      }
+    }
+  }
+
+  /**
+   * Tür çıkmadı. Ad için en uzun "ürün gibi duran" satırı öneriyoruz:
+   * sipariş ekranlarında ürün başlığı sayfanın en uzun yazısıdır. Bu bir
+   * tahmin, ekranda da öyle yazıyor.
+   */
+  const candidates = lines
+    .map(cleanProductName)
+    .filter((line): line is string => line != null)
+    .filter((line) => {
+      const normalized = normalizeTr(line);
+      const letters = normalized.replace(/[^a-z]/g, '').length;
+      return (
+        line.length >= 8 &&
+        letters / line.length > 0.55 &&
+        line.split(' ').length >= 2 &&
+        !NOT_A_PRODUCT.test(normalized)
+      );
+    })
+    .sort((a, b) => b.length - a.length);
+
+  return { typeId: null, name: candidates[0] ?? null, guessed: candidates.length > 0 };
+}
+
+/** Satır sonundaki fiyatı, adedi ve fiş işaretlerini atıp adı bırakır. */
+function cleanProductName(line: string): string | null {
+  const cleaned = line
+    .replace(new RegExp(String.raw`\s*[*x×]?\s*(?:${LIRA}\s*)?${NUMBER}\s*(?:${LIRA})?\s*$`, 'i'), (tail) =>
+      /[.,]\d{2}\s*(?:₺|TL|TRY)?\s*$|₺|TL|TRY/i.test(tail) ? '' : tail,
+    )
+    .replace(/%\d{1,2}\s*$/, '')
+    .replace(/^[\d\s*x×.-]+(?=[A-Za-zÇĞİÖŞÜçğıöşü])/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length < 3) return null;
+  return cleaned.length > 60 ? `${cleaned.slice(0, 60).trim()}…` : cleaned;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}

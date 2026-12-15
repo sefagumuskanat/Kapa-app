@@ -27,6 +27,11 @@ export function quantityToInput(value: number): string {
   return String(Number(value.toFixed(8))).replace('.', ',');
 }
 
+/** Parayı form alanına yazar: kuruşa yuvarlar, ondalığı virgülle. */
+export function moneyToInput(value: number): string {
+  return String(Math.round(value * 100) / 100).replace('.', ',');
+}
+
 export function sumLotQuantity(lots: AcquisitionLot[]): number {
   const total = lots.reduce(
     (sum, lot) => sum + (Number.isFinite(lot.quantity) && lot.quantity > 0 ? lot.quantity : 0),
