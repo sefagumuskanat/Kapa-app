@@ -22,7 +22,15 @@ const DEFAULT_CONSENT: RankConsent = {
   shareNormalValueOnly: true,
 };
 
-/** Kohort eşikleri (TRY, mock). */
+/**
+ * Kohort eşikleri (TRY).
+ *
+ * DÜRÜSTLÜK NOTU: bunlar KAPAMETRE'nin KENDİ değer aralıklarıdır —
+ * kullanıcılardan toplanmış bir dağılım değil. Sunucu yok, katılımcı yok.
+ * Eskiden burası "ligde 10.000+ katılımcı var" diyordu; öyle bir kitle
+ * olmadığı için o cümle kaldırıldı. Sıralama bir skor tablosu değil,
+ * uygulamanın kendi cetveli.
+ */
 const COHORT_THRESHOLDS: { cohort: RankCohort; min: number; label: string }[] = [
   { cohort: 'starter', min: 0, label: 'Başlangıç' },
   { cohort: 'builder', min: 250_000, label: 'Biriktiren' },
@@ -96,14 +104,17 @@ class MockRankService implements IRankService {
     return {
       cohort,
       maskedPercentile: maskPercentile(normalValue, cohort),
-      cohortSizeBucket: cohortSizeBucket(cohort),
+      bandRange: describeBand(cohort),
       detailLocked: !isPremium,
       computedAt: nowIso(),
     };
   }
 
   describeOutboundPayload(normalValue: number, consent: RankConsent): Record<string, string> {
-    // Sunucuya giden her şeyin tamamı budur.
+    /**
+     * Sıralama çevrimiçi olursa gidecek olan şeyin TAMAMI budur. Şu anda
+     * hiçbir yere gitmiyor: sunucu yok, istek yok. Ekranda da böyle yazıyor.
+     */
     return {
       pseudonymId: consent.pseudonymId ?? '—',
       normalValueBucket: bucketValue(normalValue),
@@ -112,31 +123,32 @@ class MockRankService implements IRankService {
   }
 }
 
-/** Kesin yüzdelik vermeyiz; 5'lik dilimlere yuvarlanmış maske döneriz. */
+/**
+ * Aralığın neresindesin — 5'lik dilimlere yuvarlanmış.
+ *
+ * Bu bir yüzdelik DİLİM DEĞİL: kullanıcı kitlesi olmadığı için "insanların
+ * üst %25'i" diyemeyiz. Hesaplanan şey rakamın kendi aralığı içindeki yeri,
+ * metin de artık bunu söylüyor.
+ */
 function maskPercentile(normalValue: number, cohort: RankCohort): string {
   const index = COHORT_THRESHOLDS.findIndex((t) => t.cohort === cohort);
   const floor = COHORT_THRESHOLDS[index]?.min ?? 0;
   const ceil = COHORT_THRESHOLDS[index + 1]?.min ?? floor * 3 + 1_000_000;
   const span = Math.max(1, ceil - floor);
   const position = Math.min(1, Math.max(0, (normalValue - floor) / span));
-  const topPercent = Math.max(5, Math.min(95, Math.round((1 - position) * 100 / 5) * 5));
-  return `üst %${topPercent}`;
+  const topPercent = Math.max(5, Math.min(95, Math.round((position * 100) / 5) * 5));
+  return `aralığın %${topPercent}'i`;
 }
 
-/** Kohort büyüklüğü kaba kova olarak verilir; kesin sayı sızdırmayız. */
-function cohortSizeBucket(cohort: RankCohort): string {
-  switch (cohort) {
-    case 'starter':
-      return '10.000+ katılımcı';
-    case 'builder':
-      return '5.000+ katılımcı';
-    case 'established':
-      return '1.000+ katılımcı';
-    case 'advanced':
-      return '250+ katılımcı';
-    default:
-      return '—';
-  }
+/** Aralığın kendisi — kaç kişi olduğu değil, hangi rakam aralığı olduğu. */
+function describeBand(cohort: RankCohort): string {
+  const index = COHORT_THRESHOLDS.findIndex((t) => t.cohort === cohort);
+  const floor = COHORT_THRESHOLDS[index]?.min ?? 0;
+  const ceil = COHORT_THRESHOLDS[index + 1]?.min ?? null;
+  const fmt = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000} milyon` : `${n / 1000} bin`);
+  if (floor === 0 && ceil != null) return `${fmt(ceil)} TL'ye kadar`;
+  if (ceil == null) return `${fmt(floor)} TL ve üstü`;
+  return `${fmt(floor)} - ${fmt(ceil)} TL`;
 }
 
 /** Değer bile ham gönderilmez; kova etiketine indirgenir. */

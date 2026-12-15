@@ -152,12 +152,12 @@ export const COHORT_VIBE: Record<RankCohort, { emoji: string; title: string; lin
   established: {
     emoji: '😎',
     title: 'Hali vakti yerinde',
-    line: 'Bu ligde işler ciddileşiyor.',
+    line: 'Burada işler ciddileşiyor.',
   },
   advanced: {
     emoji: '🤑',
     title: 'Kodamanlar ligi',
-    line: 'Burada herkesin malı var.',
+    line: 'Cetvelin tepesi burası.',
   },
 };
 
@@ -314,5 +314,5 @@ export const PRIVACY_PITCH = {
 export const RANK_PITCH = {
   emoji: '🏆',
   title: 'Sıralamaya girmek ister misin?',
-  line: 'İsteğe bağlı. Girersen sadece toplam değerinin hangi aralıkta olduğu, isimsiz şekilde karşılaştırılır. Kimse seni göremez, sen de kimseyi göremezsin.',
+  line: 'İsteğe bağlı. Girersen toplamının hangi aralığa düştüğünü görürsün. Şu an ortada sunucu yok, kimseyle karşılaştırılmıyorsun; ileride çevrimiçi olursa da isimsiz olur. Kimse seni göremez, sen de kimseyi göremezsin.',
 } as const;

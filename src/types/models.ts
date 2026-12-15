@@ -198,10 +198,10 @@ export interface SubscriptionEntitlement {
 /** Sıralama sonucu — asla kullanıcı listesi içermez. */
 export interface RankResult {
   cohort: RankCohort;
-  /** Maskelenmiş yüzdelik dilim, ör. "üst %25". */
+  /** Rakamın kendi aralığı içindeki yeri, ör. "aralığın %25'i". İnsan yüzdeliği DEĞİL. */
   maskedPercentile: string;
-  /** Kaba kohort büyüklüğü; kesin sayı vermeyiz. */
-  cohortSizeBucket: string;
+  /** Aralığın kendisi, ör. "250 bin - 1.5 milyon TL". Katılımcı sayısı değil. */
+  bandRange: string;
   /** Premium olmayan kullanıcıda kilitli detay olduğunu belirtir. */
   detailLocked: boolean;
   computedAt: string;

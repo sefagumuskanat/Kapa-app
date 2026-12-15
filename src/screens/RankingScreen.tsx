@@ -64,7 +64,7 @@ export function RankingScreen({}: Props) {
         />
 
         <Card style={styles.card}>
-          <SectionTitle icon="checkmark-circle-outline" tone="green">Açarsan bunlar gider</SectionTitle>
+          <SectionTitle icon="checkmark-circle-outline" tone="green">Çevrimiçi olursa bunlar gider</SectionTitle>
           {SHARED_ITEMS.map((item) => (
             <View key={item} style={styles.bulletRow}>
               <Ionicons name="checkmark-circle-outline" size={16} color={colors.green} />
@@ -108,25 +108,25 @@ export function RankingScreen({}: Props) {
           <Text style={styles.cohortEmoji}>{vibe?.emoji ?? '🏆'}</Text>
           <Text style={[typography.title, styles.cohortTitle]}>{vibe?.title ?? '—'}</Text>
           <Text style={[typography.body, styles.muted]}>
-            {vibe?.line} Senin ligde {rank?.cohortSizeBucket ?? '—'} var.
+            {vibe?.line} Bu aralık: {rank?.bandRange ?? '—'}.
           </Text>
 
           <View style={styles.divider} />
 
           <View style={styles.metricRow}>
-            <Text style={[typography.body, styles.muted]}>Yarışa giren rakam</Text>
+            <Text style={[typography.body, styles.muted]}>Cetvele giren rakam</Text>
             <Text style={[typography.bodyStrong, styles.metricValue]}>
               {formatCurrency(normalValue, 'TRY', true)}
             </Text>
           </View>
           <Text style={[typography.caption, styles.faint]}>
-Sadece “normal satarsan” rakamın yarışıyor. Diğer iki senaryo burada işe karışmıyor.
+Sadece “normal satarsan” rakamına bakılıyor. Diğer iki senaryo burada işe karışmıyor.
           </Text>
 
           <View style={styles.divider} />
 
           <View style={styles.metricRow}>
-            <Text style={[typography.body, styles.muted]}>Nerelerdesin</Text>
+            <Text style={[typography.body, styles.muted]}>Aralığın neresinde</Text>
             <Text style={[typography.bodyStrong, styles.metricValue]}>
               {rank ? (rank.detailLocked ? 'Premium’da' : rank.maskedPercentile) : '—'}
             </Text>
@@ -137,15 +137,16 @@ Sadece “normal satarsan” rakamın yarışıyor. Diğer iki senaryo burada i�
       {rank?.detailLocked ? (
         <PaywallTeaser
           title="Tam olarak nerede olduğunu gör"
-          description="Grubun neresindesin, zamanla ne oldu — hepsi premium’da."
+          description="Aralığın neresindesin, zamanla ne oldu — hepsi premium’da."
           onPress={() => root.navigate('Paywall', { source: 'ranking' })}
         />
       ) : null}
 
       <Card style={styles.card}>
-        <SectionTitle icon="cloud-upload-outline" tone="cyan">Giden veri bu kadar</SectionTitle>
+        <SectionTitle icon="cloud-upload-outline" tone="cyan">Gitse bu kadar giderdi</SectionTitle>
         <Text style={[typography.caption, styles.faint]}>
-          Sunucuya gönderdiğimiz her şey aşağıda. Fazlası yok:
+          Şu an hiçbir yere bir şey göndermiyoruz: sunucu yok. Sıralama ileride çevrimiçi
+          olursa gidecek olan şeyin tamamı bu — fazlası yok:
         </Text>
         {Object.entries(rankService.describeOutboundPayload(normalValue, consent)).map(
           ([key, value]) => (
@@ -172,7 +173,7 @@ Sadece “normal satarsan” rakamın yarışıyor. Diğer iki senaryo burada i�
         slot="ranking-footer"
         onPressCta={() => root.navigate('Paywall', { source: 'ranking-ad' })}
       />
-      <Disclaimer text="Sıralama tahmini rakamlara göre. Yani bununla övünmek serbest ama fazla ciddiye alma." />
+      <Disclaimer text="Sıralama KAPAMETRE'nin kendi cetveline göre, başka kullanıcılara göre değil — ortada bir yarış yok. Övünmek serbest ama fazla ciddiye alma." />
     </Screen>
   );
 }

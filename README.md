@@ -158,7 +158,7 @@ fiyatlama modundan en az bir örnek. Ayarlar → Demo bölümünden yeniden yük
 src/
 ├─ content/       vibes.ts — uygulamanın ağzı: tüm metin, ikon ve karne tonu tek dosyada
 ├─ types/         Domain modelleri (Asset, ValuationSnapshot, RankConsent, …)
-├─ data/          storage.ts (şifreli yerel depo soyutlaması), catalog.ts, demoData.ts
+├─ data/          storage.ts (yerel depo + örtme katmanı), catalog.ts, demoData.ts
 ├─ services/      Modüler servis katmanı — hepsi arayüz + mock implementasyon
 ├─ store/         AppContext (reducer tabanlı tek durum kaynağı)
 ├─ theme/         colors / spacing / typography / elevation
@@ -179,7 +179,7 @@ implementasyona geçmek için yalnızca export edilen örneği değiştirmek yet
 | `ValuationService` | 3 senaryolu değerleme + portföy özeti | Üç fiyatlama modu (aşağıda) |
 | `AuthService` | Yerel kayıt + "insan mısın" sorusu | Sunucu yok, e-posta yok, şifre yok |
 | `ReminderService` | Bayat fiyat tespiti + bildirim | Kapatılamaz, sıklığı ayarlanır |
-| `RankService` | Opt-in, kohort bazlı sıralama | Takma kimlik, kullanıcı listesi yok |
+| `RankService` | Opt-in, kohort bazlı sıralama | Sunucu yok; kohort uygulamanın kendi cetveli |
 | `SubscriptionService` | Abonelik + restore purchases | Mock mağaza, demo fiyat |
 | `PrivacyService` | Tercihler, veri envanteri, tüm veriyi silme | Şifreleme stub'ı |
 | `AdService` | Reklam alanı | Bedavada kapanmaz, premium'da açılmaz |
@@ -260,17 +260,18 @@ Bir varlığın partilerinden **herhangi biri** maliyetsizse toplam maliyet iddi
 ## Privacy-first mimari
 
 - Tüm varlık ve belge verisi **cihazda** `EncryptedLocalStore` içinde tutulur.
-- Kayıt bilgileri (ad, e-posta, doğum tarihi, meslek) hesap için tutulur; **varlık verisi
-  hesaba bağlanmaz**, cihazda kalır.
+- Kayıt bilgileri (ad, doğum yılı, meslek) cihazda tutulur; e-posta, şifre ve hesap yok.
 - Maden fiyatı sorgusu yalnızca `{ metal, currency }` taşır — neyin var bilgisi gitmez.
-- Sıralama açıksa giden tek payload: `{ pseudonymId, normalValueBucket, cohort }` —
-  ham değer bile gönderilmez, kova etiketine indirgenir.
+- Sıralama açıkken bile **hiçbir şey gönderilmez** — sunucu yok. Çevrimiçi olursa gidecek
+  payload `{ pseudonymId, normalValueBucket, cohort }` ile sınırlıdır; ham değer bile
+  gitmez, kova etiketine indirgenir. Ekran bunu bu sözlerle yazar.
 - Reklam isteği yalnızca `{ slot, locale }` taşır; finansal veriyle hedefleme yapılmaz.
 - Ayarlar → *Verin nerede duruyor?* bölümü bu payload'ları kullanıcıya **birebir gösterir**.
 - Ayarlar → *Tüm yerel verimi sil* tek adımda geri alınamaz silme yapar.
 
-> **Not:** `storage.ts` içindeki şifreleme katmanı bilinçli bir **yer tutucudur** ve
-> kriptografik güvence sağlamaz. Uygulama bunu kullanıcıdan gizlemez — Ayarlar ekranındaki
+> **Not:** `storage.ts` içindeki katman **şifreleme değildir** — sabit bir anahtarla XOR,
+> yani yalnızca düz metin okumayı zorlaştıran bir örtmedir ve kriptografik güvence
+> sağlamaz. Sınıf adı `EncryptedLocalStore` olsa da yaptığı iş budur. Uygulama bunu kullanıcıdan gizlemez — Ayarlar ekranındaki
 > Şifreleme kartı stub olduğunu açıkça yazar. Üretimde platform keystore + AES-GCM gelir.
 
 ## Sıralama (opt-in)
@@ -278,7 +279,11 @@ Bir varlığın partilerinden **herhangi biri** maliyetsizse toplam maliyet iddi
 - Varsayılan **kapalı**; onboarding'de yaş kapısından **ayrı** bir rıza olarak sorulur.
 - Yalnızca **Normal Satış** değeri kullanılır.
 - Takma kimlik rıza anında cihazda üretilir; rıza geri alınınca silinir.
-- Sonuç **kohort bazlı ve maskelidir** (ör. "üst %25"); kesin sıra numarası verilmez.
+- Sonuç **kohort bazlı ve maskelidir**; kesin sıra numarası verilmez.
+- Kohort, KAPAMETRE'nin **kendi değer cetvelidir** — kullanıcılardan toplanmış bir dağılım
+  değil. Bu yüzden sonuç "insanların üst %25'i" demez, "aralığın %25'i" der ve ekranda
+  ortada bir yarış olmadığı yazar. (Eskiden "ligde 10.000+ katılımcı var" yazıyordu;
+  öyle bir kitle hiç olmadığı için kaldırıldı.)
 - **Kullanıcı listesi, profil, takip veya mesajlaşma yoktur.**
 
 ---
