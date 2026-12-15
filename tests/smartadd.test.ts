@@ -243,3 +243,144 @@ describe('uydurmama sözü', () => {
     expect(draftHasAnything(parsePurchaseText('Toplam 100 TL', NOW))).toBe(true);
   });
 });
+
+describe('gerçek e-arşiv fatura (elektronik mağazası)', () => {
+  /**
+   * Bir kullanıcının gerçek faturasından, kişisel bilgiler çıkarılarak.
+   * Okuyucu sütunları ayrı bloklar hâlinde verir; aşağıdaki sıra o yüzden
+   * "etiketler alt alta, rakamlar alt alta".
+   */
+  const INVOICE = [
+    'Media Markt Bodrum Midtown',
+    'Avm',
+    'MEDİA MARKT TURKEY TİCARET LİMİTED',
+    'ŞİRKETİ',
+    'Ortakentyahşi Mh. Cumhuriyet Cd. No:6/1/1',
+    'Bodrum/Muğla',
+    '6130636884',
+    'Mersis No: 0613063688400256',
+    'Ticaret Sicil No: 616001',
+    'e-Arşiv Fatura',
+    'AD SOYAD',
+    'TCKN/VKN: 11111111111',
+    'Türkiye',
+    'Tarih:',
+    'Saat:',
+    '24. 07. 2026',
+    '18:24:28',
+    'Fatura No:',
+    'ETTN:',
+    'EP22026000002094',
+    '84de882b-ecaf-41da-b89a-b6a234061b19',
+    'Fatura Tipi:',
+    'SATIS',
+    'Sistem No:',
+    'Kasiyer:',
+    '50970',
+    '20510',
+    'Çekmece: 3',
+    'Kasa No:',
+    'Mağaza:',
+    '202',
+    'T076',
+    '40200940.1249246 AKILLI TELEFONLAR (APPLE)',
+    'APPLE.MFYN4TU/A IPHONE 17 PRO MAX 256GB C',
+    'Seri No: 351459293249945',
+    '% 20',
+    '127.999,00',
+    '40200940.1244641 EKRAN KORUMA AKILLI TELEFON',
+    'ARTI HIZMETLER.3D FULL COVER EKRAN KORUYUCU (2 YIL',
+    '% 20',
+    '2.699,00',
+    'KDV Toplam:',
+    'Toplam:',
+    '21.783,00',
+    '130.698,00',
+    '130.698,00',
+    'Diğer: Vadeli Satış',
+    'KDV Oranı',
+    '% 20',
+    'KDV Tutarı',
+    '21.782,99',
+    'Net Mal Değeri:',
+    '108.915,00',
+    'YALNIZ Yüzotuzbinaltıyüzdoksansekiz TL',
+    '9819001014226402 Club Kartı bu alışveriş için kullanıldı.',
+    'İrsaliye yerine geçer. E-Arşiv izni kapsamında elektronik olarak iletilmiştir.',
+    'Garanti Bankası Bakırköy Kurumsal Şube IBAN:TR85 0006 2000 3820 0006 2958 79',
+    'Media Markt Merkez Adresi : Yeşilce Mah. Eski Büyükdere Cad. No : 65 34418 Kağıthane / İstanbul',
+    'İADE BÖLÜMÜ',
+    'Ürün Kodu',
+    'Cinsi',
+    'Adet',
+    'Birim Fiyat',
+    'Tutar',
+  ];
+  const draft = parsePurchaseText(INVOICE, new Date('2026-12-15T12:00:00.000Z'));
+
+  it('adresteki "Cumhuriyet Cd." yüzünden Cumhuriyet altını demez', () => {
+    expect(draft.typeId).toBe('manual_electronics');
+  });
+
+  it('grup başlığını değil ürün satırını ad yapar, stok kodunu atar', () => {
+    expect(draft.name).toBe('IPHONE 17 PRO MAX 256GB C');
+  });
+
+  it('boşluklu yazılmış tarihi okur', () => {
+    expect(draft.dateText).toBe('24.07.2026');
+  });
+
+  it('KDV toplamını fatura toplamı sanmaz; koruyucuyu telefonun fiyatına katmaz', () => {
+    expect(draft.totalCost).toBe(127_999);
+    expect(draft.notes.join(' ')).toContain('130.698');
+  });
+
+  it('rakamlar etiketlerin yanında okunsa da aynı sonucu verir', () => {
+    const inline = INVOICE.join('\n')
+      .replace('KDV Toplam:\nToplam:\n21.783,00\n130.698,00', 'KDV Toplam: 21.783,00\nToplam: 130.698,00')
+      .replace('Tarih:\nSaat:\n24. 07. 2026\n18:24:28', 'Tarih: 24. 07. 2026\nSaat: 18:24:28');
+    const same = parsePurchaseText(inline, new Date('2026-12-15T12:00:00.000Z'));
+    expect(same.totalCost).toBe(127_999);
+    expect(same.dateText).toBe('24.07.2026');
+    expect(same.typeId).toBe('manual_electronics');
+  });
+});
+
+describe('yanlış alarm vermez', () => {
+  const NOW2 = new Date('2026-12-15T12:00:00.000Z');
+
+  it('adres ve isimden altın çıkarmaz', () => {
+    const draft = parsePurchaseText(
+      ['Reşat Nuri Cd. No:4', 'Cumhuriyet Mah.', 'Çeyrek ekmek döner', 'TOPLAM 250,00 TL', 'Fiş No: 12'],
+      NOW2,
+    );
+    expect(draft.typeId).toBeNull();
+    expect(draft.quantityUnit).toBeNull();
+  });
+
+  it('mağaza fişindeki "sol" kelimesinden Solana çıkarmaz', () => {
+    const draft = parsePurchaseText(
+      ['SPOR MAĞAZASI', 'Fiş No: 88', '2 SOL AYAK TABANLIK', 'KDV %10', 'TOPLAM 480,00 TL'],
+      NOW2,
+    );
+    expect(draft.typeId).toBeNull();
+  });
+
+  it('"alışveriş" ve "Kurumsal" kelimelerinden döviz alımı çıkarmaz', () => {
+    const draft = parsePurchaseText(
+      ['Alışverişiniz için teşekkürler', 'Kurumsal Şube', 'Garanti bedeli 20 USD', 'Toplam 1.500,00 TL'],
+      NOW2,
+    );
+    expect(draft.typeId).toBeNull();
+    expect(draft.totalCost).toBe(1500);
+  });
+
+  it('tek kalemli faturada KDV ile matrahı iki kalem sanmaz', () => {
+    const draft = parsePurchaseText(
+      ['e-Arşiv Fatura', 'LAPTOP XYZ 15', '60.000,00', 'KDV Toplam:', 'Toplam:', '10.000,00', '60.000,00', 'Net Mal Değeri:', '50.000,00'],
+      NOW2,
+    );
+    expect(draft.totalCost).toBe(60_000);
+    expect(draft.notes.join(' ')).not.toContain('kalem');
+  });
+});
