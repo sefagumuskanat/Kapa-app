@@ -45,6 +45,7 @@
     "plugins": [
       "./plugins/withReleaseSigning",
       "./plugins/withMlKitOcr",
+      "./plugins/withSceneLifecycle",
       [
         "react-native-google-mobile-ads",
         {
