@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, elevation, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { getAssetType } from '@/catalog';
 import { Asset, ValuationSnapshot } from '@/types';
-import { CATEGORY_ICON, CATEGORY_TONE } from '@/content/vibes';
+import { METAL_GLYPH_COLOR } from './Crest';
+import { CATEGORY_ICON } from '@/content/vibes';
 import {
   CATEGORY_LABEL,
   CONDITION_LABEL,
@@ -37,11 +38,11 @@ export function AssetRow({ asset, valuation, onPress }: AssetRowProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={[styles.iconBox, { backgroundColor: TONE[CATEGORY_TONE[asset.category]].bg }]}>
+      <View style={styles.iconBox}>
         <Ionicons
           name={CATEGORY_ICON[asset.category]}
-          size={20}
-          color={TONE[CATEGORY_TONE[asset.category]].fg}
+          size={19}
+          color={METAL_GLYPH_COLOR[asset.category] ?? colors.gold}
         />
       </View>
 
@@ -81,14 +82,6 @@ function describeQuantity(asset: Asset): string {
   return `${formatQuantity(asset.quantity)} ${unitLabel(asset.unit, symbol)}`;
 }
 
-const TONE = {
-  gold: { fg: colors.gold, bg: colors.goldSoft },
-  green: { fg: colors.green, bg: colors.greenSoft },
-  cyan: { fg: colors.cyan, bg: colors.cyanSoft },
-  purple: { fg: colors.purple, bg: colors.purpleSoft },
-  neutral: { fg: colors.textMuted, bg: colors.skeleton },
-} as const;
-
 const styles = StyleSheet.create({
   row: {
     minHeight: TOUCH_TARGET + 20,
@@ -97,22 +90,23 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     ...elevation.sm,
   },
   pressed: { opacity: 0.7 },
   iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    // Beyaz satırın içinde oyuk gibi duran kutu.
-    backgroundColor: colors.surfaceSunken,
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    // Renkli kutu yerine ince halka: bütün kalemler aynı ağırlıkta durur.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 22, lineHeight: 28 },
   body: { flex: 1, gap: 2 },
   name: { color: colors.text },
   meta: { color: colors.textMuted },

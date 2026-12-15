@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string>({
     <View style={styles.track} accessibilityRole="tablist">
       {segments.map((segment) => {
         const selected = segment.value === value;
-        const accent = accentFor?.(segment.value) ?? colors.green;
+        const accent = accentFor?.(segment.value) ?? colors.text;
         return (
           <Pressable
             key={segment.value}
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     padding: spacing.xs,
     // Oluk, kartın bir kademe gerisinde duran yüzey.
     backgroundColor: colors.surfaceSunken,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     gap: spacing.xs,
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET - spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
   },
   pressed: { opacity: 0.7 },

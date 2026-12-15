@@ -3,11 +3,11 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Disclaimer, ToggleRow } from '@/components';
+import { BrandMark, Button, Card, Crest, Disclaimer, ToggleRow } from '@/components';
 import { BRAND, RANK_PITCH } from '@/content/vibes';
 import type { RootStackParamList } from '@/navigation/types';
 import { useApp } from '@/store/AppContext';
-import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
@@ -73,21 +73,20 @@ export function OnboardingScreen({}: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brand}>
-          <Text style={styles.coin}>🪙</Text>
-          <Text style={[typography.display, styles.wordmark]}>{BRAND.name}</Text>
-          <Text style={[typography.heading, styles.tagline]}>{BRAND.tagline}</Text>
+          <BrandMark size={54} />
+          <Text style={styles.wordmark}>{BRAND.name}</Text>
+          <Text style={[typography.subheading, styles.tagline]}>{BRAND.tagline}</Text>
           {step === 0 ? (
-            <View style={styles.expansionPill}>
-              <Text style={[typography.caption, styles.expansion]}>{BRAND.expansion}</Text>
-            </View>
+            <Text style={[typography.label, styles.expansion]}>
+              {BRAND.expansion.toLocaleUpperCase('tr-TR')}
+            </Text>
           ) : null}
         </View>
 
         {!isGateStep && slide ? (
           <View style={styles.slide}>
-            <View style={styles.emojiCircle}>
-              <Text style={styles.slideEmoji}>{slide.emoji}</Text>
-            </View>
+            <View style={styles.slideRule} />
+            <Crest size={64} emoji={slide.emoji} />
             <Text style={[typography.title, styles.slideTitle]}>{slide.title}</Text>
             <Text style={[typography.body, styles.slideBody]}>{slide.body}</Text>
           </View>
@@ -156,28 +155,24 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   brand: { gap: spacing.xs, alignItems: 'flex-start' },
-  coin: { fontSize: 44, lineHeight: 54 },
-  wordmark: { color: colors.text, letterSpacing: 0.5 },
-  tagline: { color: colors.green },
-  expansionPill: {
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.goldSoft,
+  wordmark: {
+    fontFamily: fonts.display,
+    fontSize: 27,
+    lineHeight: 34,
+    letterSpacing: 5,
+    color: colors.text,
+    marginTop: spacing.md,
   },
-  expansion: { color: colors.gold },
+  tagline: { color: colors.textMuted },
+  expansion: { color: colors.gold, marginTop: spacing.sm },
 
   slide: { gap: spacing.md, paddingTop: spacing.sm },
-  emojiCircle: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.pill,
-    backgroundColor: colors.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+  slideRule: {
+    width: 40,
+    height: 1,
+    backgroundColor: colors.goldVivid,
+    marginBottom: spacing.sm,
   },
-  slideEmoji: { fontSize: 40, lineHeight: 48 },
   slideTitle: { color: colors.text },
   slideBody: { color: colors.textMuted },
 
@@ -200,13 +195,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: { backgroundColor: colors.green, borderColor: colors.green },
+  checkboxChecked: { backgroundColor: colors.ink, borderColor: colors.ink },
   checkLabel: { color: colors.text, flex: 1 },
   pressed: { opacity: 0.7 },
 
   dots: { flexDirection: 'row', gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.lg },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
-  dotActive: { backgroundColor: colors.green, width: 22 },
+  dot: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.borderStrong },
+  dotActive: { backgroundColor: colors.gold, width: 28 },
 
   footer: { padding: spacing.lg, gap: spacing.sm },
   skip: { minHeight: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },

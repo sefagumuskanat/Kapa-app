@@ -140,7 +140,7 @@ export function AdOverlay({ slot, visible, onFinished, onUpgrade }: AdOverlayPro
           </View>
 
           <View style={styles.privacyRow}>
-            <Ionicons name="shield-checkmark-outline" size={13} color={colors.green} />
+            <Ionicons name="shield-checkmark-outline" size={13} color={colors.textMuted} />
             <Text style={[typography.caption, styles.privacy]}>
               Bu reklam senin neyin olduğunu bilmiyor.
             </Text>
@@ -176,9 +176,9 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.xxl,
+    borderRadius: radius.xl,
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     ...elevation.lg,
   },
@@ -196,11 +196,10 @@ const styles = StyleSheet.create({
   countdown: { color: colors.textMuted, fontFamily: fonts.bodyBold },
   pressed: { opacity: 0.7 },
   body: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  emoji: { fontSize: 44, lineHeight: 54 },
   headline: { color: colors.text, textAlign: 'center' },
   text: { color: colors.textMuted, textAlign: 'center' },
   privacyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, justifyContent: 'center' },
-  privacy: { color: colors.green },
+  privacy: { color: colors.textMuted },
   skipRow: { minHeight: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   skip: { color: colors.textMuted, textAlign: 'center' },
 });

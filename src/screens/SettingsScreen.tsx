@@ -269,7 +269,7 @@ export function SettingsScreen({}: Props) {
         ))}
         <View style={styles.divider} />
         <View style={styles.bulletRow}>
-          <Ionicons name={WHAT_WE_DO.icon} size={16} color={colors.green} />
+          <Ionicons name={WHAT_WE_DO.icon} size={16} color={colors.gold} />
           <Text style={[typography.caption, styles.muted]}>{WHAT_WE_DO.text}</Text>
         </View>
       </Card>
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   metaValue: { color: colors.text },
   payloadRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 },
   payloadKey: { color: colors.textFaint },
-  payloadValue: { color: colors.green },
+  payloadValue: { color: colors.text },
   bulletRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   bulletEmoji: { fontSize: 14, lineHeight: 19 },
 });

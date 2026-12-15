@@ -196,7 +196,7 @@ export const CATEGORY_TONE: Record<AssetCategory, CategoryTone> = {
 
 export const CATEGORY_ICON: Record<AssetCategory, IoniconName> = {
   gold: 'ellipse',
-  silver: 'ellipse-outline',
+  silver: 'ellipse',
   jewelry: 'diamond-outline',
   watch: 'watch-outline',
   electronics: 'phone-portrait-outline',

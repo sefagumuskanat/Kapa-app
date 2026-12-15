@@ -3,21 +3,16 @@ import { Platform, ViewStyle } from 'react-native';
 import { colors } from './colors';
 
 /**
- * Kabartma (3D) katmanları.
+ * Derinlik katmanları.
  *
- * Açık temada derinlik renkle değil ışıkla anlatılır: kart zeminle aynı
- * beyazlıkta kalır, altındaki yumuşak gölge onu yukarı kaldırır.
+ * Yeni dilde kartları zeminden ayıran şey ince çizgi; gölge yalnızca
+ * "bu yüzey kâğıdın üstünde duruyor" demek için var ve çok hafif.
+ * Gölge rengi mürekkebin kendisi — sıcak fildişi üstünde gri durmaz.
  *
- * Gölge rengi siyah değil koyu erik — siyah gölge açık lila zeminin üstünde
- * gri ve kirli durur, markanın morundan gelen bir gölge zeminle aynı aileye
- * ait olur.
- *
- * iOS shadow* ailesini, Android `elevation` sayısını kullanır; ikisini de
- * verdiğimiz için her iki platformda da gölge çıkar. Android'de `elevation`
- * gölgesinin görünmesi için görünümün saydam olmayan bir arka planı olmak
- * zorunda — kartlar beyaz olduğu için bu şart sağlanıyor.
+ * iOS shadow* ailesini, Android `elevation` sayısını kullanır. Android'de
+ * gölgenin görünmesi için görünümün saydam olmayan bir arka planı olmalı.
  */
-/** `#2A1B40` → `rgba(42, 27, 64, a)` — gölgeyi web'de string olarak kurmak için. */
+/** `#17140F` → `rgba(23, 20, 15, a)` — gölgeyi web'de string olarak kurmak için. */
 function shadowRgba(alpha: number): string {
   const hex = colors.text.replace('#', '');
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -50,11 +45,11 @@ function layer(height: number, radius: number, opacity: number, android: number)
 
 export const elevation = {
   /** Satır, çip, input — yüzeyden az önde. */
-  sm: layer(2, 6, 0.07, 2),
+  sm: layer(1, 3, 0.05, 1),
   /** Standart kart. */
-  md: layer(6, 16, 0.1, 6),
+  md: layer(4, 12, 0.07, 3),
   /** Ana metrik kartı, modal, yüzen buton. */
-  lg: layer(14, 28, 0.14, 12),
+  lg: layer(12, 24, 0.16, 8),
 } as const;
 
 export type ElevationName = keyof typeof elevation;

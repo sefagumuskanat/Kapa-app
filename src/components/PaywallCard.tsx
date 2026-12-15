@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from './Card';
+import { Crest } from './Crest';
 import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { SubscriptionProduct } from '@/services';
 
@@ -27,14 +28,12 @@ export function PaywallTeaser({
       onPress={onPress}
       style={({ pressed }) => [styles.teaser, pressed && styles.pressed]}
     >
-      <View style={styles.teaserIcon}>
-        <Ionicons name={icon} size={18} color={colors.gold} />
-      </View>
+      <Crest size={40} icon={icon} onInk />
       <View style={styles.teaserBody}>
         <Text style={[typography.bodyStrong, styles.teaserTitle]}>{title}</Text>
         <Text style={[typography.caption, styles.teaserDescription]}>{description}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.gold} />
+      <Ionicons name="chevron-forward" size={16} color={colors.goldOnInk} />
     </Pressable>
   );
 }
@@ -92,25 +91,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: colors.goldSoft,
+    // Premium davetiyesi: ana karttaki mürekkep yüzeyin küçüğü.
+    backgroundColor: colors.ink,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.gold,
+    borderColor: colors.hairlineOnInk,
   },
   pressed: { opacity: 0.75 },
-  teaserIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.goldSoft,
-  },
   teaserBody: { flex: 1, gap: 2 },
-  teaserTitle: { color: colors.gold },
-  teaserDescription: { color: colors.textMuted },
+  teaserTitle: { color: colors.onInk },
+  teaserDescription: { color: colors.onInkMuted },
 
   card: { gap: spacing.sm },
-  cardSelected: { borderColor: colors.gold },
+  cardSelected: { borderColor: colors.goldVivid, borderWidth: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   radio: {
     width: 20,
@@ -127,10 +119,10 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.goldSoft,
+    borderRadius: radius.sm,
+    backgroundColor: colors.ink,
   },
-  badgeText: { color: colors.gold },
+  badgeText: { color: colors.goldOnInk },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs },
   price: { color: colors.text },
   period: { color: colors.textMuted },

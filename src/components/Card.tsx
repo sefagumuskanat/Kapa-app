@@ -10,9 +10,9 @@ interface CardProps extends ViewProps {
 }
 
 /**
- * Açık temada kart, zeminden RENKLE değil IŞIKLA ayrılır: ikisi de beyaza
- * yakın, kartı yukarı kaldıran şey altındaki yumuşak gölge. `elevated` artık
- * daha açık bir dolgu değil (zaten beyaz), bir kademe daha yüksek gölge.
+ * Kart zeminden ince bir çizgiyle ayrılır; gölge neredeyse yok. `elevated`
+ * çizgiyi bir kademe koyulaştırır ve hafif bir gölge ekler — "bu kart
+ * ekranın asıl konusu" demek için.
  */
 export function Card({ children, padded = true, elevated = false, style, ...rest }: CardProps) {
   return (
@@ -28,15 +28,15 @@ export function Card({ children, padded = true, elevated = false, style, ...rest
 const styles = StyleSheet.create({
   base: {
     backgroundColor: colors.card,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...elevation.md,
+    ...elevation.sm,
   },
   elevated: {
     backgroundColor: colors.cardElevated,
     borderColor: colors.borderStrong,
-    ...elevation.lg,
+    ...elevation.md,
   },
   padded: {
     padding: spacing.md,

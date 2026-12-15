@@ -10,15 +10,15 @@ export const spacing = {
 } as const;
 
 /**
- * Köşe yarıçapları — eğlenceli ton için belirgin şekilde yuvarlak.
- * Kartlar baloncuk gibi dursun, form gibi değil.
+ * Köşe yarıçapları — kartvizit köşesi gibi, baloncuk gibi değil.
+ * Yuvarlak hâlâ yumuşak ama artık şekil ön planda değil.
  */
 export const radius = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 26,
-  xxl: 32,
+  sm: 6,
+  md: 10,
+  lg: 14,
+  xl: 18,
+  xxl: 22,
   pill: 999,
 } as const;
 

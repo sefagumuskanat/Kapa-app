@@ -1,73 +1,80 @@
 /**
- * KAPAMETRE renk paleti — açık, ferah, "kabartma" hissi.
+ * KAPAMETRE renk paleti — fildişi kâğıt, mürekkep siyahı, eskitilmiş altın.
  *
- * Hedef kitle ciddi yatırımcı değil; uygulamayı eğlence olsun diye açan
- * bireysel kullanıcı. Önceki koyu üzüm zemin oyuncuydu ama ağırdı; artık
- * sıcak açık lila zemin + beyaz kartlar + mor tonlu yumuşak gölgeler var.
- * Renkler hâlâ sıcak ve markaya ait, sadece ışık tersine döndü.
+ * Önceki lila + neon vurgu takımı "şablon uygulama" gibi duruyordu: her
+ * bölümün kendi rengi, her ikonun arkasında renkli bir kutu. Yeni dilde
+ * tek bir vurgu var (altın); gerisi kâğıt ve mürekkep. Yeşil ve kırmızı
+ * yalnızca anlam taşıdıkları yerde (kâr / zarar, senaryo) görünür ve
+ * onlar da doygun değil, kumaş tonunda.
  *
- * ERİŞİLEBİLİRLİK: Vurgu renkleri göz kararı seçilmedi. Hepsi hem beyaz
- * kart (#FFFFFF) hem zemin (#F4EFF9) üstünde WCGA 2.1 AA (4.5:1) geçiyor;
- * ölçülen değerler yorumlarda yazıyor. Eski neon tonlar (#37E39B, #FFC63C)
- * açık zeminde 1.5–1.7:1 veriyordu, yani okunmuyordu — bu yüzden vurgu
- * renkleri koyulaştı. Neon tonlar `*Vivid` olarak duruyor ama SADECE dolgu,
- * grafik ve kabartma parlaklığı için; üstüne yazı gelen hiçbir yerde değil.
+ * ERİŞİLEBİLİRLİK: Yazı olarak kullanılan her renk kart (#FFFDF9), zemin
+ * (#F5F1E8) ve çökük yüzey (#EFE9DC) üstünde WCAG 2.1 AA (4.5:1) geçiyor;
+ * ölçülen değerler yorumlarda. `*Vivid` tonlar SADECE dolgu, grafik ve ince
+ * çizgi içindir; üstlerine açık renk yazı gelmez.
  */
 export const colors = {
-  /** Sıcak açık lila — buz gibi beyaz değil, markanın morundan geliyor. */
-  background: '#F4EFF9',
-  /** Kartlar zeminden ışıkla ayrılır, renkle değil. */
-  card: '#FFFFFF',
-  cardElevated: '#FFFFFF',
-  /** Kart içinde bir kademe daha geri duran yüzey (alan, input, satır). */
-  surfaceSunken: '#F1ECF7',
+  /** Fildişi kâğıt — beyaz değil, sıcak. */
+  background: '#F5F1E8',
+  /** Kartlar zeminden bir ton açık; ayrımı ince çizgi yapar, gölge değil. */
+  card: '#FFFDF9',
+  cardElevated: '#FFFDF9',
+  /** Kart içinde bir kademe geri duran yüzey (alan, input, satır). */
+  surfaceSunken: '#EFE9DC',
 
-  /** Para yeşili — ana metrik ve olumlu her şey. Kart 5.36:1, zemin 4.73:1. */
-  green: '#077A54',
-  /** Sikke sarısı — ödül, yıldız, sıralama. Kart 5.67:1, zemin 5.01:1. */
-  gold: '#8F5C06',
-  /** Mercan — hızlı satış ve uyarılar. Kart 5.13:1, zemin 4.54:1. */
-  red: '#D12747',
-  /** Mor pop — eğlenceli vurgular, premium. Kart 7.10:1, zemin 6.28:1. */
-  purple: '#6D28D9',
-  /** Turkuaz pop — bilgi ve grafik çeşitliliği. */
-  cyan: '#0284C7',
-
+  /** Zümrüt — kâr ve ana metrik. Kart 7.84:1, zemin 7.06:1. */
+  green: '#1E5B45',
+  /** Eskitilmiş altın — tek vurgu rengi. Kart 6.25:1, zemin 5.63:1. */
+  gold: '#7A5A1E',
+  /** Bordo — zarar, hızlı satış, uyarı. Kart 8.17:1, zemin 7.36:1. */
+  red: '#8E2B2B',
   /**
-   * Canlı tonlar — SADECE dolgu, grafik dilimi ve kabartma parlaklığı için.
-   * Üstüne yazı gelen hiçbir yerde kullanılmaz: beyaz yazıyla 2.0–2.5:1
-   * veriyorlar, yani okunmazlar.
+   * Eski "mor pop"un yeri: sıcak kömür. Adı geriye dönük uyum için duruyor;
+   * artık ayrı bir renk değil, mürekkebin bir kademe açığı. Kart 12.12:1.
    */
-  greenVivid: '#10B981',
-  goldVivid: '#F0A91B',
-  redVivid: '#FB7185',
-  purpleVivid: '#A855F7',
+  purple: '#3A342B',
+  /** Eski turkuazın yeri: küllü petrol. Kart 7.32:1, zemin 6.60:1. */
+  cyan: '#3D5A5E',
 
-  /** Koyu erik — saf siyah değil, zeminle aynı aileden. Zemin 13.96:1. */
-  text: '#2A1B40',
+  /** Dolgu / grafik / ince çizgi tonları. Üstlerine açık yazı gelmez. */
+  greenVivid: '#3F7D66',
+  goldVivid: '#B8935A',
+  redVivid: '#B4564E',
+  purpleVivid: '#8C8272',
 
-  /** İkincil metin — zemin üstünde 5.23:1, yani küçük puntoda da okunur. */
-  textMuted: 'rgba(42, 27, 64, 0.68)',
+  /** Mürekkep — saf siyah değil, sıcak. Zemin 16.29:1. */
+  text: '#17140F',
+
+  /** İkincil metin — zemin 5.64:1, çökük yüzey 5.49:1. */
+  textMuted: 'rgba(23, 20, 15, 0.66)',
   /** Yalnızca dekoratif: ayraç, placeholder, pasif ikon. */
-  textFaint: 'rgba(42, 27, 64, 0.45)',
+  textFaint: 'rgba(23, 20, 15, 0.42)',
 
-  border: 'rgba(42, 27, 64, 0.08)',
-  borderStrong: 'rgba(42, 27, 64, 0.16)',
-  overlay: 'rgba(42, 27, 64, 0.55)',
-  skeleton: 'rgba(42, 27, 64, 0.07)',
+  border: 'rgba(23, 20, 15, 0.10)',
+  borderStrong: 'rgba(23, 20, 15, 0.20)',
+  overlay: 'rgba(20, 18, 15, 0.62)',
+  skeleton: 'rgba(23, 20, 15, 0.07)',
+
+  /** Koyu dolgunun (yeşil, bordo, altın, mürekkep) üstündeki yazı / ikon. */
+  onAccent: '#FFFDF9',
 
   /**
-   * Doygun bir vurgu dolgusunun ÜSTÜNDEKİ yazı/ikon rengi. Eskiden bunun
-   * yerine `background` kullanılıyordu; zemin koyuyken beyaza yakın bir yazı
-   * demekti, açık temada ise beyaz dolgu üstüne beyaz yazı olurdu.
+   * "Siyah kart" yüzeyi: ana rakam, birincil düğme, sekme çubuğundaki artı.
+   * Üstündeki yazılar: fildişi 15.79:1, soluk fildişi 7.73:1, altın 9.22:1.
    */
-  onAccent: '#FFFFFF',
+  ink: '#14120F',
+  inkRaised: '#211D17',
+  onInk: '#F3EBDD',
+  onInkMuted: 'rgba(243, 235, 221, 0.68)',
+  goldOnInk: '#D1B27A',
+  greenOnInk: '#8FC7AE',
+  redOnInk: '#E39A90',
+  hairlineOnInk: 'rgba(209, 178, 122, 0.28)',
 
-  greenSoft: 'rgba(7, 122, 84, 0.10)',
-  goldSoft: 'rgba(143, 92, 6, 0.10)',
-  redSoft: 'rgba(209, 39, 71, 0.10)',
-  purpleSoft: 'rgba(109, 40, 217, 0.10)',
-  cyanSoft: 'rgba(2, 132, 199, 0.10)',
+  greenSoft: 'rgba(30, 91, 69, 0.09)',
+  goldSoft: 'rgba(122, 90, 30, 0.10)',
+  redSoft: 'rgba(142, 43, 43, 0.08)',
+  purpleSoft: 'rgba(23, 20, 15, 0.05)',
+  cyanSoft: 'rgba(61, 90, 94, 0.09)',
 } as const;
 
 /** Üç değerleme senaryosunun sabit renk kodlaması. */
@@ -78,18 +85,18 @@ export const scenarioColors = {
 } as const;
 
 /**
- * Grafik dilimleri için ayırt edilebilir renk sırası.
- * Dilimlerin üstünde yazı olmadığı için burada canlı tonlar serbest.
+ * Grafik dilimleri: aynı kumaştan, birbirinden ayırt edilebilir tonlar.
+ * Dilimlerin üstünde yazı yok; komşu dilimler açık-koyu sırayla diziliyor.
  */
 export const chartPalette = [
-  colors.greenVivid,
-  colors.goldVivid,
-  colors.purpleVivid,
-  colors.cyan,
-  colors.redVivid,
-  colors.green,
-  colors.gold,
-  colors.purple,
+  '#1E5B45',
+  '#B8935A',
+  '#3A342B',
+  '#8FA89B',
+  '#8E2B2B',
+  '#D7C4A0',
+  '#3D5A5E',
+  '#8C8272',
 ] as const;
 
 export type ColorName = keyof typeof colors;

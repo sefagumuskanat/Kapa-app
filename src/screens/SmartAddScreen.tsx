@@ -13,7 +13,7 @@ import { quantityKey } from '@/services';
 import { draftHasAnything, parsePurchaseText } from '@/services/SmartAddParser';
 import type { PurchaseDraft } from '@/services/SmartAddParser';
 import { useApp } from '@/store/AppContext';
-import { colors, spacing, typography } from '@/theme';
+import { colors, fonts, spacing, typography } from '@/theme';
 import { CATEGORY_LABEL, formatCurrency, formatQuantity, unitLabel } from '@/utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SmartAdd'>;
@@ -344,9 +344,9 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted },
   warning: { color: colors.gold },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  rawToggle: { color: colors.green, fontWeight: '700', paddingVertical: 6 },
+  rawToggle: { color: colors.gold, fontFamily: fonts.bodyBold, paddingVertical: 6 },
   rawText: { color: colors.textMuted, marginTop: 4 },
-  messageCard: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+  messageCard: { borderColor: colors.goldVivid },
   messageText: { flex: 1, color: colors.text },
   pasteInput: { minHeight: 120, textAlignVertical: 'top' },
   notes: { gap: 4 },

@@ -342,6 +342,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: { backgroundColor: colors.green, borderColor: colors.green },
+  checkboxChecked: { backgroundColor: colors.ink, borderColor: colors.ink },
   checkLabel: { color: colors.text, flex: 1 },
 });

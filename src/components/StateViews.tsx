@@ -3,10 +3,11 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
-import { colors, elevation, fonts, radius, spacing, typography } from '@/theme';
+import { Crest } from './Crest';
+import { colors, fonts, radius, spacing, typography } from '@/theme';
 
 interface EmptyStateProps {
-  /** Boş durumlar ikon yerine emoji kullanır — ton daha sıcak oluyor. */
+  /** İçerikten gelen emoji; ekranda arma içinde çizgi ikon olarak çizilir. */
   emoji?: string;
   title: string;
   description: string;
@@ -27,9 +28,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      <View style={styles.iconCircle}>
-        <Text style={styles.bigEmoji}>{emoji}</Text>
-      </View>
+      <Crest size={76} emoji={emoji} style={styles.crest} />
       <Text style={[typography.heading, styles.title]}>{title}</Text>
       <Text style={[typography.body, styles.description]}>{description}</Text>
       {actionLabel && onAction ? (
@@ -55,9 +54,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <View style={styles.container}>
-      <View style={[styles.iconCircle, styles.errorCircle]}>
-        <Text style={styles.bigEmoji}>😵‍💫</Text>
-      </View>
+      <Crest size={76} icon="alert-circle-outline" tone="red" style={styles.crest} />
       <Text style={[typography.heading, styles.title]}>{title}</Text>
       <Text style={[typography.body, styles.description]}>{description}</Text>
       {onRetry ? <Button label="Tekrar dene" onPress={onRetry} variant="secondary" icon="refresh" /> : null}
@@ -94,19 +91,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxl,
     paddingHorizontal: spacing.lg,
   },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    ...elevation.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  errorCircle: { backgroundColor: colors.redSoft },
-  bigEmoji: { fontSize: 38, lineHeight: 46 },
-  bannerEmoji: { fontSize: 15 },
+  crest: { marginBottom: spacing.md },
   title: { color: colors.text, textAlign: 'center' },
   description: {
     color: colors.textMuted,
@@ -123,8 +108,10 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.md,
     marginBottom: spacing.sm,
     borderRadius: radius.md,
-    backgroundColor: colors.goldSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.goldVivid,
+    backgroundColor: colors.card,
   },
-  bannerText: { flex: 1, color: colors.gold },
+  bannerText: { flex: 1, color: colors.textMuted },
   bannerAction: { color: colors.gold, fontFamily: fonts.bodyBold },
 });

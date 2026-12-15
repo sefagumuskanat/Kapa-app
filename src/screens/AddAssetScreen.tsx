@@ -8,6 +8,8 @@ import {
   Button,
   Card,
   CelebrationOverlay,
+  Crest,
+  METAL_GLYPH_COLOR,
   Chip,
   Disclaimer,
   DynamicForm,
@@ -23,7 +25,7 @@ import {
   getAssetType,
   typesByCategory,
 } from '@/catalog';
-import { CATEGORY_TONE, Celebration, pickCelebration, UNKNOWN_VALUE_CELEBRATION } from '@/content/vibes';
+import { Celebration, pickCelebration, UNKNOWN_VALUE_CELEBRATION } from '@/content/vibes';
 import type { RootStackParamList } from '@/navigation/types';
 import {
   adService,
@@ -494,7 +496,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
       {/* 1 — Hangi tür varlık? */}
       {prefill && (step === 'details' || step === 'price') ? (
         <Card style={styles.smartBanner}>
-          <Ionicons name="scan-outline" size={18} color={colors.green} />
+          <Ionicons name="scan-outline" size={18} color={colors.gold} />
           <Text style={[typography.caption, styles.smartBannerText]}>
             Görselden okuduklarımızı yazdık. Hepsini kontrol et; yanlışı düzelt, eksiği yaz.
             “Ekle gitsin” demeden kaydedilmez.
@@ -511,20 +513,18 @@ export function AddAssetScreen({ navigation, route }: Props) {
               onPress={() => navigation.replace('SmartAdd')}
               style={({ pressed }) => [styles.smartEntry, pressed && styles.pressed]}
             >
-              <View style={styles.smartEntryIcon}>
-                <Ionicons name="scan-outline" size={22} color={colors.green} />
-              </View>
+              <Crest size={42} icon="scan-outline" onInk />
               <View style={styles.smartEntryBody}>
                 <Text style={[typography.bodyStrong, styles.smartEntryTitle]}>Akıllı ekleme</Text>
-                <Text style={[typography.caption, styles.muted]}>
+                <Text style={[typography.caption, styles.smartEntryText]}>
                   Fişi, faturayı ya da ekran görüntüsünü ver; formu biz dolduralım.
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+              <Ionicons name="chevron-forward" size={16} color={colors.goldOnInk} />
             </Pressable>
           ) : (
             <Card style={styles.smartBanner}>
-              <Ionicons name="scan-outline" size={18} color={colors.green} />
+              <Ionicons name="scan-outline" size={18} color={colors.gold} />
               <Text style={[typography.caption, styles.smartBannerText]}>
                 Ne olduğunu görselden çıkaramadık. Türünü seç; okuduğumuz ad, tarih ve tutar
                 formda hazır bekliyor.
@@ -541,9 +541,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
                 onPress={() => chooseGroup(item)}
                 style={({ pressed }) => [styles.groupTile, pressed && styles.pressed]}
               >
-                <View style={[styles.groupIconBox, { backgroundColor: GROUP_TONE[CATEGORY_TONE[item.category]].bg }]}>
-                  <Ionicons name={item.icon} size={22} color={GROUP_TONE[CATEGORY_TONE[item.category]].fg} />
-                </View>
+                <Crest size={40} icon={item.icon} iconColor={METAL_GLYPH_COLOR[item.category]} />
                 <Text style={[typography.bodyStrong, styles.groupLabel]} numberOfLines={1}>
                   {item.label}
                 </Text>
@@ -560,9 +558,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
       {step === 'type' && group ? (
         <View style={styles.section}>
           <View style={styles.selectedBanner}>
-            <View style={[styles.groupIconBox, { backgroundColor: GROUP_TONE[CATEGORY_TONE[group.category]].bg }]}>
-              <Ionicons name={group.icon} size={20} color={GROUP_TONE[CATEGORY_TONE[group.category]].fg} />
-            </View>
+            <Crest size={36} icon={group.icon} iconColor={METAL_GLYPH_COLOR[group.category]} />
             <Text style={[typography.bodyStrong, styles.typeName]}>{group.label}</Text>
             <Pressable accessibilityRole="button" onPress={() => setStep('group')}>
               <Text style={[typography.caption, styles.link]}>Değiştir</Text>
@@ -579,7 +575,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
                 onPress={() => chooseType(type)}
                 style={({ pressed }) => [styles.typeRow, pressed && styles.pressed]}
               >
-                <Text style={styles.typeEmoji}>{type.emoji}</Text>
+                <Crest size={36} emoji={type.emoji} tone="muted" />
                 <View style={styles.typeBody}>
                   <Text style={[typography.bodyStrong, styles.typeName]}>{type.label}</Text>
                   <Text style={[typography.caption, styles.muted]} numberOfLines={1}>
@@ -597,7 +593,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
       {step === 'details' && selectedType ? (
         <View style={styles.section}>
           <View style={styles.selectedBanner}>
-            <Text style={styles.typeEmoji}>{selectedType.emoji}</Text>
+            <Crest size={36} emoji={selectedType.emoji} />
             <Text style={[typography.bodyStrong, styles.typeName]}>{selectedType.label}</Text>
             {!editing ? (
               <Pressable accessibilityRole="button" onPress={() => setStep(group ? 'type' : 'group')}>
@@ -923,14 +919,6 @@ function StepBar({ current }: { current: Step }) {
 }
 
 
-const GROUP_TONE = {
-  gold: { fg: colors.gold, bg: colors.goldSoft },
-  green: { fg: colors.green, bg: colors.greenSoft },
-  cyan: { fg: colors.cyan, bg: colors.cyanSoft },
-  purple: { fg: colors.purple, bg: colors.purpleSoft },
-  neutral: { fg: colors.textMuted, bg: colors.skeleton },
-} as const;
-
 const styles = StyleSheet.create({
   smartEntry: {
     flexDirection: 'row',
@@ -938,41 +926,34 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: colors.greenSoft,
-    borderWidth: 1,
-    borderColor: colors.green,
+    backgroundColor: colors.ink,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineOnInk,
     minHeight: TOUCH_TARGET,
   },
-  smartEntryIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-  },
   smartEntryBody: { flex: 1, gap: 2 },
-  smartEntryTitle: { color: colors.text },
+  smartEntryTitle: { color: colors.onInk },
+  smartEntryText: { color: colors.onInkMuted },
   smartBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
-    backgroundColor: colors.greenSoft,
+    borderColor: colors.goldVivid,
   },
   smartBannerText: { flex: 1, color: colors.text },
-  estimateCard: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
+  estimateCard: { borderColor: colors.goldVivid },
   estimateValue: { color: colors.text, textAlign: 'center' },
   estimateNote: { color: colors.textMuted, marginTop: spacing.xs },
   section: { gap: spacing.md },
   saveError: { color: colors.red },
   cardTitle: { color: colors.text },
   muted: { color: colors.textMuted },
-  link: { color: colors.green, fontFamily: fonts.bodySemi },
+  link: { color: colors.gold, fontFamily: fonts.bodySemi },
   pressed: { opacity: 0.7 },
 
   steps: { flexDirection: 'row', gap: spacing.xs },
-  stepBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
-  stepBarActive: { backgroundColor: colors.green },
+  stepBar: { flex: 1, height: 2, borderRadius: 1, backgroundColor: colors.borderStrong },
+  stepBarActive: { backgroundColor: colors.goldVivid },
 
   chips: { gap: spacing.sm, paddingRight: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
@@ -983,25 +964,11 @@ const styles = StyleSheet.create({
     width: '48%',
     gap: spacing.xs,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     ...elevation.sm,
-  },
-  /**
-   * Gümüş için ayrı bir renk simgesi yok: paletteki tonlar hep bir anlam
-   * taşıyor (yeşil = iyi, kırmızı = hızlı satış), gümüşe onlardan birini
-   * vermek yanlış sinyal olurdu. Nötr gri hem doğru hem de altının yanında
-   * gerçekten gümüş duruyor.
-   */
-  groupIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   groupLabel: { color: colors.text },
   groupHint: { color: colors.textMuted },
@@ -1011,13 +978,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     ...elevation.sm,
   },
-  typeEmoji: { fontSize: 24, lineHeight: 30 },
   typeBody: { flex: 1, gap: 2 },
   typeName: { color: colors.text },
 
@@ -1026,12 +992,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.card,
-    ...elevation.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
 
-  autoCard: { gap: spacing.sm, backgroundColor: colors.greenSoft, borderColor: colors.green },
+  autoCard: { gap: spacing.sm, borderColor: colors.greenVivid },
 
   checkRow: { minHeight: TOUCH_TARGET, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   checkbox: {
@@ -1043,7 +1010,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: { backgroundColor: colors.green, borderColor: colors.green },
+  checkboxChecked: { backgroundColor: colors.ink, borderColor: colors.ink },
   checkLabel: { color: colors.text, flex: 1 },
 
 });

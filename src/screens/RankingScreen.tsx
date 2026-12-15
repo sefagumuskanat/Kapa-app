@@ -9,6 +9,7 @@ import {
   AdSlotView,
   Button,
   Card,
+  Crest,
   Disclaimer,
   EmptyState,
   SectionTitle,
@@ -104,7 +105,7 @@ export function RankingScreen({}: Props) {
         </View>
       ) : (
         <Card elevated style={styles.card}>
-          <Text style={styles.cohortEmoji}>{vibe?.emoji ?? '🏆'}</Text>
+          <Crest size={60} emoji={vibe?.emoji ?? '🏆'} />
           <Text style={[typography.title, styles.cohortTitle]}>{vibe?.title ?? '—'}</Text>
           <Text style={[typography.body, styles.muted]}>
             {vibe?.line} Bu aralık: {rank?.bandRange ?? '—'}.
@@ -185,7 +186,6 @@ const NEVER_SHARED = [
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   cardTitle: { color: colors.text },
-  cohortEmoji: { fontSize: 40, lineHeight: 48 },
   cohortTitle: { color: colors.text },
   muted: { color: colors.textMuted },
   faint: { color: colors.textFaint },
@@ -201,6 +201,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   payloadKey: { color: colors.textFaint },
-  payloadValue: { color: colors.green },
+  payloadValue: { color: colors.text },
   skeletonGroup: { gap: spacing.md },
 });

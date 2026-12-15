@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
+import { Crest } from './Crest';
 import { Celebration as CelebrationContent } from '@/content/vibes';
-import { chartPalette, colors, elevation, radius, spacing, typography } from '@/theme';
+import { colors, elevation, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 
 interface CelebrationOverlayProps {
@@ -54,7 +55,7 @@ export function CelebrationOverlay({
         <Confetti active={visible} />
 
         <Animated.View style={[styles.card, { opacity: pop, transform: [{ scale }] }]}>
-          <Text style={styles.emoji}>{content.emoji}</Text>
+          <Crest size={72} emoji={content.emoji} style={styles.crest} />
 
           <Text style={[typography.shout, styles.headline]}>{content.headline}</Text>
           <Text style={[typography.body, styles.line]}>{content.line}</Text>
@@ -95,6 +96,8 @@ export function CelebrationOverlay({
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CONFETTI_COUNT = 26;
+/** Konfeti de aynı kumaştan: altın, fildişi, bir tutam zümrüt. */
+const CONFETTI_COLORS = [colors.goldVivid, colors.goldOnInk, colors.onInk, colors.greenVivid] as const;
 
 /** Hafif konfeti — ek bağımlılık olmadan, sadece Animated ile. */
 function Confetti({ active }: { active: boolean }) {
@@ -104,7 +107,7 @@ function Confetti({ active }: { active: boolean }) {
         key: `confetti-${index}`,
         left: Math.random() * SCREEN_WIDTH,
         size: 6 + Math.random() * 8,
-        color: chartPalette[index % chartPalette.length],
+        color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
         delay: Math.random() * 400,
         duration: 1600 + Math.random() * 1200,
         drift: (Math.random() - 0.5) * 90,
@@ -190,13 +193,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.lg,
-    borderRadius: radius.xxl,
+    borderRadius: radius.xl,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.goldVivid,
     ...elevation.lg,
   },
-  emoji: { fontSize: 64, lineHeight: 76 },
+  crest: { marginBottom: spacing.sm },
   headline: { color: colors.text, textAlign: 'center' },
   line: { color: colors.textMuted, textAlign: 'center', marginBottom: spacing.sm },
   assetPill: {
@@ -206,7 +209,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     backgroundColor: colors.surfaceSunken,
   },
   assetName: { flex: 1, color: colors.text },
@@ -217,6 +220,6 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: spacing.md,
   },
-  totalLabel: { color: colors.textFaint, letterSpacing: 1 },
-  totalValue: { color: colors.green },
+  totalLabel: { color: colors.gold, letterSpacing: 1.5, fontSize: 10.5 },
+  totalValue: { color: colors.text },
 });

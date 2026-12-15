@@ -2,7 +2,8 @@ import React, { forwardRef } from 'react';
 import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { liralikAdamim, ShareLine } from '@/content/share';
-import { BRAND, KapaTier } from '@/content/vibes';
+import { Crest } from './Crest';
+import { BRAND, KAPA_TIERS, KapaTier } from '@/content/vibes';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 
@@ -33,14 +34,18 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
     const detailed = lines.length > 0;
     return (
       <View ref={ref} collapsable={false} style={styles.card}>
-        {/* Zemin süsü: iki yumuşak daire. Görsel düz beyaz bir dikdörtgen kalmasın diye. */}
-        <View pointerEvents="none" style={[styles.blob, styles.blobTop]} />
-        <View pointerEvents="none" style={[styles.blob, styles.blobBottom]} />
+        {/* İç çerçeve: sertifika / davetiye kenarı gibi ince altın çizgi. */}
+        <View pointerEvents="none" style={styles.frame} />
 
         <Text style={[typography.label, styles.brandTop]}>{BRAND.name}</Text>
 
         <View style={[styles.center, detailed && styles.centerDetailed]}>
-          <Text style={detailed ? styles.emojiSmall : styles.emoji}>{tier.emoji}</Text>
+          <Crest
+            size={detailed ? 48 : 68}
+            onInk
+            text={ROMAN[KAPA_TIERS.indexOf(tier)]}
+            emoji={tier.emoji}
+          />
           <Text
             style={[styles.amount, detailed && styles.amountDetailed]}
             numberOfLines={1}
@@ -51,8 +56,12 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
           <Text style={[typography.heading, styles.punchline]} numberOfLines={2} adjustsFontSizeToFit>
             {liralikAdamim(normalValue)}
           </Text>
-          <View style={styles.tierPill}>
-            <Text style={[typography.bodyStrong, styles.tierText]}>{tier.title}</Text>
+          <View style={styles.tierRow}>
+            <View style={styles.tierRule} />
+            <Text style={[typography.label, styles.tierText]}>
+              {tier.title.toLocaleUpperCase('tr-TR')}
+            </Text>
+            <View style={styles.tierRule} />
           </View>
         </View>
 
@@ -94,6 +103,9 @@ export async function shareText(message: string): Promise<boolean> {
   }
 }
 
+/** Kademe arması: altı kademe, altı Roma rakamı. */
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
 const styles = StyleSheet.create({
   card: {
     width: '100%',
@@ -103,67 +115,54 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: colors.gold,
+    paddingVertical: spacing.xl + spacing.sm,
+    paddingHorizontal: spacing.lg + spacing.xs,
+    borderRadius: radius.lg,
+    backgroundColor: colors.ink,
   },
-  blob: { position: 'absolute', borderRadius: radius.pill },
-  blobTop: {
-    width: 260,
-    height: 260,
-    top: -110,
-    right: -90,
-    backgroundColor: colors.goldSoft,
+  frame: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    bottom: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.hairlineOnInk,
   },
-  blobBottom: {
-    width: 300,
-    height: 300,
-    bottom: -150,
-    left: -120,
-    backgroundColor: colors.greenSoft,
-  },
-  brandTop: { color: colors.gold, letterSpacing: 3 },
+  brandTop: { color: colors.goldOnInk, letterSpacing: 4, fontSize: 11 },
 
   center: { alignItems: 'center', gap: spacing.sm, alignSelf: 'stretch' },
   centerDetailed: { gap: spacing.xs },
-  emoji: { fontSize: 64, lineHeight: 76 },
-  emojiSmall: { fontSize: 40, lineHeight: 48 },
   amount: {
     fontFamily: fonts.displayBold,
-    fontSize: 40,
-    lineHeight: 48,
-    letterSpacing: -0.5,
-    color: colors.green,
+    fontSize: 38,
+    lineHeight: 46,
+    letterSpacing: -0.8,
+    color: colors.onInk,
     textAlign: 'center',
+    marginTop: spacing.sm,
   },
-  amountDetailed: { fontSize: 32, lineHeight: 40 },
-  punchline: { color: colors.text, textAlign: 'center' },
-  tierPill: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.goldSoft,
-  },
-  tierText: { color: colors.gold },
+  amountDetailed: { fontSize: 30, lineHeight: 38, marginTop: spacing.xs },
+  punchline: { color: colors.onInkMuted, textAlign: 'center' },
+  tierRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  tierRule: { width: 18, height: StyleSheet.hairlineWidth, backgroundColor: colors.goldOnInk },
+  tierText: { color: colors.goldOnInk, letterSpacing: 2.2 },
 
-  lines: { alignSelf: 'stretch', gap: 6 },
+  lines: { alignSelf: 'stretch' },
   line: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    paddingVertical: 7,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.hairlineOnInk,
   },
-  lineLabel: { color: colors.text, flex: 1 },
-  lineValue: { color: colors.green },
+  lineLabel: { color: colors.onInkMuted, flex: 1, fontFamily: fonts.body },
+  lineValue: { color: colors.onInk },
 
   footer: { alignItems: 'center', gap: 2 },
-  question: { color: colors.text, textAlign: 'center' },
-  brand: { color: colors.textMuted },
+  question: { color: colors.onInk, textAlign: 'center' },
+  brand: { color: colors.goldOnInk, letterSpacing: 0.4 },
 });

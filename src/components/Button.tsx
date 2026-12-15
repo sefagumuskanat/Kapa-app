@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { colors, elevation, radius, spacing, typography } from '@/theme';
+import { colors, elevation, fonts, radius, spacing } from '@/theme';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** `onInk`: koyu (mürekkep) kartın üstünde duran, altın çizgili düğme. */
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'onInk';
 type Size = 'md' | 'lg';
 
 interface ButtonProps {
@@ -49,7 +50,6 @@ export function Button({
         { backgroundColor: palette.background, borderColor: palette.border },
         RAISED[variant] && !isDisabled && styles.raised,
         fullWidth && styles.fullWidth,
-        // Basılınca kabartma sönüyor: buton gerçekten aşağı iniyor gibi durur.
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
         style,
@@ -59,8 +59,8 @@ export function Button({
         <ActivityIndicator color={palette.text} size="small" />
       ) : (
         <View style={styles.content}>
-          {icon ? <Ionicons name={icon} size={18} color={palette.text} /> : null}
-          <Text style={[typography.bodyStrong, { color: palette.text }]} numberOfLines={1}>
+          {icon ? <Ionicons name={icon} size={17} color={palette.text} /> : null}
+          <Text style={[styles.label, { color: palette.text }]} numberOfLines={1}>
             {label}
           </Text>
         </View>
@@ -70,43 +70,48 @@ export function Button({
 }
 
 /**
- * `primary` ve `danger` doygun dolgu üstüne yazı koyuyor; o yüzden yazı rengi
- * `onAccent`. Eskiden burada `colors.background` yazıyordu — zemin koyuyken
- * bu beyaza yakın bir yazı demekti, açık temada ise beyaz dolgu üstüne beyaz
- * yazı olurdu, yani buton boş görünürdü.
+ * `primary` mürekkep dolgu: ekrandaki tek "ağır" düğme o olmalı. Renkli
+ * dolgu yalnızca `danger`'da var, çünkü orada renk bir anlam taşıyor.
  */
 const PALETTE: Record<Variant, { background: string; border: string; text: string }> = {
-  primary: { background: colors.green, border: colors.green, text: colors.onAccent },
+  primary: { background: colors.ink, border: colors.ink, text: colors.onInk },
   secondary: { background: colors.card, border: colors.borderStrong, text: colors.text },
   ghost: { background: 'transparent', border: colors.borderStrong, text: colors.text },
   danger: { background: colors.red, border: colors.red, text: colors.onAccent },
+  onInk: { background: 'transparent', border: colors.goldVivid, text: colors.goldOnInk },
 };
 
-/** Sadece dolgulu butonlar kabarır; ghost düz kalır. */
+/** Sadece mürekkep dolgulu düğme hafifçe yükselir; diğerleri çizgiyle durur. */
 const RAISED: Record<Variant, boolean> = {
   primary: true,
-  secondary: true,
+  secondary: false,
   ghost: false,
-  danger: true,
+  danger: false,
+  onInk: false,
 };
 
 const styles = StyleSheet.create({
   base: {
     minHeight: 48,
     paddingHorizontal: spacing.lg,
-    // Hap şeklinde butonlar tonu belirgin şekilde yumuşatıyor.
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
   large: {
-    minHeight: 56,
+    minHeight: 54,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  label: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 14.5,
+    lineHeight: 20,
+    letterSpacing: 0.2,
   },
   fullWidth: {
     alignSelf: 'stretch',
@@ -115,8 +120,7 @@ const styles = StyleSheet.create({
     ...elevation.sm,
   },
   pressed: {
-    opacity: 0.85,
-    transform: [{ translateY: 1 }],
+    opacity: 0.82,
     // Üç platformun üç ayrı gölge mekanizması da sıfırlanmalı.
     shadowOpacity: 0,
     elevation: 0,

@@ -15,7 +15,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { PREMIUM_FEATURES, PRODUCTS, subscriptionService } from '@/services';
 import type { StoreKind, SubscriptionProduct } from '@/services';
 import { useApp } from '@/store/AppContext';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 import { formatDate } from '@/utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Paywall'>;
@@ -114,7 +114,7 @@ export function PaywallScreen({ navigation }: Props) {
     >
       {isPremium ? (
         <Card elevated style={styles.activeCard}>
-          <Ionicons name="checkmark-circle" size={28} color={colors.green} />
+          <Ionicons name="checkmark-circle-outline" size={28} color={colors.gold} />
           <SectionTitle icon="sparkles-outline" tone="gold">Premium sende</SectionTitle>
           <Text style={[typography.body, styles.muted]}>
             {entitlement.renewsAt
@@ -135,9 +135,7 @@ export function PaywallScreen({ navigation }: Props) {
           <View style={styles.features}>
             {PREMIUM_FEATURES.map((feature) => (
               <View key={feature.key} style={styles.featureRow}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="sparkles-outline" size={16} color={colors.gold} />
-                </View>
+                <View style={styles.featureMark} />
                 <View style={styles.featureBody}>
                   <Text style={[typography.bodyStrong, styles.featureTitle]}>{feature.title}</Text>
                   <Text style={[typography.caption, styles.muted]}>{feature.description}</Text>
@@ -226,13 +224,13 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted },
   features: { gap: spacing.md },
   featureRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  featureIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    backgroundColor: colors.goldSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+  /** Madde işareti: küçük altın eşkenar dörtgen. */
+  featureMark: {
+    width: 7,
+    height: 7,
+    marginTop: 8,
+    backgroundColor: colors.goldVivid,
+    transform: [{ rotate: '45deg' }],
   },
   featureBody: { flex: 1, gap: 2 },
   featureTitle: { color: colors.text },

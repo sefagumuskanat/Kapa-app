@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text },
   muted: { color: colors.textMuted },
   warning: { color: colors.gold },
-  link: { color: colors.green, fontFamily: fonts.bodySemi },
+  link: { color: colors.gold, fontFamily: fonts.bodySemi },
 
   lotList: { gap: spacing.sm },
   lotRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },

@@ -11,12 +11,11 @@ import { primeNotifications } from '@/services';
 import { AppProvider } from '@/store/AppContext';
 import { colors, spacing } from '@/theme';
 import {
-  Baloo2_600SemiBold,
-  Baloo2_700Bold,
-  Baloo2_800ExtraBold,
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
+  Fraunces_500Medium,
+  Fraunces_600SemiBold,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
 } from '@/theme/typography';
 
 export default function App() {
@@ -36,12 +35,11 @@ export default function App() {
   }, []);
 
   const [fontsLoaded, fontError] = useFonts({
-    Baloo2_600SemiBold,
-    Baloo2_700Bold,
-    Baloo2_800ExtraBold,
-    Nunito_400Regular,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
+    Fraunces_500Medium,
+    Fraunces_600SemiBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
   });
 
   // Yazı tipi inemezse (yavaş bağlantı, bozuk asset) uygulama açılış ekranında

@@ -2,54 +2,44 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 
 interface SectionTitleProps {
   children: string;
   /** Başlığın yanındaki ikon. Verilmezse başlık yalnız durur. */
   icon?: keyof typeof Ionicons.glyphMap;
-  /** İkon kutusunun rengi — varsayılan mor. */
+  /**
+   * Eskiden ikon kutusunun rengini seçiyordu. Yeni dilde bütün başlıklar aynı
+   * altın ikonla duruyor; yalnızca `red` (uyarı bölümü) kendi rengini korur.
+   */
   tone?: 'purple' | 'green' | 'gold' | 'red' | 'cyan';
 }
-
-const TONE = {
-  purple: { fg: colors.purple, bg: colors.purpleSoft },
-  green: { fg: colors.green, bg: colors.greenSoft },
-  gold: { fg: colors.gold, bg: colors.goldSoft },
-  red: { fg: colors.red, bg: colors.redSoft },
-  cyan: { fg: colors.cyan, bg: colors.cyanSoft },
-} as const;
 
 /**
  * Kart ve bölüm başlığı.
  *
- * Başlıkların önünde emoji vardı ("🍰 Paran nerede duruyor?"). Emoji
- * platforma göre farklı çiziliyor, boyu yazıyla hizalanmıyor ve ekran
- * okuyucuda "pasta dilimi" diye okunuyordu. Yerine yazıyla aynı boyda,
- * aynı renk ailesinden, yumuşak bir kutu içinde duran ikon geldi.
+ * Her başlığın önünde ayrı renkte bir kutu vardı (mor, yeşil, sarı, mavi);
+ * ekran bir şablon gibi duruyordu. Artık ikon kutusuz, ince ve tek renk:
+ * başlığı serif yazı taşıyor, ikon sadece eşlik ediyor.
  */
-export function SectionTitle({ children, icon, tone = 'purple' }: SectionTitleProps) {
-  const palette = TONE[tone];
+export function SectionTitle({ children, icon, tone = 'gold' }: SectionTitleProps) {
+  const iconColor = tone === 'red' ? colors.red : colors.gold;
   return (
     <View style={styles.row}>
-      {icon ? (
-        <View style={[styles.iconBox, { backgroundColor: palette.bg }]}>
-          <Ionicons name={icon} size={16} color={palette.fg} />
-        </View>
-      ) : null}
+      {icon ? <Ionicons name={outlined(icon)} size={17} color={iconColor} /> : null}
       <Text style={[typography.subheading, styles.title]}>{children}</Text>
     </View>
   );
 }
 
+/** Dolu ikon ağır duruyor; varsa aynı ikonun çizgi hâlini kullan. */
+function outlined(name: keyof typeof Ionicons.glyphMap): keyof typeof Ionicons.glyphMap {
+  if (name.endsWith('-outline') || name.endsWith('-sharp')) return name;
+  const candidate = `${name}-outline`;
+  return candidate in Ionicons.glyphMap ? (candidate as keyof typeof Ionicons.glyphMap) : name;
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  iconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: { flex: 1, color: colors.text },
 });

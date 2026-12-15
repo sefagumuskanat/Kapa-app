@@ -3,7 +3,7 @@ import { BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/b
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { RootStackParamList, TabParamList } from './types';
@@ -52,7 +52,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
               onPress={() => rootNavigation.navigate('AddAsset')}
               style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
             >
-              <Ionicons name="add" size={26} color={colors.onAccent} />
+              <Ionicons name="add" size={26} color={colors.goldOnInk} />
             </Pressable>
           );
         }
@@ -74,9 +74,9 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
             <Ionicons
-              name={focused ? (ICONS[name].replace('-outline', '') as keyof typeof Ionicons.glyphMap) : ICONS[name]}
-              size={22}
-              color={focused ? colors.green : colors.textFaint}
+              name={ICONS[name]}
+              size={21}
+              color={focused ? colors.text : colors.textFaint}
             />
             <Text
               style={[typography.caption, styles.tabLabel, focused && styles.tabLabelActive]}
@@ -125,19 +125,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
-    // Yukarı doğru yumuşak gölge: bar sayfanın üstünde yüzüyor gibi durur.
-    // Gölge rengi siyah değil koyu erik; siyah açık lila zeminde gri bir bant
-    // bırakıyordu.
-    ...Platform.select({
-      ios: {
-        shadowColor: colors.text,
-        shadowOpacity: 0.1,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: -6 },
-      },
-      android: { elevation: 12, shadowColor: colors.text },
-      default: { boxShadow: '0px -6px 32px rgba(42, 27, 64, 0.1)' },
-    }),
   },
   tab: {
     flex: 1,
@@ -147,17 +134,19 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   addButton: {
-    width: 56,
-    height: 56,
+    width: 54,
+    height: 54,
     borderRadius: radius.pill,
-    backgroundColor: colors.green,
+    backgroundColor: colors.ink,
+    borderWidth: 1,
+    borderColor: colors.goldVivid,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -24,
+    marginTop: -22,
     marginHorizontal: spacing.xs,
   },
   pressed: { opacity: 0.7 },
-  tabLabel: { color: colors.textFaint, fontSize: 11 },
-  tabLabelActive: { color: colors.green, fontFamily: fonts.bodyBold },
+  tabLabel: { color: colors.textFaint, fontSize: 10.5, letterSpacing: 0.2 },
+  tabLabelActive: { color: colors.text, fontFamily: fonts.bodyBold },
   placeholder: { flex: 1, backgroundColor: colors.background },
 });

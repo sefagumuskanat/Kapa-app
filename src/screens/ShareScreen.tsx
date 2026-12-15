@@ -224,8 +224,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted },
   noteCard: { backgroundColor: colors.card },
   statusCard: { gap: spacing.sm },
-  okCard: { backgroundColor: colors.greenSoft, borderColor: colors.green },
-  warnCard: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+  okCard: { borderColor: colors.greenVivid },
+  warnCard: { borderColor: colors.goldVivid },
   statusRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   statusText: { flex: 1, color: colors.text },
   messageBox: {

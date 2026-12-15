@@ -17,6 +17,8 @@ import { colors, layout, spacing, TOUCH_TARGET, typography } from '@/theme';
 interface ScreenProps {
   title?: string;
   subtitle?: string;
+  /** Başlık marka adıysa: aralıklı büyük harf, antet gibi. */
+  wordmark?: boolean;
   children: React.ReactNode;
   scroll?: boolean;
   offline?: boolean;
@@ -30,6 +32,7 @@ interface ScreenProps {
 export function Screen({
   title,
   subtitle,
+  wordmark = false,
   children,
   scroll = true,
   offline = false,
@@ -54,7 +57,10 @@ export function Screen({
         ) : null}
         <View style={styles.headerText}>
           {title ? (
-            <Text style={[typography.title, styles.title]} numberOfLines={1}>
+            <Text
+              style={[typography.title, styles.title, wordmark && styles.wordmark]}
+              numberOfLines={1}
+            >
               {title}
             </Text>
           ) : null}
@@ -120,6 +126,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, gap: 2 },
   headerRight: { marginLeft: spacing.sm },
   title: { color: colors.text },
+  wordmark: { fontSize: 20, lineHeight: 28, letterSpacing: 4.5 },
   subtitle: { color: colors.textMuted },
   content: {
     paddingHorizontal: layout.screenPadding,

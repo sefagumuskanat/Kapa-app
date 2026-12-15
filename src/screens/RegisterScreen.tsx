@@ -9,6 +9,7 @@ import {
   Card,
   Input,
   SectionTitle,
+  BrandMark,
 } from '@/components';
 import { Screen } from '@/components/Screen';
 import { BRAND } from '@/content/vibes';
@@ -16,7 +17,7 @@ import { findProfession, PROFESSIONS } from '@/data/professions';
 import type { RootStackParamList } from '@/navigation/types';
 import { authService } from '@/services';
 import { useApp } from '@/store/AppContext';
-import { colors, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
+import { colors, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Register'>;
 
@@ -66,9 +67,9 @@ export function RegisterScreen({}: Props) {
   return (
     <Screen title="Hoş geldin" subtitle="Üç soru, bitti">
       <View style={styles.brand}>
-        <Text style={styles.coin}>🪙</Text>
-        <Text style={[typography.title, styles.wordmark]}>{BRAND.name}</Text>
-        <Text style={[typography.body, styles.tagline]}>{BRAND.tagline}</Text>
+        <BrandMark size={48} />
+        <Text style={styles.wordmark}>{BRAND.name}</Text>
+        <Text style={[typography.caption, styles.tagline]}>{BRAND.tagline}</Text>
       </View>
 
       <Input
@@ -230,7 +231,7 @@ export function ProfessionPicker({ visible, selected, onSelect, onClose }: Picke
                   >
                     <Text style={[typography.body, styles.optionLabel]}>{item.label}</Text>
                     {selected === item.id ? (
-                      <Ionicons name="checkmark-circle" size={20} color={colors.green} />
+                      <Ionicons name="checkmark" size={20} color={colors.gold} />
                     ) : null}
                   </Pressable>
                 ))}
@@ -245,9 +246,15 @@ export function ProfessionPicker({ visible, selected, onSelect, onClose }: Picke
 
 const styles = StyleSheet.create({
   brand: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
-  coin: { fontSize: 44, lineHeight: 54 },
-  wordmark: { color: colors.text },
-  tagline: { color: colors.green },
+  wordmark: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: 4,
+    color: colors.text,
+    marginTop: spacing.sm,
+  },
+  tagline: { color: colors.textMuted },
 
   block: { gap: spacing.xs },
   label: { color: colors.textMuted },
@@ -257,10 +264,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   pickerValue: { color: colors.text },
   pickerPlaceholder: { color: colors.textFaint },
@@ -296,8 +303,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSunken,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   optionLabel: { flex: 1, color: colors.text },
 });

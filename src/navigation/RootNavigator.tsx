@@ -27,7 +27,7 @@ const navigationTheme: Theme = {
     background: colors.background,
     card: colors.card,
     text: colors.text,
-    primary: colors.green,
+    primary: colors.text,
     border: colors.border,
     notification: colors.red,
   },
@@ -39,7 +39,7 @@ export function RootNavigator() {
   if (status === 'idle' || status === 'loading') {
     return (
       <View style={styles.splash}>
-        <ActivityIndicator color={colors.green} size="large" />
+        <ActivityIndicator color={colors.gold} size="large" />
       </View>
     );
   }

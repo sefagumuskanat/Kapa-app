@@ -43,26 +43,23 @@ export function ValueCard({
       style={[
         styles.card,
         compact && styles.compact,
-        // Ana metrik (normal satış) renkle değil yükseklikle öne çıkar:
-        // zaten beyaz olan dolguyu değiştirmek yerine kartı bir kat kaldırıyoruz.
-        emphasized && [styles.emphasized, { borderColor: accent }],
+        // Ana metrik (normal satış) çerçeveyle değil, üstündeki ince altın
+        // çizgiyle işaretlenir; renkli kalın kenarlık şablon gibi duruyordu.
+        emphasized && styles.emphasized,
         selected && { borderColor: accent },
       ]}
     >
+      {emphasized ? <View style={styles.topRule} /> : null}
       <View style={styles.labelRow}>
-        <Ionicons
-          name={SCENARIO_VIBE[scenario].icon}
-          size={compact ? 13 : 15}
-          color={accent}
-        />
+        {compact ? null : (
+          <Ionicons name={SCENARIO_VIBE[scenario].icon} size={14} color={colors.textFaint} />
+        )}
         <Text
           style={[typography.label, styles.label, compact && styles.labelCompact]}
           numberOfLines={1}
         >
           {(compact ? SCENARIO_SHORT[scenario] : SCENARIO_LABEL[scenario]).toLocaleUpperCase('tr-TR')}
         </Text>
-        {/* Dar üçlü satırda yıldız etiketi kırpıyor; vurgu zaten kenarlık ve renkle veriliyor. */}
-        {emphasized && !compact ? <Ionicons name="star" size={12} color={accent} /> : null}
       </View>
 
       <Text
@@ -124,7 +121,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -133,15 +130,23 @@ const styles = StyleSheet.create({
     ...elevation.sm,
   },
   emphasized: {
-    borderWidth: 1.5,
-    ...elevation.lg,
+    borderColor: colors.borderStrong,
+    ...elevation.md,
+  },
+  topRule: {
+    position: 'absolute',
+    top: 0,
+    left: spacing.md,
+    right: spacing.md,
+    height: 2,
+    backgroundColor: colors.goldVivid,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
   },
   compact: { padding: spacing.sm + 4, minHeight: 88, gap: spacing.xs },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  emoji: { fontSize: 15, lineHeight: 19 },
-  emojiCompact: { fontSize: 12, lineHeight: 15 },
   label: { color: colors.textMuted, flexShrink: 1 },
-  labelCompact: { fontSize: 10, letterSpacing: 0.2 },
+  labelCompact: { fontSize: 9.5, letterSpacing: 0.9 },
   hint: { color: colors.textFaint },
   row: { flexDirection: 'row', gap: spacing.sm },
   rowItem: { flex: 1 },

@@ -19,7 +19,7 @@ export function Input({ label, hint, error, suffix, style, ...rest }: InputProps
           {...rest}
           style={[typography.body, styles.input, style]}
           placeholderTextColor={colors.textFaint}
-          selectionColor={colors.green}
+          selectionColor={colors.gold}
           accessibilityLabel={label ?? rest.accessibilityLabel}
         />
         {suffix ? <Text style={[typography.caption, styles.suffix]}>{suffix}</Text> : null}
@@ -42,11 +42,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    // Beyaz kartın içinde alan oyuk durmalı, yoksa beyaz üstüne beyaz.
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: radius.lg,
+    // Dolgu yerine çizgi: alan kâğıt üstünde çerçeveli bir satır gibi durur.
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   fieldError: { borderColor: colors.red },
   input: { flex: 1, color: colors.text, paddingVertical: spacing.sm },

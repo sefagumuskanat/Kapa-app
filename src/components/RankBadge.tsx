@@ -3,6 +3,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
+import { emojiIcon } from './Crest';
 import { COHORT_VIBE } from '@/content/vibes';
 import { RankResult } from '@/types';
 
@@ -31,7 +32,7 @@ export function RankBadge({ rank, consentGranted, compact = false }: RankBadgePr
 
   return (
     <View style={[styles.badge, compact && styles.compact]}>
-      <Text style={styles.cohortEmoji}>{COHORT_VIBE[rank.cohort].emoji}</Text>
+      <Ionicons name={emojiIcon(COHORT_VIBE[rank.cohort].emoji)} size={14} color={colors.gold} />
       <Text style={[typography.caption, styles.cohort]} numberOfLines={1}>
         {COHORT_VIBE[rank.cohort].title}
       </Text>
@@ -52,15 +53,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.goldSoft,
+    backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.gold,
+    borderColor: colors.goldVivid,
   },
   compact: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
-  locked: { backgroundColor: colors.surfaceSunken, borderColor: colors.border },
+  locked: { backgroundColor: 'transparent', borderColor: colors.borderStrong },
   lockedText: { color: colors.textMuted },
-  cohortEmoji: { fontSize: 14, lineHeight: 18 },
-  cohort: { color: colors.gold },
-  divider: { width: 1, height: 12, backgroundColor: colors.gold, opacity: 0.4 },
+  cohort: { color: colors.text },
+  divider: { width: 1, height: 12, backgroundColor: colors.goldVivid, opacity: 0.6 },
   percentile: { color: colors.gold },
 });

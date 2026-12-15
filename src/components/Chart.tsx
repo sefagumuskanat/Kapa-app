@@ -26,7 +26,7 @@ interface DonutChartProps {
 export function DonutChart({
   slices,
   size = 180,
-  thickness = 22,
+  thickness = 14,
   centerLabel,
   centerValue,
   showLegend = true,
@@ -93,8 +93,8 @@ export function DonutChart({
             </Text>
           ) : null}
           {centerLabel ? (
-            <Text style={[typography.caption, styles.centerLabel]} numberOfLines={1}>
-              {centerLabel}
+            <Text style={[typography.label, styles.centerLabel]} numberOfLines={1}>
+              {centerLabel.toLocaleUpperCase('tr-TR')}
             </Text>
           ) : null}
         </View>
@@ -151,12 +151,12 @@ const styles = StyleSheet.create({
   centerLabel: { color: colors.textMuted, textAlign: 'center' },
   legend: { alignSelf: 'stretch', gap: spacing.sm },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendDot: { width: 9, height: 9, borderRadius: 2 },
   legendLabel: { flex: 1, color: colors.textMuted },
   legendValue: { color: colors.text, fontFamily: fonts.bodySemi },
   bar: {
     flexDirection: 'row',
-    height: 8,
+    height: 6,
     borderRadius: radius.pill,
     overflow: 'hidden',
     backgroundColor: colors.skeleton,

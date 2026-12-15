@@ -2,21 +2,22 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { emojiIcon } from './Crest';
 import { colors, elevation, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 
 interface BaseRowProps {
   icon?: keyof typeof Ionicons.glyphMap;
-  /** Emoji verilirse ikonun yerine geçer — sıcak ton için tercih edilen yol. */
+  /** İçerikten gelen emoji; ekranda karşılığı olan çizgi ikon çizilir. */
   emoji?: string;
   title: string;
   description?: string;
   tone?: 'default' | 'danger';
 }
 
-/** Satır başındaki görsel: emoji öncelikli, yoksa vektör ikon. */
+/** Satır başındaki görsel: her zaman çizgi ikon; emoji verildiyse ikona çevrilir. */
 function RowLead({ emoji, icon, tint }: { emoji?: string; icon?: keyof typeof Ionicons.glyphMap; tint: string }) {
-  if (emoji) return <Text style={styles.emoji}>{emoji}</Text>;
-  if (icon) return <Ionicons name={icon} size={20} color={tint} style={styles.icon} />;
+  const glyph = icon ?? (emoji ? emojiIcon(emoji) : undefined);
+  if (glyph) return <Ionicons name={glyph} size={19} color={tint} style={styles.icon} />;
   return null;
 }
 
@@ -54,7 +55,7 @@ export function ToggleRow({
          * beyaz üstüne beyaz kalıyordu. Açık durum da %10 yeşildi, yani açıkla
          * kapalı neredeyse aynı görünüyordu — artık dolu yeşil.
          */
-        trackColor={{ false: colors.borderStrong, true: colors.green }}
+        trackColor={{ false: colors.borderStrong, true: colors.ink }}
         thumbColor={colors.onAccent}
         ios_backgroundColor={colors.borderStrong}
       />
@@ -131,7 +132,6 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   icon: { width: 26, textAlign: 'center' },
-  emoji: { width: 26, fontSize: 20, lineHeight: 26, textAlign: 'center' },
   body: { flex: 1, gap: 2 },
   title: { color: colors.text },
   description: { color: colors.textMuted },
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   sectionBody: {
     backgroundColor: colors.card,
     ...elevation.sm,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     overflow: 'hidden',

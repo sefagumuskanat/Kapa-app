@@ -135,7 +135,7 @@ export function AssetListScreen({ navigation, route }: Props) {
           onPress={() => root.navigate('AddAsset')}
           style={styles.headerAction}
         >
-          <Ionicons name="add" size={22} color={colors.green} />
+          <Ionicons name="add" size={22} color={colors.text} />
         </Pressable>
       }
     >

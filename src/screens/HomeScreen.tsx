@@ -30,7 +30,7 @@ import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { RankResult } from '@/types';
 import { ReminderBanner } from '@/components/ReminderBanner';
 import { liralikAdamsin } from '@/content/share';
-import { BRAND, EMPTY, resolveKapaTier } from '@/content/vibes';
+import { BRAND, EMPTY, KAPA_TIERS, resolveKapaTier } from '@/content/vibes';
 import {
   CATEGORY_LABEL,
   formatCurrency,
@@ -121,7 +121,7 @@ export function HomeScreen({ navigation }: Props) {
 
   if (status === 'error') {
     return (
-      <Screen title={BRAND.name} subtitle={BRAND.tagline}>
+      <Screen wordmark title={BRAND.name} subtitle={BRAND.tagline}>
         <ErrorState
           description={error ?? 'Bir şeyler yüklenemedi. Bir daha deneyelim mi?'}
           onRetry={() => void reload()}
@@ -132,7 +132,7 @@ export function HomeScreen({ navigation }: Props) {
 
   if (status === 'loading' || (revaluating && !portfolio)) {
     return (
-      <Screen title={BRAND.name} subtitle={BRAND.tagline}>
+      <Screen wordmark title={BRAND.name} subtitle={BRAND.tagline}>
         <PortfolioSkeleton />
       </Screen>
     );
@@ -140,7 +140,7 @@ export function HomeScreen({ navigation }: Props) {
 
   if (status === 'empty' || assets.length === 0) {
     return (
-      <Screen title={BRAND.name} subtitle={BRAND.tagline} offline={offline}>
+      <Screen wordmark title={BRAND.name} subtitle={BRAND.tagline} offline={offline}>
         {/* Liste bozuk kayıt yüzünden boşsa bunu söylemeden "boş" demek olmaz. */}
         {migrationNotice?.unreadable ? (
           <Card style={styles.migrationCard}>
@@ -165,9 +165,11 @@ export function HomeScreen({ navigation }: Props) {
 
   const totals = portfolio?.totals ?? { fast: 0, normal: 0, patient: 0 };
   const tier = resolveKapaTier(totals.normal);
+  const tierIndex = KAPA_TIERS.indexOf(tier);
 
   return (
     <Screen
+      wordmark
       title={BRAND.name}
       subtitle={BRAND.tagline}
       offline={offline}
@@ -210,7 +212,10 @@ export function HomeScreen({ navigation }: Props) {
       {/* Karne: "kaç paralık adamsın" sorusunun doğrudan cevabı. */}
       <Card elevated style={styles.totalCard}>
         <View style={styles.verdictRow}>
-          <Text style={styles.verdictEmoji}>{tier.emoji}</Text>
+          {/* Emoji yerine sınıf arması: altı kademenin kaçıncısında olduğun. */}
+          <View style={styles.crest} accessibilityLabel={`Kademe ${tierIndex + 1} / ${KAPA_TIERS.length}`}>
+            <Text style={styles.crestNumeral}>{ROMAN[tierIndex] ?? ''}</Text>
+          </View>
           <View style={styles.verdictText}>
             <Text style={[typography.heading, styles.verdictTitle]}>{tier.title}</Text>
             <Text style={[typography.caption, styles.verdictLine]}>{tier.line}</Text>
@@ -231,7 +236,7 @@ export function HomeScreen({ navigation }: Props) {
 
         {/* Asıl replik: rakamın hemen altında. */}
         <Text
-          style={[typography.heading, styles.punchline]}
+          style={[typography.subheading, styles.punchline]}
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
@@ -244,12 +249,12 @@ export function HomeScreen({ navigation }: Props) {
             <Ionicons
               name={portfolio.unrealizedGain >= 0 ? 'arrow-up' : 'arrow-down'}
               size={12}
-              color={portfolio.unrealizedGain >= 0 ? colors.green : colors.red}
+              color={portfolio.unrealizedGain >= 0 ? colors.greenOnInk : colors.redOnInk}
             />
             <Text
               style={[
                 typography.caption,
-                { color: portfolio.unrealizedGain >= 0 ? colors.green : colors.red },
+                { color: portfolio.unrealizedGain >= 0 ? colors.greenOnInk : colors.redOnInk },
               ]}
             >
               {formatSignedCurrency(portfolio.unrealizedGain)}
@@ -261,8 +266,9 @@ export function HomeScreen({ navigation }: Props) {
           label="Paylaş"
           icon="share-social-outline"
           onPress={() => setShareAdVisible(true)}
-          variant="secondary"
+          variant="onInk"
           fullWidth
+          style={styles.shareButton}
         />
         <Text style={[typography.caption, styles.shareHint]}>
           Düşman çatlatacaksan buradan paylaş
@@ -412,26 +418,51 @@ export function HomeScreen({ navigation }: Props) {
   );
 }
 
+/** Kademe arması: altı kademe, altı Roma rakamı. */
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'] as const;
+
 const styles = StyleSheet.create({
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  totalCard: { gap: spacing.sm },
+  totalCard: {
+    gap: spacing.sm,
+    padding: spacing.lg - 4,
+    backgroundColor: colors.ink,
+    borderColor: colors.hairlineOnInk,
+    borderRadius: radius.xl,
+  },
   verdictRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  verdictEmoji: { fontSize: 40, lineHeight: 48 },
+  crest: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.goldVivid,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  crestNumeral: {
+    fontFamily: fonts.display,
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: 0.5,
+    color: colors.goldOnInk,
+  },
   verdictText: { flex: 1, gap: 2 },
-  verdictTitle: { color: colors.text },
-  verdictLine: { color: colors.textMuted },
+  verdictTitle: { color: colors.onInk },
+  verdictLine: { color: colors.onInkMuted },
   verdictDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginVertical: spacing.xs,
+    backgroundColor: colors.hairlineOnInk,
+    marginVertical: spacing.sm,
   },
-  totalLabel: { color: colors.textFaint },
-  totalValue: { color: colors.green },
-  punchline: { color: colors.text, marginBottom: spacing.xs },
-  migrationCard: { gap: spacing.sm, backgroundColor: colors.goldSoft, borderColor: colors.gold },
+  totalLabel: { color: colors.goldOnInk },
+  totalValue: { color: colors.onInk },
+  punchline: { color: colors.onInkMuted, marginBottom: spacing.xs },
+  shareButton: { marginTop: spacing.sm },
+  migrationCard: { gap: spacing.sm, borderColor: colors.goldVivid },
   migrationTitle: { color: colors.gold },
   migrationText: { color: colors.textMuted },
-  shareHint: { color: colors.textMuted, textAlign: 'center' },
+  shareHint: { color: colors.onInkMuted, textAlign: 'center' },
   gainPill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -440,7 +471,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSunken,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineOnInk,
   },
 
   chartCard: { gap: spacing.md },
@@ -453,7 +485,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.text },
   section: { gap: spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  link: { color: colors.green, fontFamily: fonts.bodySemi },
+  link: { color: colors.gold, fontFamily: fonts.bodySemi },
   list: { gap: spacing.sm },
 
   rankRow: {

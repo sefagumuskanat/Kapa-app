@@ -24,7 +24,7 @@ export function ReminderBanner({ count, onPress, onDismiss }: ReminderBannerProp
 
   return (
     <View style={styles.banner}>
-      <Ionicons name="notifications-outline" size={20} color={colors.gold} />
+      <Ionicons name="notifications-outline" size={19} color={colors.gold} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${count} kalemin fiyatını güncelle`}
@@ -42,7 +42,7 @@ export function ReminderBanner({ count, onPress, onDismiss }: ReminderBannerProp
         onPress={onDismiss}
         style={styles.close}
       >
-        <Ionicons name="close" size={18} color={colors.gold} />
+        <Ionicons name="close" size={17} color={colors.textFaint} />
       </Pressable>
     </View>
   );
@@ -54,14 +54,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.goldSoft,
+    paddingRight: spacing.xs,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.gold,
+    borderColor: colors.goldVivid,
   },
-  emoji: { fontSize: 22, lineHeight: 28 },
   body: { flex: 1, gap: 2 },
-  title: { color: colors.gold, fontFamily: fonts.bodyBold },
+  title: { color: colors.text, fontFamily: fonts.bodyBold },
   text: { color: colors.textMuted },
   close: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
 });
