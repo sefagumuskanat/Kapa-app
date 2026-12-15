@@ -9,7 +9,7 @@ export interface Segment<T extends string> {
 }
 
 interface SegmentedControlProps<T extends string> {
-  segments: Array<Segment<T>>;
+  segments: Segment<T>[];
   value: T;
   onChange: (value: T) => void;
   accentFor?: (value: T) => string;

@@ -199,7 +199,7 @@ Dürüst olalım: bu demoda şifreleme katmanı taklit. Gerçek sürümde telefo
         title="Fiyat hatırlatması"
         footer="Altın ve gümüşü biz takip ediyoruz. Ev, arsa, pırlanta, araba gibi kalemlerin fiyatını sen giriyorsun — o yüzden ara ara dürtüyoruz. Kapatılmıyor, sadece sıklığı değişiyor."
       >
-        {(Object.keys(FREQUENCY_LABEL) as Array<keyof typeof FREQUENCY_LABEL>).map((key) => (
+        {(Object.keys(FREQUENCY_LABEL) as (keyof typeof FREQUENCY_LABEL)[]).map((key) => (
           <ActionRow
             key={key}
             icon={reminders.frequency === key ? 'checkmark-circle-outline' : 'alarm-outline'}

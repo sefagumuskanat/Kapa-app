@@ -288,7 +288,7 @@ export const DISCLAIMER =
 
 export const DISCLAIMER_SHORT = 'Tahmini değerler. Yatırım tavsiyesi değildir.';
 
-export const NOT_A_BANK: Array<{ icon: IoniconName; text: string }> = [
+export const NOT_A_BANK: { icon: IoniconName; text: string }[] = [
   { icon: 'business-outline', text: 'Banka değiliz, paranı tutmuyoruz.' },
   { icon: 'trending-up-outline', text: 'Yatırım tavsiyesi vermiyoruz, veremeyiz de.' },
   { icon: 'cart-outline', text: 'Pazar yeri değiliz, burada alım satım yok.' },

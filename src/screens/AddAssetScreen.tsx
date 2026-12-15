@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   AdOverlay,
@@ -28,7 +28,6 @@ import type { RootStackParamList } from '@/navigation/types';
 import {
   adService,
   estimateRetention,
-  formatYears,
   FREE_ASSET_LIMIT,
   inflationService,
   valuationService,
@@ -36,7 +35,7 @@ import {
 import { useApp } from '@/store/AppContext';
 import { colors, elevation, fonts, radius, spacing, TOUCH_TARGET, typography } from '@/theme';
 import { AcquisitionSource, Asset, AssetCondition } from '@/types';
-import { CATEGORY_LABEL } from '@/utils/format';
+import { parseNumber, parseQuantity } from '@/utils/number';
 import { createId, nowIso } from '@/utils/id';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddAsset'>;
@@ -297,19 +296,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
       // Sıfıra bölmeye karşı: miktar her zaman pozitif olmalı. Formda zaten
       // sıfır kabul edilmiyor ama lot maliyeti buna bölündüğü için burada da
       // güvence altına alıyoruz — Infinity bir kullanıcıya gösterilemez.
-      /**
-       * Miktar alanının adı türe göre değişiyor: takıda `gram`, sikkede
-       * `adet`, döviz ve kriptoda `miktar`. Burada `miktar` okunmadığı için
-       * değer `undefined` kalıyor, parseNumber onun üstünde .replace()
-       * çağırınca hata fırlatıyordu. Hatanın etrafında catch olmadığından
-       * kullanıcı hiçbir şey görmüyordu: "Ekle gitsin"e basılıyor, ekran
-       * kıpırdamıyor, varlık eklenmiyordu. Bütün kripto ve dövizler bu
-       * yüzden hiç eklenemiyordu.
-       *
-       * Sıra korunuyor (adet → gram → miktar): hem gram hem adet tanımlayan
-       * türlerde (külçe, takı) eskiden olduğu gibi adet önceliklidir.
-       */
-      const parsedQuantity = parseNumber(values.adet ?? values.gram ?? values.miktar);
+      const parsedQuantity = parseQuantity(values);
       const quantity = parsedQuantity != null && parsedQuantity > 0 ? parsedQuantity : 1;
 
       const asset: Asset = {
@@ -390,7 +377,7 @@ export function AddAssetScreen({ navigation, route }: Props) {
           <Text style={[typography.heading, styles.limitTitle]}>Bedava sürüm doldu</Text>
           <Text style={[typography.body, styles.muted]}>
             Ücretsiz sürümde {FREE_ASSET_LIMIT} şey ekleyebiliyorsun. Bu kadar malın varsa
-            premium'a geçme vaktin gelmiş demektir.
+            premium&apos;a geçme vaktin gelmiş demektir.
           </Text>
           <Button
             label="Premium'a bakayım"
@@ -842,37 +829,6 @@ function StepBar({ current }: { current: Step }) {
   );
 }
 
-/**
- * Türkçe yazımı okur: nokta binlik, virgül ondalık ayıracıdır.
- *
- * Ama herkes öyle yazmıyor. Eskiden bütün noktalar silindiği için nokta ile
- * yazılan ondalıklar sessizce bozuluyordu: `0.5` → 5, `0.0015` → 15. Kripto
- * küsuratla yazıldığı için bu 10.000 katlık hatalar demekti ve kullanıcıya
- * hiçbir uyarı vermiyordu.
- *
- * Kural: virgül varsa Türkçe yazımdır. Yoksa noktadan önce yalnızca `0`
- * varsa ondalıktır (kimse binliği 0 diye yazmaz), ya da noktadan sonra 3
- * haneden farklı sayıda hane varsa ondalıktır (`12.5`). Geri kalanı
- * binliktir (`1.234`, `1.234.567`).
- */
-function parseNumber(input: string | null | undefined): number | null {
-  if (input == null) return null;
-  const cleaned = input.replace(/\s/g, '');
-  if (!cleaned) return null;
-
-  let normalized: string;
-  if (cleaned.includes(',')) {
-    normalized = cleaned.replace(/\./g, '').replace(',', '.');
-  } else {
-    const parts = cleaned.split('.');
-    const decimalDot =
-      parts.length === 2 && (parts[0] === '0' || parts[0] === '' || parts[1].length !== 3);
-    normalized = decimalDot ? cleaned : cleaned.replace(/\./g, '');
-  }
-
-  const value = Number(normalized);
-  return Number.isFinite(value) ? value : null;
-}
 
 const GROUP_TONE = {
   gold: { fg: colors.gold, bg: colors.goldSoft },

@@ -29,8 +29,7 @@ type SortKey = 'value-desc' | 'value-asc' | 'recent';
 
 export function AssetListScreen({}: Props) {
   const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { status, error, offline, revaluating, assets, valuations, reload, revaluate, loadDemoData } =
-    useApp();
+  const { status, error, offline, revaluating, assets, valuations, reload, revaluate } = useApp();
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<AssetCategory | 'all'>('all');

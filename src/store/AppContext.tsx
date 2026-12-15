@@ -277,6 +277,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hasProfile) return;
     void reminderService.schedule(state.reminders);
+    // state.reminders bilerek bağımlılık değil: nesne her render'da yeni
+    // referans olduğu için eklenirse her render'da yeniden planlanır.
+    // Yeniden planlamayı gerektiren tek alan frequency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasProfile, reminderFrequency]);
 
   const commitAssets = useCallback(

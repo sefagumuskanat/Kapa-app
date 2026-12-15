@@ -1,6 +1,6 @@
 {
   "name": "kapametre",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -10,7 +10,10 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build:offline": "node scripts/build-offline-web.mjs",
-    "lint": "tsc --noEmit"
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",
@@ -42,6 +45,9 @@
   "devDependencies": {
     "@types/react": "~19.2.18",
     "babel-plugin-module-resolver": "^5.0.2",
-    "typescript": "^5.3.3"
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
+    "typescript": "^5.3.3",
+    "vitest": "^3.2.4"
   }
 }

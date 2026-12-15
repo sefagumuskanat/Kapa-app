@@ -11,7 +11,7 @@ Expo SDK 57 + React Native 0.86 + React 19 + TypeScript.
 
 Bu depo **gerçek backend gerektirmeyen** bir uygulama üretir: sunucu yok, hesap yok,
 scraping yok. Fiyatlar herkese açık uçlardan doğrudan çekilir ve her değerin yanında
-kaynağı yazar. Satın alma, reklam ve OCR katmanları hâlâ mock'tur.
+kaynağı yazar. Satın alma ve reklam katmanları hâlâ mock'tur.
 
 ---
 
@@ -127,15 +127,16 @@ fiyatlama modundan en az bir örnek. Ayarlar → Demo bölümünden yeniden yük
 
 ```
 src/
-├─ content/       vibes.ts — uygulamanın ağzı: tüm metin, emoji ve karne tonu tek dosyada
+├─ content/       vibes.ts — uygulamanın ağzı: tüm metin, ikon ve karne tonu tek dosyada
 ├─ types/         Domain modelleri (Asset, ValuationSnapshot, RankConsent, …)
 ├─ data/          storage.ts (şifreli yerel depo soyutlaması), catalog.ts, demoData.ts
 ├─ services/      Modüler servis katmanı — hepsi arayüz + mock implementasyon
 ├─ store/         AppContext (reducer tabanlı tek durum kaynağı)
-├─ theme/         colors / spacing / typography
+├─ theme/         colors / spacing / typography / elevation
 ├─ components/    Yeniden kullanılabilir UI kiti
-├─ screens/       9 ekran
+├─ screens/       10 ekran
 └─ navigation/    Root stack + özel bottom tab bar
+tests/              Vitest — saf mantık (değerleme, eskime, enflasyon, katalog, biçim)
 ```
 
 ### Servisler
@@ -147,7 +148,7 @@ implementasyona geçmek için yalnızca export edilen örneği değiştirmek yet
 | --- | --- | --- |
 | `MetalPriceService` | Altın/gümüş gram fiyatı | Gerçek API iskeleti hazır, **şu an demo tablo** |
 | `ValuationService` | 3 senaryolu değerleme + portföy özeti | Üç fiyatlama modu (aşağıda) |
-| `AuthService` | Kayıt + e-posta doğrulama | Sunucu yok; kod ekranda gösterilir |
+| `AuthService` | Yerel kayıt + "insan mısın" sorusu | Sunucu yok, e-posta yok, şifre yok |
 | `ReminderService` | Bayat fiyat tespiti + bildirim | Kapatılamaz, sıklığı ayarlanır |
 | `RankService` | Opt-in, kohort bazlı sıralama | Takma kimlik, kullanıcı listesi yok |
 | `SubscriptionService` | Abonelik + restore purchases | Mock mağaza, demo fiyat |
@@ -283,42 +284,64 @@ Düzenlemede kutlama çıkmaz — yeni bir şey kazanılmadı.
 | # | Ekran | İçerik |
 | --- | --- | --- |
 | 1 | Onboarding | KAPA açılımı, 3 tanıtım adımı, sıralama rızası |
-| 2 | Kayıt | Ad, soyad, doğum tarihi, e-posta, aramalı meslek listesi |
-| 3 | E-posta doğrulama | 6 haneli kod (demo: ekranda gösterilir) |
-| 4 | Karnem (Home) | Karne, toplam, "… liralık adamsın", paylaş, hatırlatma şeridi |
-| 5 | Mal Varlığım | Filtre, arama, sıralama, kalem başına ve toplam kâr/zarar |
-| 6 | Ekleme | 3 adım: türü ara → türe özel sorular → fiyat · sonunda kutlama |
-| 7 | Varlık detayı | 3 değer, güven + kaynak, bilgiler, alım, değeri güncelle |
-| 8 | Paylaşım | Sosyal medya kartı + paylaş |
-| 9 | Sıralama | Maskeli sıralama, premium teaser, gönderilen veri şeffaflığı |
-| 10 | Paywall | Mock fiyatlar, restore purchases stub |
-| 11 | Ayarlar | Hesap, hatırlatma sıklığı, gizlilik, veri silme |
-| 9 | OCR | Belge tarama stub'ı, çıkarılan alanlar + alan bazlı güven |
+| 2 | Kayıt | Ad, doğum yılı, aramalı meslek listesi, "insan mısın" sorusu |
+| 3 | Karnem (Home) | Karne, toplam, "… liralık adamsın", paylaş, hatırlatma şeridi |
+| 4 | Mal Varlığım | Filtre, arama, sıralama, kalem başına ve toplam kâr/zarar |
+| 5 | Ekleme | 3 adım: türü ara → türe özel sorular → fiyat · sonunda kutlama |
+| 6 | Varlık detayı | 3 değer, güven + kaynak, bilgiler, alım, değeri güncelle |
+| 7 | Paylaşım | Sosyal medya kartı + paylaş |
+| 8 | Sıralama | Maskeli sıralama, premium teaser, gönderilen veri şeffaflığı |
+| 9 | Paywall | Mock fiyatlar, restore purchases stub |
+| 10 | Ayarlar | Hesap, hatırlatma sıklığı, gizlilik, veri silme |
+
+E-posta doğrulama ekranı **yoktur**: uygulama e-posta sormuyor, bu yüzden doğrulayacak
+bir şey de yok. Belge/OCR ekranı da yoktur — fotoğraf tabanlı envanter ürün kuralı gereği
+kapsam dışı.
 
 Her ekran **loading skeleton, empty state, error state ve offline** durumlarını taşır.
 Çevrimdışı davranış Ayarlar → Demo bölümünden simüle edilebilir.
 
 ## Tasarım sistemi
 
-Dark ama **sıcak** — soğuk lacivert "bankacı" paleti yerine üzüm moru zemin ve canlı vurgular.
+Açık ama **sıcak** — soğuk beyaz "bankacı" paleti yerine lila-beyaz zemin, beyaz kartlar
+ve okunabilirliği ölçülmüş vurgular. Vurgu renkleri gözle değil hesapla seçildi: hepsi
+WCAG AA (≥4.5:1) sınırını hem kartta hem zeminde geçiyor.
 
-| Rol | Renk |
-| --- | --- |
-| Zemin | `#160E27` |
-| Kart | `#241838` · yükseltilmiş `#33244D` |
-| Para yeşili | `#37E39B` |
-| Sikke sarısı | `#FFC63C` |
-| Mercan | `#FF6B81` |
-| Mor / turkuaz pop | `#B36BFF` · `#4EC5FF` |
-| Metin | `#FFF6EC` (sıcak beyaz) |
+| Rol | Renk | Kontrast (kart · zemin) |
+| --- | --- | --- |
+| Zemin | `#F4EFF9` | — |
+| Kart | `#FFFFFF` · gömülü yüzey `#F1ECF7` | — |
+| Para yeşili | `#077A54` | 5,36:1 · 4,73:1 |
+| Sikke sarısı | `#8F5C06` | 5,67:1 · 5,01:1 |
+| Kırmızı | `#D12747` | 5,13:1 · 4,54:1 |
+| Mor | `#6D28D9` | 7,10:1 · 6,28:1 |
+| Metin | `#2A1B40` (mor-siyah) | 13,9:1 · 12,4:1 |
+
+Üstüne yazı gelmeyen yerler (grafik dilimleri, ilerleme çubukları) için ayrı bir **canlı**
+kademe var — `greenVivid` / `goldVivid` / `redVivid` / `purpleVivid`. Kontrast derdi
+olmadığı için orada renk daha parlak kalabiliyor.
+
+Uygulamada **`src/theme/` dışında ham hex yoktur**; 34 dosya token tüketir, palet
+değişikliği tek dosyadan her yere yayılır.
 
 **Yazı tipi:** başlıklar Baloo 2 (tombul, yuvarlak, oyuncu), gövde Nunito. İkisi de Türkçe
 karakterleri tam destekler. Özel yazı tipinde `fontWeight` çalışmadığı için kalınlık her yerde
 aile değiştirilerek veriliyor.
 
 **Şekil dili:** 8px boşluk sistemi, 20–32 köşe yarıçapı, hap şeklinde butonlar, 44px minimum
-dokunma alanı. İkonlar büyük ölçüde emoji — vektör ikon yalnızca navigasyon ve ikincil
-göstergelerde kaldı. Ürün fotoğrafı yoktur; görsel yalnızca belge OCR ekranındadır.
+dokunma alanı.
+
+**Kabartma:** `src/theme/elevation.ts` üç kademe verir (`sm` · `md` · `lg`) ve her kademe
+üç platformu ayrı ayrı kurar — iOS `shadow*`, Android `elevation`, web `boxShadow`.
+Üçü de gerekli: React Native Web `elevation`'ı yok sayar, `dist-offline` çıktısı da
+gerçek bir teslimat. Kartlar `md`, öne çıkan kart `lg`, butonlar `sm` taşır; basılı
+butonda gölge sıfırlanıp düğme 1px aşağı iner.
+
+**İkonlar:** yapısal her ikon vektördür (Ionicons) — bölüm başlıkları, kategori rozetleri,
+ekleme ızgarası, sekme çubuğu. Kategori rengi ve ikonu `CATEGORY_TONE` / `CATEGORY_ICON`
+ile tek yerden gelir, böylece altın ekleme ızgarasında sarı, listede mor görünemez. Emoji
+yalnızca **anlatımın kendisi olduğu** yerde kaldı: karne kademesi, boş ekranlar, onboarding
+ve kalem bazlı tür rozetleri. Ürün fotoğrafı yoktur.
 
 Senaryo renk kodlaması sabittir: Hızlı = mercan, Normal = yeşil, Tok = sarı. Grafik dilimleri
 ayrı bir palet sırası kullanır, böylece yan yana iki benzer ton düşmez.
@@ -328,18 +351,25 @@ ayrı bir palet sırası kullanır, böylece yan yana iki benzer ton düşmez.
 ## Doğrulama
 
 ```bash
+npm run check                          # typecheck + lint + test, üçü arka arkaya
 npm run typecheck                      # tsc --noEmit — temiz
+npm run lint                           # eslint (hata yok; uyarılar React Compiler kuralları)
+npm test                               # vitest run — 79 test
 npx expo export --platform android     # Metro bundle — başarılı
 ```
 
+Testler saf mantığı hedefliyor, ekran değil: değerleme senaryo sıralaması, güven skoru,
+eskime eğrileri, TÜFE zincirlemesi, katalog bütünlüğü ve Türkçe sayı/biçim ayrıştırma.
+Katalog testleri yapısal: her türün miktar alanı gerçekten sayıya çevrilebiliyor mu,
+her kategorinin ikonu ve tonu var mı — yeni tür eklerken sessizce bozulan şeyler bunlar.
+
 Tüm akışlar (onboarding → karne → liste → detay → varlık ekleme/kaydetme → **kutlama ekranı**
-→ sıralama rızası → paywall satın alma → OCR tarama) web export üzerinde headless tarayıcıda
-uçtan uca çalıştırılarak doğrulanmıştır; konsol hatası üretmez.
+→ sıralama rızası → paywall satın alma) web export üzerinde headless tarayıcıda uçtan uca
+çalıştırılarak doğrulanmıştır; konsol hatası üretmez.
 
 ## Sınırlar
 
 - Fiyatlar canlıdır, ama uçlar düşerse demo referans tabloya inilir; hangi değerin
   canlı olduğu ekranda kaynak etiketiyle yazar.
 - Satın alma akışı gerçek bir mağaza işlemi başlatmaz.
-- OCR ekranı kamera açmaz; örnek alanlar üretir.
 - Şifreleme katmanı stub'dır (yukarıya bakınız).

@@ -371,7 +371,6 @@ class ValuationServiceImpl implements IValuationService {
     let costOfEstimated = 0;
     let weightedYears = 0;
     let weightedInflation = 0;
-    let weightedRetention = 0;
     let anyClamped = false;
     let maxStale = 0;
 
@@ -390,7 +389,6 @@ class ValuationServiceImpl implements IValuationService {
       costOfEstimated += cost;
       weightedYears += years * cost;
       weightedInflation += inflation.factor * cost;
-      weightedRetention += depreciation.retention * cost;
       if (inflation.clamped) anyClamped = true;
       maxStale = Math.max(maxStale, inflation.monthsStale);
     }
@@ -399,7 +397,6 @@ class ValuationServiceImpl implements IValuationService {
 
     const avgYears = weightedYears / costOfEstimated;
     const avgInflation = weightedInflation / costOfEstimated;
-    const avgRetention = weightedRetention / costOfEstimated;
 
     /**
      * Gösterilecek satırlar tek bir temsilî partiden alınıyor (ağırlıklı
@@ -520,6 +517,20 @@ class ValuationServiceImpl implements IValuationService {
       if (staleness > 180) score -= 0.25;
       else if (staleness > 90) score -= 0.15;
       else if (staleness > 45) score -= 0.08;
+    }
+
+    /**
+     * Taban: kullanıcının kendi söylediği rakam, bayatlamış olsa bile, bizim
+     * tahminimizden daha güvenilir. Tahmin bayatlamadığı için (yukarıda
+     * staleness = null) ceza yemeden kalıyordu; bu da 6 ay güncellenmemiş
+     * "elle girilen" bir değeri tahminin ALTINA düşürüyordu. Yani fiyatını
+     * bizzat yazana "seninki tahminden daha şüpheli" demiş oluyorduk.
+     * Ceza duruyor, "güncellemedin" uyarısı da duruyor; ama skor tahmin
+     * seviyesinin altına inmiyor.
+     */
+    if (priced.source.kind !== 'estimated' && priced.reliability >= ESTIMATE_RELIABILITY) {
+      const estimateFloor = ESTIMATE_RELIABILITY * 0.7 + clamp(completeness, 0, 1) * 0.3;
+      score = Math.max(score, estimateFloor);
     }
 
     return clamp(score, 0.05, 0.92);

@@ -20,7 +20,7 @@ export type RootStackParamList = {
 };
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
+  // React Navigation'ın tip genişletmesi namespace ister; alternatifi yok.
   namespace ReactNavigation {
     interface RootParamList extends RootStackParamList {}
   }

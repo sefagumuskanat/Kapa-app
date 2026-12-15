@@ -34,7 +34,7 @@ export const PRODUCTS: SubscriptionProduct[] = [
   },
 ];
 
-export const PREMIUM_FEATURES: Array<{ key: PremiumFeature; title: string; description: string }> = [
+export const PREMIUM_FEATURES: { key: PremiumFeature; title: string; description: string }[] = [
   {
     key: 'detailed-rank',
     title: 'Detaylı sıralama',

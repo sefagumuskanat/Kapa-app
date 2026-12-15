@@ -19,7 +19,7 @@ import {
   SectionTitle,
   SourceStamp,
   ValueCardRow,
-} from '@/components';
+ AdOverlay, Button } from '@/components';
 import { Screen } from '@/components/Screen';
 import type { DonutSlice } from '@/components';
 import type { RootStackParamList, TabParamList } from '@/navigation/types';
@@ -27,7 +27,6 @@ import { describeValuationSources, rankService } from '@/services';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { RankResult } from '@/types';
-import { AdOverlay, Button } from '@/components';
 import { ReminderBanner } from '@/components/ReminderBanner';
 import { liralikAdamsin } from '@/components/ShareCard';
 import { BRAND, EMPTY, resolveKapaTier } from '@/content/vibes';
@@ -58,7 +57,6 @@ export function HomeScreen({ navigation }: Props) {
     isPremium,
     reload,
     revaluate,
-    loadDemoData,
     staleAssets,
     dismissReminder,
     migrationNotice,

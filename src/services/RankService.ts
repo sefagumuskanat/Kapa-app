@@ -23,7 +23,7 @@ const DEFAULT_CONSENT: RankConsent = {
 };
 
 /** Kohort eşikleri (TRY, mock). */
-const COHORT_THRESHOLDS: Array<{ cohort: RankCohort; min: number; label: string }> = [
+const COHORT_THRESHOLDS: { cohort: RankCohort; min: number; label: string }[] = [
   { cohort: 'starter', min: 0, label: 'Başlangıç' },
   { cohort: 'builder', min: 250_000, label: 'Biriktiren' },
   { cohort: 'established', min: 1_500_000, label: 'Yerleşik' },

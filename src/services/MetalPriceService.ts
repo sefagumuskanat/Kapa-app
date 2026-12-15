@@ -1,6 +1,5 @@
 import { AssetTypeDef, MetalPricing } from '@/catalog/types';
 import { Currency, MetalKind, MetalQuote, ValuationSource } from '@/types';
-import { nowIso } from '@/utils/id';
 
 /**
  * MetalPriceService — altın ve gümüşün gram fiyatı.

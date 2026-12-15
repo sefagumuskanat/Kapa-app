@@ -16,7 +16,7 @@ import {
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useApp } from '@/store/AppContext';
-import { colors, fonts, radius, spacing, typography } from '@/theme';
+import { colors, fonts, spacing, typography } from '@/theme';
 import { getAssetType } from '@/catalog';
 import { DELETE_ASSET } from '@/content/vibes';
 import { AcquisitionSource } from '@/types';

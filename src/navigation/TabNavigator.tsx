@@ -11,7 +11,7 @@ import { AssetListScreen } from '@/screens/AssetListScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { RankingScreen } from '@/screens/RankingScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
-import { TOUCH_TARGET, colors, elevation, fonts, radius, spacing, typography } from '@/theme';
+import { TOUCH_TARGET, colors, fonts, radius, spacing, typography } from '@/theme';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
