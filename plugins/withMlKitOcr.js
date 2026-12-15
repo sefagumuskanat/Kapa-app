@@ -10,8 +10,9 @@ const MARKER = '// kapametre: yazı okuma modeli uygulamanın içinde';
  * "modül indiriliyor" hatasıyla boşa gider; internet ya da Play Hizmetleri
  * yoksa hiç gelmez (emülatörde birebir bunu gördük).
  *
- * Burada o bağımlılığı, modeli APK'nın içinde taşıyan eşiyle değiştiriyoruz.
- * Sınıf adları aynı olduğu için modülün koduna dokunmak gerekmiyor.
+ * Burada modeli APK'nın içinde taşıyan paketi de ekliyoruz. İkisi birlikte
+ * durur: modülün kullandığı sınıflar eski pakette kalır (onu çıkarırsan
+ * uygulama "sınıf bulunamadı" diye düşer — denedik), model ise içeriden gelir.
  * Karşılığı: uygulama birkaç MB büyür. Kazancı: görsel okuma kurulur kurulmaz,
  * internetsiz de çalışır ve "görsel telefondan çıkmıyor" sözü tam tutulur.
  */
@@ -21,9 +22,6 @@ module.exports = function withMlKitOcr(config) {
     mod.modResults.contents += `
 
 ${MARKER}
-configurations.all {
-    exclude group: 'com.google.android.gms', module: 'play-services-mlkit-text-recognition'
-}
 dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
 }
