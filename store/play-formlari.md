@@ -13,9 +13,23 @@ bir alan adına taşınırsa adres Play Console'da güncellenir.
 
 ## 2. Oturum açma bilgileri (uygulama erişimi)
 
-**"Tüm işlevler özel erişim olmadan kullanılabilir."**
-Kayıt ekranı telefonda kalır; kullanıcı adı / şifre yoktur. İncelemeci ad,
-doğum yılı ve meslek yazıp doğrudan girer; ayrıca bilgi vermeye gerek yok.
+Soru: "Uygulamanızda kısıtlanmış bölümler var mı?" — **Evet.**
+Form, abonelikle açılan bölümleri de kısıtlı sayıyor; KAPAMETRE'de premium
+abonelik var. (Giriş bilgisi yok: kullanıcı adı, şifre, hesap yok.)
+
+İncelemeciye yazılacak açıklama:
+
+```
+Uygulamada hesap ya da giriş yok: açılışta ad, doğum yılı ve meslek yazılır
+(yalnızca cihazda kalır) ve tüm ekranlar açılır. Kullanıcı adı / şifre
+gerekmez.
+
+Tek ücretli bölüm Premium aboneliktir (Google Play Faturalandırma). Premium
+yalnızca iki şey yapar: altın, döviz ve kripto fiyatlarını otomatik günceller
+ve reklamları kaldırır. Premium olmadan da bütün ekranlar ve özellikler
+kullanılabilir; fiyatlar elle güncellenir. Abonelik ekranı: Ayarlar ›
+"Bedava sürümdesin".
+```
 
 ## 3. Reklam
 
