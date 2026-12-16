@@ -192,6 +192,8 @@ interface AppContextValue extends State {
   purchasePremium: (productId: string) => Promise<void>;
   restorePurchases: () => Promise<SubscriptionEntitlement>;
   cancelPremium: () => Promise<void>;
+  /** Erişim kodunu dener; tutarsa premium açılır ve `true` döner. */
+  redeemAccessCode: (code: string) => Promise<boolean>;
   updatePreferences: (patch: Partial<PrivacyPreferences>) => Promise<void>;
   completeOnboarding: (ageGatePassed: boolean) => Promise<void>;
   deleteAllData: () => Promise<number>;
@@ -405,6 +407,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const entitlement = await subscriptionService.cancel();
         dispatch({ type: 'entitlement/set', entitlement });
         await revaluate(state.assets, entitlement.active && entitlement.tier === 'premium');
+      },
+
+      redeemAccessCode: async (code: string) => {
+        const entitlement = await subscriptionService.redeemAccessCode(code);
+        if (!entitlement) return false;
+        dispatch({ type: 'entitlement/set', entitlement });
+        await revaluate(state.assets, true);
+        return true;
       },
 
       updatePreferences: async (patch: Partial<PrivacyPreferences>) => {

@@ -7,6 +7,7 @@ import {
   restore,
   type StoreProduct,
 } from '@/billing/store';
+import { isValidAccessCode } from '@/config/access';
 import { ALL_SUBSCRIPTION_IDS, SUBSCRIPTION_IDS } from '@/config/billing';
 import { DEMO_BUILD } from '@/config/build';
 import { localStore, STORAGE_KEYS } from '@/data/storage';
@@ -105,6 +106,9 @@ export interface ISubscriptionService {
   listProducts(): SubscriptionProduct[];
   hasFeature(entitlement: SubscriptionEntitlement, feature: PremiumFeature): boolean;
 }
+
+/** Erişim koduyla açılan premium'un ürün kimliği (mağaza ürünü değil). */
+export const ACCESS_CODE_PRODUCT_ID = 'access-code';
 
 const simulateLatency = (ms = 700) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -349,8 +353,35 @@ class SubscriptionGateway implements ISubscriptionService {
     return this.withoutDemoGrant(await this.active.restorePurchases());
   }
 
-  cancel(): Promise<SubscriptionEntitlement> {
+  /**
+   * Erişim koduyla açılmış premium bir abonelik değil; Play'de yönetilecek bir
+   * şey yok. "Bırak" denince yereldeki hakkı siliyoruz.
+   */
+  async cancel(): Promise<SubscriptionEntitlement> {
+    const cached = await localStore.read<SubscriptionEntitlement>(
+      STORAGE_KEYS.subscription,
+      FREE_ENTITLEMENT,
+    );
+    if (cached.source === 'access-code') {
+      await localStore.write(STORAGE_KEYS.subscription, FREE_ENTITLEMENT);
+      return FREE_ENTITLEMENT;
+    }
     return this.active.cancel();
+  }
+
+  /**
+   * Erişim kodu: Play incelemecileri ve elden kod verdiğimiz kişiler için.
+   * Kod tutarsa premium bu telefonda açılır; ödeme alınmaz, mağazaya
+   * sorulmaz. Tutmazsa `null` döner, kayıtlı hakka dokunulmaz.
+   *
+   * Bu hak 'access-code' kaynağıyla yazılıyor: mağazanın "aboneliği yok"
+   * demesi de yayın sürümündeki demo kapısı da onu geri almaz.
+   */
+  async redeemAccessCode(code: string): Promise<SubscriptionEntitlement | null> {
+    if (!isValidAccessCode(code)) return null;
+    const entitlement = premiumEntitlement(ACCESS_CODE_PRODUCT_ID, 'access-code', null);
+    await localStore.write(STORAGE_KEYS.subscription, entitlement);
+    return entitlement;
   }
 
   listProducts(): SubscriptionProduct[] {

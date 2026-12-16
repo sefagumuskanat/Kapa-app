@@ -17,18 +17,33 @@ Soru: "Uygulamanızda kısıtlanmış bölümler var mı?" — **Evet.**
 Form, abonelikle açılan bölümleri de kısıtlı sayıyor; KAPAMETRE'de premium
 abonelik var. (Giriş bilgisi yok: kullanıcı adı, şifre, hesap yok.)
 
-İncelemeciye yazılacak açıklama:
+Play'in şartı: incelemeci premium dahil her şeye ücretsiz erişebilmeli; deneme
+süresi kullanamaz, satın alamaz. Bunun için uygulamada **erişim kodu** var:
+Ayarlar › "Bedava sürümdesin" › "Kodum var". Kod tutarsa premium o telefonda
+açılır, ödeme alınmaz.
+
+Kodun kendisi bu depoda YOK (depo herkese açık); yalnızca Play Console'daki
+bu beyanda ve geliştiricinin bilgisayarında durur. Uygulamada kodun tuzlanmış
+özeti var (`src/config/access.ts`).
+
+Formda:
+- Ad: `Premium access code (no login)`
+- Kullanıcı adı / şifre: boş (giriş yok). Kod "Diğer bilgiler" alanına yazılır.
+- "Bu bilgiler premium dahil tüm özelliklere tam erişim sağlar" kutusu işaretli.
+
+İncelemeciye yazılacak açıklama (İngilizce olmalı; `<KOD>` yerine gerçek kod):
 
 ```
-Uygulamada hesap ya da giriş yok: açılışta ad, doğum yılı ve meslek yazılır
-(yalnızca cihazda kalır) ve tüm ekranlar açılır. Kullanıcı adı / şifre
-gerekmez.
+No account, username or password exists in this app. On first launch tap
+"Boş ver, geç", then "Kayıt olalım", type any name and birth year, answer the
+simple sum, pick any profession and tap "Başlayalım". All screens are then open.
 
-Tek ücretli bölüm Premium aboneliktir (Google Play Faturalandırma). Premium
-yalnızca iki şey yapar: altın, döviz ve kripto fiyatlarını otomatik günceller
-ve reklamları kaldırır. Premium olmadan da bütün ekranlar ve özellikler
-kullanılabilir; fiyatlar elle güncellenir. Abonelik ekranı: Ayarlar ›
-"Bedava sürümdesin".
+The only paid content is the Premium subscription (automatic price updates and
+no ads). To unlock Premium for free: open the "Ayarlar" tab, tap "Bedava
+sürümdesin", scroll down, tap "Kodum var", enter the access code below and tap
+"Kodu kullan". Premium is then active on the device; no payment is made.
+
+Access code: <KOD>
 ```
 
 ## 3. Reklam

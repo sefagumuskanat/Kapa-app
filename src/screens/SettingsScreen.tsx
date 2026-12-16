@@ -133,7 +133,9 @@ export function SettingsScreen({}: Props) {
             isPremium
               ? entitlement.source === 'play-billing'
                 ? 'Aktif · Google Play aboneliği'
-                : 'Aktif · demo mağaza, ödeme alınmadı'
+                : entitlement.source === 'access-code'
+                  ? 'Aktif · erişim koduyla açıldı'
+                  : 'Aktif · demo mağaza, ödeme alınmadı'
               : 'Fiyatlar kendiliğinden güncellenir, reklam çıkmaz. Başka bir şey vadetmiyoruz.'
           }
           onPress={() => root.navigate('Paywall', { source: 'settings' })}

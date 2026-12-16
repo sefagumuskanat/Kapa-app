@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Disclaimer,
+  Input,
   PaywallCard,
   SectionTitle,
 } from '@/components';
@@ -21,10 +22,21 @@ import { formatDate } from '@/utils/format';
 type Props = NativeStackScreenProps<RootStackParamList, 'Paywall'>;
 
 export function PaywallScreen({ navigation }: Props) {
-  const { entitlement, isPremium, purchasePremium, restorePurchases, cancelPremium } = useApp();
+  const {
+    entitlement,
+    isPremium,
+    purchasePremium,
+    restorePurchases,
+    cancelPremium,
+    redeemAccessCode,
+  } = useApp();
   const [selected, setSelected] = useState(PRODUCTS[1]?.productId ?? PRODUCTS[0].productId);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
   const [products, setProducts] = useState<SubscriptionProduct[]>(PRODUCTS);
   const [storeKind, setStoreKind] = useState<StoreKind | null>(null);
 
@@ -100,6 +112,29 @@ export function PaywallScreen({ navigation }: Props) {
     }
   };
 
+  const handleRedeem = async () => {
+    if (!code.trim()) {
+      setCodeError('Önce kodu yaz.');
+      return;
+    }
+    setRedeeming(true);
+    setCodeError(null);
+    try {
+      const ok = await redeemAccessCode(code);
+      if (!ok) {
+        setCodeError('Bu kod tutmadı. Harfleri kontrol edip tekrar dene.');
+        return;
+      }
+      setCode('');
+      setCodeOpen(false);
+      Alert.alert('Premium sende!', 'Kod tuttu. Ödeme alınmadı, premium bu telefonda açık.');
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
+  const byCode = entitlement.source === 'access-code';
+
   return (
     <Screen
       title="KAPAMETRE Premium"
@@ -121,10 +156,18 @@ export function PaywallScreen({ navigation }: Props) {
               ? `${formatDate(entitlement.renewsAt)} tarihinde yenilenecek`
               : entitlement.source === 'play-billing'
                 ? 'Abonelik açık. Yenilenme tarihini Google Play gösteriyor.'
-                : 'Abonelik açık.'}
+                : byCode
+                  ? 'Erişim koduyla açıldı. Ödeme alınmadı, yenilenecek bir şey yok.'
+                  : 'Abonelik açık.'}
           </Text>
           <Button
-            label={entitlement.source === 'play-billing' ? 'Play’de yönet' : 'İptal et (demo)'}
+            label={
+              entitlement.source === 'play-billing'
+                ? 'Play’de yönet'
+                : byCode
+                  ? 'Kodu bırak'
+                  : 'İptal et (demo)'
+            }
             onPress={() => void cancelPremium()}
             variant="danger"
             fullWidth
@@ -194,6 +237,43 @@ export function PaywallScreen({ navigation }: Props) {
               {restoring ? 'Bakıyoruz…' : 'Eskiden almıştım, geri yükle'}
             </Text>
           </Pressable>
+
+          {codeOpen ? (
+            <Card style={styles.codeCard}>
+              <Input
+                label="Erişim kodu"
+                value={code}
+                onChangeText={(text) => {
+                  setCode(text);
+                  setCodeError(null);
+                }}
+                placeholder="KAPA-XXXX-XXXX-XXXX-XXXX"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                autoComplete="off"
+                returnKeyType="done"
+                onSubmitEditing={() => void handleRedeem()}
+                error={codeError}
+                hint="Sana elden bir kod verildiyse buraya yaz."
+              />
+              <Button
+                label="Kodu kullan"
+                icon="key-outline"
+                onPress={() => void handleRedeem()}
+                loading={redeeming}
+                variant="secondary"
+                fullWidth
+              />
+            </Card>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setCodeOpen(true)}
+              style={styles.restore}
+            >
+              <Text style={[typography.caption, styles.restoreText]}>Kodum var</Text>
+            </Pressable>
+          )}
         </>
       )}
 
@@ -238,4 +318,5 @@ const styles = StyleSheet.create({
   restore: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   restoreText: { color: colors.textMuted, textDecorationLine: 'underline' },
   noteCard: { backgroundColor: colors.card },
+  codeCard: { gap: spacing.sm },
 });
