@@ -2,7 +2,7 @@
   "expo": {
     "name": "KAPAMETRE",
     "slug": "kapametre",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "kapametre",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "com.kapametre.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon-mono.png",
