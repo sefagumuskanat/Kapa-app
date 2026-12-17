@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { ASSET_TYPES, hasMarketPrice } from '@/catalog';
 import { LIQUIDITY_PROFILES, valuationService } from '@/services/ValuationService';
 import type { Asset, AssetCategory, ValuationScenario } from '@/types';
 
@@ -89,11 +90,63 @@ describe('üç senaryo', () => {
       expect(profile.patientPremium, `${category} primi negatif`).toBeGreaterThanOrEqual(0);
     }
   });
+});
 
-  it('döviz ve kripto neredeyse nakit — makas en dar olanlar', () => {
-    const other = LIQUIDITY_PROFILES.other.fastDiscount;
-    expect(LIQUIDITY_PROFILES.currency.fastDiscount).toBeLessThan(other);
-    expect(LIQUIDITY_PROFILES.crypto.fastDiscount).toBeLessThan(other);
+describe('piyasa fiyatı belli kalemler tek fiyatlıdır', () => {
+  const auto = ASSET_TYPES.filter((type) => hasMarketPrice(type));
+
+  it('altın, gümüş, döviz ve kriptonun hepsi bu kurala girer, başkası girmez', () => {
+    expect([...new Set(auto.map((type) => type.category))].sort()).toEqual([
+      'crypto',
+      'currency',
+      'gold',
+      'silver',
+    ]);
+  });
+
+  it('ücretsiz sürümde elle girilen değer de tahmin de tek rakamdır', async () => {
+    for (const type of auto) {
+      const common = { typeId: type.id, category: type.category, manualPrices: null };
+      for (const declaredSaleValue of [16_000, null]) {
+        const s = await valuationService.valuateAsset(asset({ ...common, declaredSaleValue }), false);
+        expect(s.normalValue, type.id).toBeGreaterThan(0);
+        expect([s.fastValue, s.patientValue], type.id).toEqual([s.normalValue, s.normalValue]);
+      }
+    }
+  });
+
+  it('premium sürümde piyasadan gelen değer tek rakamdır', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('ağ yok')));
+    try {
+      for (const [typeId, category, attributes] of [
+        ['gold_ceyrek', 'gold', { adet: '2', tarih: 'yeni' }],
+        ['silver_gram', 'silver', { gram: '100', saflik: '999' }],
+        ['fx_usd', 'currency', { miktar: '100' }],
+        ['crypto_btc', 'crypto', { miktar: '1' }],
+      ] as [string, AssetCategory, Record<string, string>][]) {
+        const s = await valuationService.valuateAsset(
+          asset({ typeId, category, attributes, manualPrices: null }),
+          true,
+        );
+        expect(s.source.kind, typeId).toBe('stale-price');
+        expect(s.normalValue, typeId).toBeGreaterThan(0);
+        expect([s.fastValue, s.patientValue], typeId).toEqual([s.normalValue, s.normalValue]);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 30_000);
+
+  it('pazarlıkla satılan kalemde üç fiyat durur', async () => {
+    const ev = asset({
+      typeId: 'property_house',
+      category: 'property',
+      manualPrices: null,
+      declaredSaleValue: 5_000_000,
+    });
+    const s = await valuationService.valuateAsset(ev, false);
+    expect(s.fastValue).toBeLessThan(s.normalValue);
+    expect(s.patientValue).toBeGreaterThan(s.normalValue);
   });
 });
 

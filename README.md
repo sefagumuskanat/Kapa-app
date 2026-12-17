@@ -43,6 +43,9 @@ bilinmiyorsa uygulama uydurmaz, "kaça aldın?" der ve kâr/zarar hesaplamaz.
 | 🤝 **Normal Satış** | Normal şartlarda satarsan | **ANA METRİK** — karne ve sıralama bunu kullanır |
 | 🪑 **Tok Satıcı** | "Alıcıyı beklerim abi" dersen | sabır primi |
 
+Altın, gümüş, döviz ve kriptoda bu ayrım **yoktur**: piyasa fiyatı bellidir, tek rakam gösterilir.
+Fiyatın Premium'da otomatik çekilmesi ya da ücretsiz sürümde elle girilmesi bunu değiştirmez.
+
 Dördüncü bir değer gösterilmez. Her değer **zorunlu olarak** güven skoru (`confidenceScore`),
 kaynak etiketi ve zaman damgası ile birlikte sunulur — sahte kesinlik üretilmez.
 

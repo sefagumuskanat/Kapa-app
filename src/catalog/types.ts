@@ -51,6 +51,16 @@ export interface FieldDef {
  */
 export type PricingMode = 'metal' | 'quote' | 'manualSale' | 'manual3';
 
+/**
+ * Piyasada herkes için aynı, belli bir fiyatı var mı (altın, gümüş, döviz,
+ * kripto)? Böyle kalemde hızlı/normal/tok ayrımı yapılmaz: gram altın acil
+ * satılsa da beklense de o günkü fiyattan gider. Fiyatın premium'da otomatik
+ * çekilmesi ya da ücretsiz sürümde elle girilmesi bunu değiştirmez.
+ */
+export function hasMarketPrice(type: { pricing: PricingMode } | null | undefined): boolean {
+  return type != null && (type.pricing === 'metal' || type.pricing === 'quote');
+}
+
 /** Döviz/kripto fiyat referansı. */
 export interface QuotePricing {
   kind: 'fx' | 'crypto';

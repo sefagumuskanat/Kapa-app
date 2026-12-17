@@ -16,6 +16,9 @@ interface ValueCardProps {
   compact?: boolean;
   onPress?: () => void;
   selected?: boolean;
+  /** Tek fiyatlı kalemde senaryo adı yerine geçen başlık ve açıklama. */
+  label?: string;
+  hint?: string;
 }
 
 /**
@@ -30,6 +33,8 @@ export function ValueCard({
   compact = false,
   onPress,
   selected = false,
+  label = compact ? SCENARIO_SHORT[scenario] : SCENARIO_LABEL[scenario],
+  hint = SCENARIO_HINT[scenario],
 }: ValueCardProps) {
   const accent = scenarioColors[scenario];
   const Container = onPress ? Pressable : View;
@@ -37,7 +42,7 @@ export function ValueCard({
   return (
     <Container
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${SCENARIO_LABEL[scenario]}: ${formatCurrency(value, currency)}`}
+      accessibilityLabel={`${label}: ${formatCurrency(value, currency)}`}
       accessibilityState={onPress ? { selected } : undefined}
       onPress={onPress}
       style={[
@@ -58,7 +63,7 @@ export function ValueCard({
           style={[typography.label, styles.label, compact && styles.labelCompact]}
           numberOfLines={1}
         >
-          {(compact ? SCENARIO_SHORT[scenario] : SCENARIO_LABEL[scenario]).toLocaleUpperCase('tr-TR')}
+          {label.toLocaleUpperCase('tr-TR')}
         </Text>
       </View>
 
@@ -73,7 +78,7 @@ export function ValueCard({
 
       {!compact ? (
         <Text style={[typography.caption, styles.hint]} numberOfLines={2}>
-          {SCENARIO_HINT[scenario]}
+          {hint}
         </Text>
       ) : null}
     </Container>

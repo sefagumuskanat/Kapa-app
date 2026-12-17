@@ -9,7 +9,7 @@ import { inflationService } from './InflationService';
 import { computePureWeight } from './MetalPriceService';
 import { priceFeed, ziynetPrice } from './PriceFeedService';
 import type { PriceQuote } from './PriceFeedService';
-import { getAssetType } from '@/catalog';
+import { getAssetType, hasMarketPrice } from '@/catalog';
 import type { AssetTypeDef } from '@/catalog';
 import {
   Asset,
@@ -34,6 +34,9 @@ import { createId, nowIso } from '@/utils/id';
  *  3. `manualSale` — kullanıcı güncel satış değerini girer, 3 senaryo türetilir
  *  4. `manual3`    — kullanıcı üç senaryoyu da kendi girer, aynen kullanılır
  *
+ * İlk ikisinde piyasa fiyatı bellidir: üç senaryo da aynı rakamdır ve ekranda
+ * tek fiyat gösterilir. Premium ya da ücretsiz sürüm fark etmez.
+ *
  * Hiçbiri değer üretemezse TAHMİNE düşülür: alış fiyatı × enflasyon
  * düzeltmesi × reel eskime × kondisyon. Kullanıcı "kaça aldım"dan başka bir
  * şey bilmese bile bir rakam görür; bu rakam tahmin etiketiyle ve düşük
@@ -52,10 +55,10 @@ interface LiquidityProfile {
   patientPremium: number;
 }
 
-const LIQUIDITY: Record<AssetCategory, LiquidityProfile> = {
-  // Altın/gümüş neredeyse nakit: kuyumcu makası dar.
-  gold: { fastDiscount: 0.02, patientPremium: 0.02 },
-  silver: { fastDiscount: 0.05, patientPremium: 0.05 },
+/** Piyasa fiyatı belli olanlar (altın, gümüş, döviz, kripto) burada yok: onlarda tek fiyat var. */
+type HaggledCategory = Exclude<AssetCategory, 'gold' | 'silver' | 'currency' | 'crypto'>;
+
+const LIQUIDITY: Record<HaggledCategory, LiquidityProfile> = {
   jewelry: { fastDiscount: 0.28, patientPremium: 0.18 },
   watch: { fastDiscount: 0.22, patientPremium: 0.2 },
   electronics: { fastDiscount: 0.2, patientPremium: 0.12 },
@@ -66,11 +69,12 @@ const LIQUIDITY: Record<AssetCategory, LiquidityProfile> = {
   collectible: { fastDiscount: 0.3, patientPremium: 0.35 },
   // Gayrimenkul yavaş satılır: acele edenin kaybı büyük, bekleyenin kazancı gerçek.
   property: { fastDiscount: 0.18, patientPremium: 0.12 },
-  // Döviz ve kripto neredeyse nakit; makas çok dar.
-  currency: { fastDiscount: 0.01, patientPremium: 0.01 },
-  crypto: { fastDiscount: 0.02, patientPremium: 0.02 },
   other: { fastDiscount: 0.25, patientPremium: 0.15 },
 };
+
+function liquidityOf(category: AssetCategory): LiquidityProfile {
+  return LIQUIDITY[category as HaggledCategory] ?? LIQUIDITY.other;
+}
 
 export interface IValuationService {
   /**
@@ -106,7 +110,7 @@ class ValuationServiceImpl implements IValuationService {
   ): Promise<ValuationSnapshot> {
     const type = getAssetType(asset.typeId);
     const factors: string[] = [];
-    const autoPriced = type != null && (type.pricing === 'metal' || type.pricing === 'quote');
+    const autoPriced = hasMarketPrice(type);
 
     let priced: PriceResult;
     if (!type) {
@@ -135,6 +139,9 @@ class ValuationServiceImpl implements IValuationService {
       const estimated = this.priceFromEstimate(asset);
       if (estimated.source.kind !== 'unavailable') priced = estimated;
     }
+
+    // Fiyatı belli kalemde tek rakam var; elle girilen ya da tahmin edilen değer de buna dahil.
+    if (autoPriced) priced = { ...priced, fast: priced.normal, patient: priced.normal };
 
     factors.push(...priced.factors);
 
@@ -224,7 +231,6 @@ class ValuationServiceImpl implements IValuationService {
 
     const quote = await priceFeed.getMetalGram(type.metal.metal);
     const base = weight.pureGram * quote.unitPrice * type.metal.marketFactor;
-    const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
 
     const factors = [
       `${weight.explanation} = ${weight.pureGram.toFixed(2)} g saf`,
@@ -238,9 +244,9 @@ class ValuationServiceImpl implements IValuationService {
     if (!quote.isLive) factors.push(staleNote(quote));
 
     return {
-      fast: base * (1 - liquidity.fastDiscount),
+      fast: base,
       normal: base,
-      patient: base * (1 + liquidity.patientPremium),
+      patient: base,
       source: quote.source,
       // Maden fiyatı en güvenilir kalem; canlı olmadığı için tavan yapmıyoruz.
       reliability: quote.isLive ? 0.95 : 0.8,
@@ -267,12 +273,11 @@ class ValuationServiceImpl implements IValuationService {
     const count = parseNumber(String(asset.attributes.adet ?? '1'));
     const quantity = count != null && count > 0 ? count : 1;
     const base = quote.unitPrice * quantity;
-    const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
 
     return {
-      fast: base * (1 - liquidity.fastDiscount),
+      fast: base,
       normal: base,
-      patient: base * (1 + liquidity.patientPremium),
+      patient: base,
       source: quote.source,
       // Ürünün kendi piyasa fiyatı: hesaplanmış değil, okunmuş değer.
       reliability: quote.isLive ? 0.95 : 0.8,
@@ -304,16 +309,15 @@ class ValuationServiceImpl implements IValuationService {
     if (quote.unitPrice <= 0) return this.unavailable('Fiyat alınamadı', asset);
 
     const base = amount * quote.unitPrice;
-    const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
     const factors = [
       `${amount} ${type.quote.symbol} × ${Math.round(quote.unitPrice).toLocaleString('tr-TR')} ₺`,
     ];
     if (!quote.isLive) factors.push(staleNote(quote));
 
     return {
-      fast: base * (1 - liquidity.fastDiscount),
+      fast: base,
       normal: base,
-      patient: base * (1 + liquidity.patientPremium),
+      patient: base,
       source: quote.source,
       reliability: quote.isLive ? 0.95 : 0.8,
       factors,
@@ -351,7 +355,7 @@ class ValuationServiceImpl implements IValuationService {
         asset,
       );
     }
-    const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
+    const liquidity = liquidityOf(asset.category);
     return {
       fast: value * (1 - liquidity.fastDiscount),
       normal: value,
@@ -453,7 +457,7 @@ class ValuationServiceImpl implements IValuationService {
       factors.push('Bu kalemin gerçek piyasa fiyatı var — güncelle, tahmin devreden çıksın');
     }
 
-    const liquidity = LIQUIDITY[asset.category] ?? LIQUIDITY.other;
+    const liquidity = liquidityOf(asset.category);
     return {
       fast: total * (1 - liquidity.fastDiscount),
       normal: total,

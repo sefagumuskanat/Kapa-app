@@ -2,7 +2,7 @@
 
 Kapalı testi başlatmadan önce Play Console "Uygulamanızın kurulumunu
 tamamlayın" listesindeki her adım doldurulmalı. Aşağıdaki cevaplar uygulamanın
-bugünkü hâline göredir (sürüm 1.3.0). Uygulama değişirse bu sayfa da
+bugünkü hâline göredir (sürüm 1.3.1). Uygulama değişirse bu sayfa da
 güncellenmeli: buradaki her satır Google'a verilen bir beyandır.
 
 ## 1. Gizlilik politikası
@@ -130,7 +130,7 @@ boyunca kayıtlı kaldığı bir kapalı test şart. Dahili test bu şartı kar�
    olabilir; hizmet aksini söylemiyorsa **tüm ülkeler** seçilir.
 3. Test kullanıcıları: hizmetin verdiği e-posta listesi ya da Google Grubu
    adresi eklenir.
-4. Sürüm oluşturulur (`KAPAMETRE-1.3.0.aab`), sürüm notu yapıştırılır.
+4. Sürüm oluşturulur (`KAPAMETRE-1.3.1.aab`), sürüm notu yapıştırılır.
 5. Sürüm incelenmek üzere Google'a gönderilir.
 6. Google onayladıktan sonra katılım bağlantısı test hizmetine verilir.
    Onaydan önce bağlantı çalışmaz.
