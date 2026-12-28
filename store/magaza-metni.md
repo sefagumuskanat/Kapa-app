@@ -25,11 +25,11 @@ NEYİN VAR, YAZ
 Altın, döviz, kripto, araba, telefon, bilgisayar, saat, yüzük, bisiklet, koltuk takımı… Aklına ne geliyorsa. Fotoğraf çekmek zorunda değilsin, iki kelimeyle yaz geç.
 
 ÜÇ AYRI FİYAT
-Her şeyin üç değeri var:
+Pazarlıkla satılan her şeyin (araba, telefon, ev…) üç değeri var:
 • Hızlı satış: acil para lazımsa
 • Normal satış: olağan şartlarda satarsan
 • Tok satıcı: alıcıyı beklemeye niyetliysen
-Karnendeki ana rakam normal satış değeridir.
+Karnendeki ana rakam normal satış değeridir. Altın, döviz ve kriptoda piyasa fiyatı belli; orada tek fiyat görürsün.
 
 KÂR MI ETTİN, ZARAR MI?
 Ne zaman, kaça aldığını yaz; her alımın bugüne kadar ne kazandırdığını ayrı ayrı gör. Geçen ay aldığın altınla bugün aldığın altın karışmaz.
@@ -66,6 +66,13 @@ KAPAMETRE bir banka, yatırım danışmanı ya da alım satım platformu değild
 
 Ekran görüntülerini yeniden üretmek için: `scripts/store/shots.cjs` ve
 `scripts/store/compose.cjs` (dosyaların başında nasıl çalıştırılacağı yazar).
+
+## Sürüm notu (1.3.1)
+
+```
+• Altın, gümüş, döviz ve kriptoda artık tek fiyat var: piyasa fiyatı neyse o.
+• Araba, ev, telefon gibi pazarlıkla satılanlarda üç fiyat duruyor.
+```
 
 ## Sürüm notu (1.3.0)
 

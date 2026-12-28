@@ -2,7 +2,7 @@
 
 Kapalı testi başlatmadan önce Play Console "Uygulamanızın kurulumunu
 tamamlayın" listesindeki her adım doldurulmalı. Aşağıdaki cevaplar uygulamanın
-bugünkü hâline göredir (sürüm 1.3.0). Uygulama değişirse bu sayfa da
+bugünkü hâline göredir (sürüm 1.3.1). Uygulama değişirse bu sayfa da
 güncellenmeli: buradaki her satır Google'a verilen bir beyandır.
 
 ## 1. Gizlilik politikası
@@ -34,17 +34,12 @@ Formda:
 İncelemeciye yazılacak açıklama (İngilizce olmalı; `<KOD>` yerine gerçek kod):
 
 ```
-No account, username or password exists in this app. On first launch tap
-"Boş ver, geç", then "Kayıt olalım", type any name and birth year, answer the
-simple sum, pick any profession and tap "Başlayalım". All screens are then open.
-
-The only paid content is the Premium subscription (automatic price updates and
-no ads). To unlock Premium for free: open the "Ayarlar" tab, tap "Bedava
-sürümdesin", scroll down, tap "Kodum var", enter the access code below and tap
-"Kodu kullan". Premium is then active on the device; no payment is made.
-
+No login exists. First launch: tap "Boş ver, geç", then "Kayıt olalım"; enter any name and birth year, solve the sum, pick a profession, tap "Başlayalım". All screens are open.
+Only paid content: Premium (auto price updates, no ads). Unlock free: "Ayarlar" tab > "Bedava sürümdesin" > scroll down > "Kodum var" > enter code > "Kodu kullan". No payment is made.
 Access code: <KOD>
 ```
+
+Alan en fazla 500 karakter alıyor; metin buna göre kısa tutuldu.
 
 ## 3. Reklam
 
@@ -84,8 +79,9 @@ tarafından zaman zaman değişiyor:
 |---|---|---|---|
 | Yaklaşık konum (IP'den) | Evet | Evet | Reklam, analiz, sahtecilik önleme |
 | Cihaz ya da diğer kimlikler | Evet | Evet | Reklam, analiz, sahtecilik önleme |
-| Uygulama etkileşimleri (reklamla) | Evet | Evet | Reklam, analiz |
-| Tanılama (performans verisi) | Evet | Evet | Analiz |
+| Uygulama işlemleri (etkileşimler) | Evet | Evet | Reklam, analiz, sahtecilik önleme |
+| Kilitlenme günlükleri | Evet | Evet | Reklam, analiz, sahtecilik önleme |
+| Teşhisler (performans verisi) | Evet | Evet | Reklam, analiz, sahtecilik önleme |
 
 Hepsi için: isteğe bağlı değil (ücretsiz sürümde), kullanıcı hesabıyla
 ilişkilendirilmez.
@@ -134,7 +130,7 @@ boyunca kayıtlı kaldığı bir kapalı test şart. Dahili test bu şartı kar�
    olabilir; hizmet aksini söylemiyorsa **tüm ülkeler** seçilir.
 3. Test kullanıcıları: hizmetin verdiği e-posta listesi ya da Google Grubu
    adresi eklenir.
-4. Sürüm oluşturulur (`KAPAMETRE-1.3.0.aab`), sürüm notu yapıştırılır.
+4. Sürüm oluşturulur (`KAPAMETRE-1.3.1.aab`), sürüm notu yapıştırılır.
 5. Sürüm incelenmek üzere Google'a gönderilir.
 6. Google onayladıktan sonra katılım bağlantısı test hizmetine verilir.
    Onaydan önce bağlantı çalışmaz.

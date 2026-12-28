@@ -17,7 +17,7 @@ import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts, spacing, typography } from '@/theme';
-import { getAssetType } from '@/catalog';
+import { getAssetType, hasMarketPrice } from '@/catalog';
 import { DELETE_ASSET } from '@/content/vibes';
 import { quantityKey, summarizeGains } from '@/services';
 import { AcquisitionSource } from '@/types';
@@ -65,8 +65,7 @@ export function AssetDetailScreen({ navigation, route }: Props) {
    * farklı şey), premium kullanıcının dövizine de aynısını diyordu (hâlbuki
    * onunki canlı fiyattan hesaplanıyordu).
    */
-  const canAutoPrice =
-    assetType != null && (assetType.pricing === 'metal' || assetType.pricing === 'quote');
+  const canAutoPrice = hasMarketPrice(assetType);
   const autoPriceOn = canAutoPrice && isPremium;
   const needsManualUpdate = assetType != null && !autoPriceOn;
 
@@ -129,23 +128,34 @@ export function AssetDetailScreen({ navigation, route }: Props) {
         </Pressable>
       }
     >
-      {/* Üç değer kartı — dikey, detay ekranında tam okunur. */}
-      <View style={styles.valueStack}>
+      {/* Piyasa fiyatı belli kalemde tek kart; pazarlıkla satılanda üç senaryo. */}
+      {canAutoPrice ? (
         <ValueCard
           scenario="normal"
+          label="Güncel değeri"
+          hint="Piyasa fiyatı belli; acele de etsen beklesen de aynı"
           value={valuation?.normalValue ?? 0}
           currency={valuation?.currency}
           emphasized
         />
-        <View style={styles.valueRow}>
-          <ValueCard scenario="fast" value={valuation?.fastValue ?? 0} currency={valuation?.currency} />
+      ) : (
+        <View style={styles.valueStack}>
           <ValueCard
-            scenario="patient"
-            value={valuation?.patientValue ?? 0}
+            scenario="normal"
+            value={valuation?.normalValue ?? 0}
             currency={valuation?.currency}
+            emphasized
           />
+          <View style={styles.valueRow}>
+            <ValueCard scenario="fast" value={valuation?.fastValue ?? 0} currency={valuation?.currency} />
+            <ValueCard
+              scenario="patient"
+              value={valuation?.patientValue ?? 0}
+              currency={valuation?.currency}
+            />
+          </View>
         </View>
-      </View>
+      )}
 
       {/* Güven skoru + kaynak — sahte kesinlik yasağının görünür karşılığı. */}
       <Card style={styles.card}>

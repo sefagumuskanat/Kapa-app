@@ -302,8 +302,11 @@ export function HomeScreen({ navigation }: Props) {
         />
       ) : null}
 
-      {/* Üç senaryo kartı */}
-      <ValueCardRow fast={totals.fast} normal={totals.normal} patient={totals.patient} />
+      {/* Üç senaryo kartı. Elde yalnızca altın/döviz gibi fiyatı belli şeyler varsa üçü de
+          yukarıdaki toplamla aynı çıkar; aynı rakamı üç kez yazmıyoruz. */}
+      {totals.fast !== totals.normal || totals.patient !== totals.normal ? (
+        <ValueCardRow fast={totals.fast} normal={totals.normal} patient={totals.patient} />
+      ) : null}
 
       {/* Kategori dağılımı */}
       <Card style={styles.chartCard}>
