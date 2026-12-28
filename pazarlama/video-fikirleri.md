@@ -115,7 +115,7 @@ platformun "yapay zekâ ile üretildi" etiketi açılır.
 - **Kanca:** Üç çizgi karakter yan yana: Telaşlı, Sakin, Tok. Telaşlı bağırır: "Bugün satmam lazım!"
 - **Akış:** Her bölümde aynı eşya üçüne sorulur. Telaşlı hemen iner, Sakin ortayı söyler, Tok kılını kıpırdatmaz: "Alıcısı gelir."
 - **Kapanış:** "Sen hangisisin?" (yorum çağrısı)
-- **Bölümler:** telefon, araba, bisiklet, koltuk, saat.
+- **Bölümler:** telefon, araba, bisiklet, koltuk, saat. Altın, döviz ve kripto bu seride yok; onlarda tek fiyat var.
 
 **Y-10 · Kutusunu açtığın an** · 18 sn · Özellik: değer kaybı
 - **Kanca:** "Kutusunu açtığın an ucuzlamaya başladı."
@@ -345,7 +345,7 @@ Yeni video yazarken ya da aynı videonun ikinci sürümünü denerken kullanıl�
 **İddia**
 - "Sandığından daha paralıksın."
 - "Çekmecende para duruyor."
-- "Aynı eşyanın üç fiyatı var."
+- "Arabanın üç fiyatı var."
 - "Bu fişi atma."
 
 **Yarım cümle**
@@ -412,6 +412,7 @@ bunu ima bile etmez.
 | "Bu fiyata satarsın" | "Fikir veriyor; ilan fiyatı değil" |
 | "Türkiye'de kaçıncı sıradasın" | Sıralama iddiası hiç kullanılmaz |
 | "Zengin olursun" / "Para kazandırır" | "Neyin var, kaç para eder, onu gösterir" |
+| "Altının üç fiyatı var" | Üç fiyat yalnızca pazarlıkla satılanlarda (araba, telefon, ev…); altın, gümüş, döviz ve kriptoda tek fiyat |
 | "Fotoğrafını çek, tanısın" | "Yaz, geç" (fotoğrafla tanıma yok; yalnızca fiş ve ekran görüntüsü okunur) |
 | "Hiç reklam yok" | "Premium'da reklam yok" |
 | "Fiyatlar anlık ve kesin" | "Premium'da altın, döviz, kripto kendiliğinden güncellenir" |
