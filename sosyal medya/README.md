@@ -16,10 +16,10 @@ Videosu henüz üretilmemiş 33 reklamın senaryoları `bekleyenler/` içinde.
 | No | Klasör | Süre | Başlık |
 | --- | --- | --- | --- |
 | Y-02 | [Y-02-altin-yagdi](Y-02-altin-yagdi/) | 21 sn | KAPAMETRE'ye "gram altın" yazdım, altın yağdı |
-| Y-06 | [Y-06-60-saniyede-karne](Y-06-60-saniyede-karne/) | 28 sn | 60 saniyede kaç paralık olduğumu öğrendim | KAPAMETRE |
+| Y-06 | [Y-06-60-saniyede-karne](Y-06-60-saniyede-karne/) | 28 sn | 60 saniyede kaç paralık olduğumu öğrendim \| KAPAMETRE |
 | Y-08 | [Y-08-hesapta-3-bin-lira](Y-08-hesapta-3-bin-lira/) | 20 sn | Hesabımda 3 bin lira var ama 1 milyon liralık adamım |
 | Y-09 | [Y-09-k-a-p-a-ne-demek](Y-09-k-a-p-a-ne-demek/) | 17 sn | KAPAMETRE'deki K.A.P.A. ne demek? |
-| Y-10 | [Y-10-ayni-araba-uc-fiyat](Y-10-ayni-araba-uc-fiyat/) | 20 sn | Aynı araba, üç ayrı fiyat | KAPAMETRE |
+| Y-10 | [Y-10-ayni-araba-uc-fiyat](Y-10-ayni-araba-uc-fiyat/) | 20 sn | Aynı araba, üç ayrı fiyat \| KAPAMETRE |
 | Y-12 | [Y-12-kutusunu-actigin-an](Y-12-kutusunu-actigin-an/) | 24 sn | Kutusunu açtığın an ucuzlamaya başladı |
 | Y-13 | [Y-13-hangisi-en-pahali](Y-13-hangisi-en-pahali/) | 21 sn | Bu dört şeyden hangisi en pahalı? |
 | Y-14 | [Y-14-iki-bilezik](Y-14-iki-bilezik/) | 20 sn | İkisi de aynı bilezik: biri kârda, öbürü değil |
