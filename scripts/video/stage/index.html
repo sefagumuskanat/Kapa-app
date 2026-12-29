@@ -35,9 +35,11 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 #hook .lines .l{display:block;margin-bottom:14px}
 #hook .lines b{color:var(--gold);font-weight:600}
 #hook .sub{position:absolute;top:1130px;left:110px;width:860px;text-align:center;font:500 44px/1.25 Inter;color:var(--muted)}
-#strip{position:absolute;left:150px;top:1438px;width:780px;height:84px;border-radius:42px;background:var(--pill);color:var(--pillfg);display:flex;align-items:center;justify-content:center;gap:16px;font:600 35px Inter;box-shadow:0 10px 26px rgba(20,18,15,.22)}
-#strip img{width:50px;height:50px}
-#strip .n{font:600 35px Fraunces;letter-spacing:1.5px}
+#strip{position:absolute;left:150px;top:1432px;width:780px;height:96px;border-radius:48px;background:var(--pill);color:var(--pillfg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 33px Inter;box-shadow:0 10px 26px rgba(20,18,15,.22)}
+#strip .row{display:flex;align-items:center;gap:14px;line-height:1.1}
+#strip .stores{font:600 24px Inter;letter-spacing:.5px;color:var(--pillgold)}
+#strip img{width:42px;height:42px}
+#strip .n{font:600 33px Fraunces;letter-spacing:1.5px}
 #strip .d{color:var(--pillgold)}
 #touch{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:60px;background:rgba(184,147,90,.38);border:4px solid rgba(184,147,90,.9);opacity:0;pointer-events:none}
 #fx{pointer-events:none}
@@ -47,7 +49,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 #end .btn svg{width:46px;height:46px}
 #end .where{position:absolute;left:90px;top:1250px;width:900px;text-align:center;font:600 40px/1.3 Inter;color:#14120F}
 #end .where b{color:#7A5A1E}
-#end .line{position:absolute;left:90px;top:1380px;width:900px;text-align:center;font:500 36px/1.3 Inter;color:#6B6257}
+#end .line{position:absolute;left:90px;top:1420px;width:900px;text-align:center;font:500 36px/1.3 Inter;color:#6B6257}
 </style>
 </head>
 <body>
@@ -61,13 +63,13 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
   <div class="sub"></div>
 </div>
 <canvas id="fx" class="layer" width="1080" height="1920"></canvas>
-<div id="strip"><img id="stripmark" alt=""><span class="n">KAPAMETRE</span><span class="d">·</span><span class="t">Ücretsiz indir</span></div>
+<div id="strip"><div class="row"><img id="stripmark" alt=""><span class="n">KAPAMETRE</span><span class="d">·</span><span class="t">Ücretsiz indir</span></div><div class="stores">App Store ve Google Play’de</div></div>
 <div id="spot"></div>
 <div id="touch"></div>
 <div id="end" class="layer">
   <img class="logo" src="logo/logo-dikey-acik.svg" alt="">
   <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="#D1B27A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg><span>Ücretsiz indir</span></div>
-  <div class="where">Google Play'de <b>KAPAMETRE</b> diye arat</div>
+  <div class="where">App Store ve Google Play’de<br><b>KAPAMETRE</b> diye arat</div>
   <div class="line"></div>
 </div>
 <script>

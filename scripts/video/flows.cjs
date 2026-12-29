@@ -22,7 +22,10 @@ async function addItem(v, it, mode = 'full') {
 
   await step('open');
   await v.tap(v.label('Varlık ekle'), { ...tapOpt, after: 0 });
-  await v.off(async () => { await v.frame(12); if (v.hasAds) await v.dismissAd(); });
+  // Ücretsiz sürümde burada reklam ekranı çıkar. Normalde kayda girmez;
+  // `showAd` verilirse (Premium'u anlatan videoda) kadrajda kalır.
+  if (it.showAd) { await step('ad'); await v.dismissAd(); }
+  else await v.off(async () => { await v.frame(12); if (v.hasAds) await v.dismissAd(); });
   await v.frame(fast ? 4 : 8);
   await step('group');
   await tap(v.label(`${it.group} ekle`));
@@ -109,6 +112,7 @@ const ITEMS = {
   koltuk: { group: 'Mobilya', name: 'Koltuk takımı', picks: ['İyi durumda'], cost: '70000', when: '2024', how: 'Satın aldım' },
   buzdolabi: { group: 'Mobilya', name: 'Buzdolabı', picks: ['İyi durumda'], cost: '42000', when: '2024', how: 'Satın aldım' },
   camasir: { group: 'Mobilya', name: 'Çamaşır makinesi', picks: ['İyi durumda'], cost: '26000', when: '2023', how: 'Satın aldım' },
+  kulaklik: { group: 'Elektronik', name: 'Kulaklık', picks: ['İyi durumda'], cost: '9000', when: '2024', how: 'Satın aldım' },
   kamera: { group: 'Fotoğraf', name: 'Fotoğraf makinesi', picks: ['İyi durumda'], cost: '40000', when: '2023', how: 'Satın aldım' },
 };
 

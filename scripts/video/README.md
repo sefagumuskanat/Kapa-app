@@ -31,6 +31,7 @@ ile `numpy`.
 | `render.cjs` | Bir senaryoyu önce prova eder (rakamları öğrenmek için), sonra kayda alır |
 | `videos/Y-xx.cjs` | Her videonun senaryosu |
 | `klasorler.py` | `pazarlama/video-fikirleri.md` içindeki 46 reklam için klasör ve `senaryo.md` üretir |
+| `dizin.py` | `sosyal medya/README.md` dizinini klasörlerin güncel hâlinden yeniden yazar |
 
 ## Nasıl çalışıyor
 

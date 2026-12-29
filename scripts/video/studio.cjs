@@ -281,22 +281,18 @@ class Studio {
     }
   }
 
-  /** Reklam arası çıktıysa kare almadan kapatır (ücretsiz sürüm). */
+  /**
+   * Ücretsiz sürümdeki reklam ekranı çıktıysa kapatır. Ekran birkaç saniyelik
+   * geri sayımdan sonra kapatılabiliyor; "Şimdilik geç" o zaman beliriyor.
+   */
   async dismissAd() {
+    const ad = this.app.getByText('Kısa bir reklam');
     const skip = this.app.getByText('Şimdilik geç');
-    for (let i = 0; i < 12; i += 1) {
-      await this.skip(300);
-      if (await skip.count()) {
-        // Geri sayım bitene kadar zamanı ilerlet.
-        for (let k = 0; k < 40; k += 1) {
-          await this.skip(400);
-          try { const c = await this.center(skip.last()); await this.page.mouse.move(c.x, c.y); await this.page.mouse.down(); await this.skip(120, 40); await this.page.mouse.up(); } catch {}
-          await this.skip(300);
-          if (!(await skip.count())) return true;
-        }
-      }
-    }
-    return false;
+    for (let i = 0; i < 8 && !(await ad.count()); i += 1) await this.frame(6);
+    if (!(await ad.count())) return false;
+    for (let i = 0; i < 60 && !(await skip.count()); i += 1) await this.frame(6);
+    await this.tap(skip.last(), { before: 4, after: 12 });
+    return true;
   }
 
   async innerText() { return this.app.locator('body').innerText(); }
