@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build:offline": "node scripts/build-offline-web.mjs",
+    "video": "node scripts/video/render.cjs",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",

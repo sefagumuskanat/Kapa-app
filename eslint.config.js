@@ -28,7 +28,12 @@ module.exports = [
   },
   {
     // Derleme betikleri terminale yazar; orada console doğru araç.
-    files: ['scripts/**/*.mjs', 'scripts/**/*.js'],
+    files: ['scripts/**/*.mjs', 'scripts/**/*.js', 'scripts/**/*.cjs'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    // CommonJS betikleri Node'da çalışır; __dirname orada tanımlı.
+    files: ['scripts/**/*.cjs'],
+    languageOptions: { globals: { __dirname: 'readonly', __filename: 'readonly' } },
   },
 ];

@@ -36,6 +36,9 @@ describe('paylaşım cümlesi', () => {
 
   it('uygulama içindeki cümle sana hitap eder', () => {
     expect(liralikAdamsin(2_000_000)).toBe('2 milyon liralık adamsın');
+    // Bin ile milyonun sınırı: "1000 bin" diye bir şey yok.
+    expect(liralikAdamsin(999_546)).toBe('1 milyon liralık adamsın');
+    expect(liralikAdamsin(999_499)).toBe('999 bin liralık adamsın');
   });
 });
 

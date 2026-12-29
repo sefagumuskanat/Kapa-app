@@ -37,7 +37,8 @@ export function liralikAdamim(value: number): string {
 }
 
 function roundedLira(value: number): string {
-  if (value >= 1_000_000) {
+  // 999.500 ve üstü bine yuvarlanınca "1000 bin" çıkıyordu; orası artık milyon.
+  if (value >= 999_500) {
     const millions = value / 1_000_000;
     const text =
       millions >= 10 ? Math.round(millions).toString() : millions.toFixed(1).replace('.', ',');

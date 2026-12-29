@@ -74,6 +74,18 @@ Yedisinden biri eksikse video yayınlanmaz.
 Her videoda konuya göre uyarlanır; iki şey hep vardır: **KAPAMETRE** adı ve
 **"yazıyorsun, kaç para ettiğini gösteriyor"** fikri.
 
+Bu cümle uygulamanın gerçekten yaptığını anlatır, fazlasını değil. Uygulama
+eşyanın adından fiyat bulmaz; marka-model listesi tutmaz. Yaptığı şudur:
+
+- **Altın, gümüş, döviz, kripto:** miktarı yazarsın, güncel fiyattan değerini
+  hesaplar (fiyatın kendiliğinden gelmesi Premium'dadır).
+- **Eşya, araç, elektronik:** ne zaman, kaça aldığını yazarsın; enflasyon ve
+  eskimeden bugünkü değerini **tahmin eder**. Alış fiyatını bilmiyorsan üç
+  fiyatı kendin yazarsın, uygulama toplar.
+
+O yüzden hiçbir videoda "adını yaz, fiyatını söylesin" denmez; doğrusu
+"ne zaman, kaça aldığını yaz; bugün kaç para ettiğini görsün"dür.
+
 ### Çağrı
 
 > "Sen kaç paralık adamsın? KAPAMETRE'yi ücretsiz indir."
@@ -156,8 +168,8 @@ görünen sahnelerde platformun "yapay zekâ ile üretildi" etiketi açılır.
 
 **Y-03 · Konuşan eski telefon** · 23 sn · Satılan: eşyanın bugünkü değeri
 - **Kanca:** Çekmecedeki eski telefon konuşur: "Üç yıldır buradayım. KAPAMETRE'ye bir yaz da kaç para ettiğimi öğren."
-- **Uygulama:** Telefonun adı yazılır; hızlı, normal ve tok satıcı değeri çıkar.
-- **Satış cümlesi:** "KAPAMETRE'ye eşyanın adını yazıyorsun, bugün kaç para ettiğini üç fiyatla söylüyor."
+- **Uygulama:** Telefon, alındığı yıl ve fiyatıyla yazılır; hızlı, normal ve tok satıcı değeri çıkar.
+- **Satış cümlesi:** "KAPAMETRE'ye ne zaman, kaça aldığını yazıyorsun; bugün kaç para ettiğini üç fiyatla gösteriyor."
 - **Çağrı:** "Çekmecendekiler seni bekliyor. KAPAMETRE'yi indir."
 
 **Y-04 · Müze turu** · 26 sn · Satılan: her eşyaya değer, liste
@@ -183,6 +195,7 @@ görünen sahnelerde platformun "yapay zekâ ile üretildi" etiketi açılır.
 - **Uygulama:** Baştan sona yakın çekim ekran: tık, yaz, ekle, şıngırtı, sayaç artar. Beş eşya, aynı ritim.
 - **Satış cümlesi:** Ekran yazısı: "KAPAMETRE: yaz, kaç para ettiğini gör."
 - **Çağrı:** "Bu sesi kendi telefonunda duy. KAPAMETRE'yi indir."
+- **Not:** Uygulamada şu an ekleme sesi yok. Bu video, uygulamaya ses eklenmeden çekilmez; yoksa olmayan bir özelliği satmış oluruz.
 
 **Y-08 · Hesapta 3 bin lira** · 21 sn · Satılan: toplam karne
 - **Kanca:** "Hesabımda 3 bin lira var. KAPAMETRE'ye göre 900 bin liralık adamım."
@@ -220,7 +233,7 @@ görünen sahnelerde platformun "yapay zekâ ile üretildi" etiketi açılır.
 **Y-13 · Hangisi en pahalı?** · 21 sn · Satılan: değer karşılaştırma
 - **Kanca:** "Bu dört şeyden hangisi en pahalı? Cevap KAPAMETRE'de."
 - **Uygulama:** Dört eşya sırayla yazılır, rakamlar açılır; kazanan beklenmedik olandır.
-- **Satış cümlesi:** "KAPAMETRE'ye eşyanın adını yazıyorsun, kaç para ettiğini söylüyor."
+- **Satış cümlesi:** "KAPAMETRE'ye aldığın günü ve fiyatı yazıyorsun, bugün kaç para ettiğini gösteriyor."
 - **Çağrı:** "Evindeki en pahalı şeyi bul. KAPAMETRE'yi indir."
 
 ### C. Altın, kripto ve takibi satanlar
@@ -349,7 +362,7 @@ videoda olmak zorundadır. Her video işbirliği etiketiyle yayınlanır.
 **I-09 · Çantamda ne var, kaç para?** · 26 sn · Kim: yaşam tarzı, moda
 - **Kanca:** Çanta masaya boşaltılır: "Bu çantanın içi kaç para? KAPAMETRE'ye yazıyorum."
 - **Uygulama:** Eşyalar tek tek yazılır; toplam beklenenden yüksek çıkar.
-- **Satış cümlesi:** "Eşyanın adını yazıyorsun, KAPAMETRE kaç para ettiğini gösteriyor."
+- **Satış cümlesi:** "Ne zaman, kaça aldığını yazıyorsun; KAPAMETRE bugün kaç para ettiğini gösteriyor."
 - **Çağrı:** "Senin çantan kaç para? KAPAMETRE'yi indir, bak."
 
 **I-10 · Odamın fiyat etiketi** · 30 sn · Kim: oda/ev turu yapanlar

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>KAPAMETRE sahne</title>
+<style>
+@font-face{font-family:Fraunces;src:url(fonts/Fraunces_500Medium.ttf);font-weight:500}
+@font-face{font-family:Fraunces;src:url(fonts/Fraunces_600SemiBold.ttf);font-weight:600}
+@font-face{font-family:Inter;src:url(fonts/Inter_500Medium.ttf);font-weight:500}
+@font-face{font-family:Inter;src:url(fonts/Inter_600SemiBold.ttf);font-weight:600}
+@font-face{font-family:Inter;src:url(fonts/Inter_700Bold.ttf);font-weight:700}
+:root{--bg:#F5F1E8;--fg:#14120F;--muted:#6B6257;--gold:#9A7430;--pill:#14120F;--pillfg:#F5F1E8;--pillgold:#D1B27A;--frame:#14120F}
+body.ink{--bg:#14120F;--fg:#F5F1E8;--muted:#B9AF9F;--gold:#D1B27A;--pill:#F5F1E8;--pillfg:#14120F;--pillgold:#7A5A1E;--frame:#3A332A}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:Inter,sans-serif;color:var(--fg)}
+.layer{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#bg{background:radial-gradient(900px 700px at 50% 38%,rgba(184,147,90,.16),transparent 70%),var(--bg)}
+#phone{position:absolute;left:170px;top:240px;width:740px;height:1082px;border-radius:64px;background:var(--frame);box-shadow:0 40px 90px rgba(20,18,15,.28),0 8px 22px rgba(20,18,15,.18)}
+#screen{position:absolute;left:10px;top:10px;width:720px;height:1062px;border-radius:54px;overflow:hidden;background:#F5F1E8}
+#app{border:0;width:400px;height:590px;transform:scale(1.8);transform-origin:0 0;display:block}
+#custom{pointer-events:none}
+#cap{position:absolute;left:70px;width:940px;top:1326px;height:104px;display:flex;align-items:center;justify-content:center;text-align:center;font:600 40px/1.16 Inter;letter-spacing:-.2px}
+#cap b{color:var(--gold);font-weight:700}
+#hook{background:var(--bg);display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0}
+#cap,#strip,#touch{pointer-events:none}
+#cap small{display:block;margin-top:6px;font:500 27px Inter;color:var(--muted);letter-spacing:0}
+#hook .lines .l{white-space:nowrap}
+#spot{position:absolute;border:5px solid #C9A45C;border-radius:26px;box-shadow:0 0 0 6px rgba(201,164,92,.25),0 0 34px rgba(201,164,92,.55);opacity:0;pointer-events:none}
+.bub{position:absolute;max-width:640px;padding:22px 30px;border-radius:38px;font:600 36px/1.25 Inter;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.bub.in{left:120px;background:#FFFDF9;color:#14120F;border-bottom-left-radius:10px}
+.bub.out{right:120px;background:#B8935A;color:#14120F;border-bottom-right-radius:10px}
+.bub small{display:block;font:600 24px Inter;opacity:.6;margin-bottom:4px}
+#hook .brand{position:absolute;top:286px;display:flex;align-items:center;gap:18px;font:600 40px Fraunces;letter-spacing:2px}
+#hook .brand img{width:76px;height:76px}
+#hook .lines{position:absolute;top:470px;left:80px;width:920px;text-align:center;font:500 96px/1.07 Fraunces;letter-spacing:-1.5px}
+#hook .lines .l{display:block;margin-bottom:14px}
+#hook .lines b{color:var(--gold);font-weight:600}
+#hook .sub{position:absolute;top:1130px;left:110px;width:860px;text-align:center;font:500 44px/1.25 Inter;color:var(--muted)}
+#strip{position:absolute;left:150px;top:1438px;width:780px;height:84px;border-radius:42px;background:var(--pill);color:var(--pillfg);display:flex;align-items:center;justify-content:center;gap:16px;font:600 35px Inter;box-shadow:0 10px 26px rgba(20,18,15,.22)}
+#strip img{width:50px;height:50px}
+#strip .n{font:600 35px Fraunces;letter-spacing:1.5px}
+#strip .d{color:var(--pillgold)}
+#touch{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:60px;background:rgba(184,147,90,.38);border:4px solid rgba(184,147,90,.9);opacity:0;pointer-events:none}
+#fx{pointer-events:none}
+#end{background:#F5F1E8;color:#14120F;opacity:0;pointer-events:none}
+#end .logo{position:absolute;left:290px;top:330px;width:500px}
+#end .btn{position:absolute;left:210px;top:1090px;width:660px;height:118px;border-radius:59px;background:#14120F;color:#F5F1E8;display:flex;align-items:center;justify-content:center;gap:18px;font:700 50px Inter}
+#end .btn svg{width:46px;height:46px}
+#end .where{position:absolute;left:90px;top:1250px;width:900px;text-align:center;font:600 40px/1.3 Inter;color:#14120F}
+#end .where b{color:#7A5A1E}
+#end .line{position:absolute;left:90px;top:1380px;width:900px;text-align:center;font:500 36px/1.3 Inter;color:#6B6257}
+</style>
+</head>
+<body>
+<div id="bg" class="layer"></div>
+<div id="phone"><div id="screen"><iframe id="app" src="about:blank"></iframe></div></div>
+<div id="custom" class="layer"></div>
+<div id="cap"></div>
+<div id="hook" class="layer">
+  <div class="brand"><img id="hookmark" alt=""><span>KAPAMETRE</span></div>
+  <div class="lines"></div>
+  <div class="sub"></div>
+</div>
+<canvas id="fx" class="layer" width="1080" height="1920"></canvas>
+<div id="strip"><img id="stripmark" alt=""><span class="n">KAPAMETRE</span><span class="d">·</span><span class="t">Ücretsiz indir</span></div>
+<div id="spot"></div>
+<div id="touch"></div>
+<div id="end" class="layer">
+  <img class="logo" src="logo/logo-dikey-acik.svg" alt="">
+  <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="#D1B27A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg><span>Ücretsiz indir</span></div>
+  <div class="where">Google Play'de <b>KAPAMETRE</b> diye arat</div>
+  <div class="line"></div>
+</div>
+<script>
+/* Bütün hareketler requestAnimationFrame + performance.now ile yürür; kayıt
+   sırasında saat sahte olduğu için her kare tam 1/30 saniye ilerler. */
+const EASE = {
+  linear: (t) => t,
+  out: (t) => 1 - Math.pow(1 - t, 3),
+  in: (t) => t * t * t,
+  inout: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  back: (t) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+};
+const state = new WeakMap();
+const tweens = new Set();
+const tickers = new Set();
+function st(el) {
+  if (!state.has(el)) state.set(el, { opacity: ['touch', 'end', 'hook', 'spot'].includes(el.id) ? 0 : 1, x: 0, y: 0, scale: 1, rot: 0 });
+  return state.get(el);
+}
+function apply(el) {
+  const s = st(el);
+  el.style.opacity = s.opacity;
+  el.style.transform = `translate(${s.x}px,${s.y}px) scale(${s.scale}) rotate(${s.rot}deg)`;
+}
+function q(sel) { return typeof sel === 'string' ? document.querySelector(sel) : sel; }
+const S = {
+  set(sel, props) { const el = q(sel); if (!el) return; Object.assign(st(el), props); apply(el); },
+  anim(sel, to, dur = 300, ease = 'out', delay = 0) {
+    const el = q(sel); if (!el) return;
+    const s = st(el); const from = {}; for (const k in to) from[k] = s[k];
+    tweens.add({ el, from, to, t0: performance.now() + delay, dur, ease: EASE[ease] || EASE.out });
+  },
+  theme(name) { document.body.className = name === 'ink' ? 'ink' : ''; const dark = name === 'ink';
+    document.getElementById('hookmark').src = dark ? 'logo/simge-sade-koyu.svg' : 'logo/simge-sade-acik.svg';
+    document.getElementById('stripmark').src = dark ? 'logo/simge-sade-acik.svg' : 'logo/simge-sade-koyu.svg'; },
+  hook(lines, sub) {
+    const box = document.querySelector('#hook .lines'); box.innerHTML = ''; box.style.fontSize = '96px';
+    lines.forEach((html, i) => { const d = document.createElement('span'); d.className = 'l'; d.innerHTML = html; box.appendChild(d);
+      S.set(d, { opacity: 0, y: 46 }); S.anim(d, { opacity: 1, y: 0 }, 420, 'out', 120 + i * 260); });
+    let size = 96; while (size > 58 && [...box.children].some((d) => d.scrollWidth > 925)) { size -= 2; box.style.fontSize = size + 'px'; }
+    const subEl = document.querySelector('#hook .sub'); subEl.innerHTML = sub || ''; subEl.style.top = (box.offsetTop + box.offsetHeight + 40) + 'px';
+    S.set(subEl, { opacity: 0, y: 30 }); if (sub) S.anim(subEl, { opacity: 1, y: 0 }, 420, 'out', 160 + lines.length * 260);
+    S.set('#hook', { opacity: 1, y: 0 });
+  },
+  hookOut() { S.anim('#hook', { opacity: 0, y: -90 }, 420, 'in'); },
+  caption(html) {
+    const el = document.getElementById('cap');
+    if (el.innerHTML && st(el).opacity > 0) { S.anim(el, { opacity: 0, y: -14 }, 130, 'in'); setTimeout(() => { el.innerHTML = '<span>' + html + '</span>'; S.set(el, { opacity: 0, y: 18 }); S.anim(el, { opacity: 1, y: 0 }, 220); }, 140); }
+    else { el.innerHTML = '<span>' + html + '</span>'; S.set(el, { opacity: 0, y: 18 }); S.anim(el, { opacity: 1, y: 0 }, 220); }
+  },
+  touch(x, y) { const el = document.getElementById('touch'); el.style.left = x + 'px'; el.style.top = y + 'px';
+    S.set(el, { opacity: 0.95, scale: 0.35 }); S.anim(el, { scale: 1, opacity: 0.75 }, 150); S.anim(el, { scale: 1.35, opacity: 0 }, 300, 'out', 170); },
+  stripPulse(text) { const el = document.getElementById('strip'); if (text) el.querySelector('.t').textContent = text;
+    S.anim(el, { scale: 1.09 }, 220, 'back'); S.anim(el, { scale: 1 }, 320, 'inout', 420); },
+  end(line) { document.querySelector('#end .line').textContent = line || 'Kaç paralık adamsın?';
+    S.set('#end', { opacity: 0 }); S.anim('#end', { opacity: 1 }, 320); S.anim('#strip', { opacity: 0 }, 200);
+    S.set('#end .logo', { opacity: 0, scale: 0.9 }); S.anim('#end .logo', { opacity: 1, scale: 1 }, 520, 'out', 150);
+    S.set('#end .btn', { opacity: 0, y: 40 }); S.anim('#end .btn', { opacity: 1, y: 0 }, 420, 'back', 520);
+    S.set('#end .where', { opacity: 0 }); S.anim('#end .where', { opacity: 1 }, 380, 'out', 820);
+    S.set('#end .line', { opacity: 0 }); S.anim('#end .line', { opacity: 1 }, 380, 'out', 980);
+    S.anim('#end .btn', { scale: 1.06 }, 240, 'inout', 1500); S.anim('#end .btn', { scale: 1 }, 300, 'inout', 1760); },
+  layer(html) { document.getElementById('custom').innerHTML = html; },
+  counter(sel, from, to, dur, suffix = '', ease = 'out') { const el = q(sel); const t0 = performance.now(); const e = EASE[ease];
+    const fmt = (n) => Math.round(n).toLocaleString('tr-TR') + suffix;
+    const tk = () => { const t = Math.min(1, (performance.now() - t0) / dur); el.textContent = fmt(from + (to - from) * e(t)); return t < 1; }; tickers.add(tk); },
+  timer(sel) { const t0 = performance.now(); window.__timerOn = true; window.__timerVal = 0;
+    tickers.add(() => { if (!window.__timerOn) return false; window.__timerVal = (performance.now() - t0) / 1000;
+      const el = document.querySelector(sel); if (el) el.textContent = window.__timerVal.toFixed(1).replace('.', ',') + ' sn'; return true; }); },
+  timerStop() { window.__timerOn = false; return window.__timerVal; },
+  spot(x, y, w, h) { const el = document.getElementById('spot'); Object.assign(el.style, { left: x - 8 + 'px', top: y - 8 + 'px', width: w + 6 + 'px', height: h + 6 + 'px' });
+    S.set(el, { opacity: 0, scale: 1.12 }); S.anim(el, { opacity: 1, scale: 1 }, 240, 'back'); },
+  spotOff() { S.anim('#spot', { opacity: 0 }, 180); },
+  /** Altın yağmuru: tuval üstünde, sahte saatle yürür. */
+  coinRain(ms, count = 70, color = '#C9A45C') {
+    const c = document.getElementById('fx'); const g = c.getContext('2d'); const t0 = performance.now();
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const coins = Array.from({ length: count }, () => ({ x: 60 + rnd() * 960, r: 26 + rnd() * 30, d: rnd() * ms * 0.55, v: 1500 + rnd() * 1100, ph: rnd() * 6.28, sp: 4 + rnd() * 5, sway: 20 + rnd() * 50 }));
+    tickers.add(() => { const t = performance.now() - t0; g.clearRect(0, 0, 1080, 1920);
+      let alive = false;
+      for (const k of coins) { const tt = (t - k.d) / 1000; if (tt < 0) { alive = true; continue; }
+        const y = -80 + k.v * tt + 260 * tt * tt; if (y > 2000) continue; alive = true;
+        const x = k.x + Math.sin(k.ph + tt * 2.2) * k.sway; const w = Math.abs(Math.cos(k.ph + tt * k.sp));
+        g.save(); g.translate(x, y); g.scale(Math.max(0.12, w), 1);
+        const grd = g.createLinearGradient(-k.r, -k.r, k.r, k.r); grd.addColorStop(0, '#F1DDA6'); grd.addColorStop(0.5, color); grd.addColorStop(1, '#8A6A2C');
+        g.fillStyle = grd; g.beginPath(); g.arc(0, 0, k.r, 0, 6.2832); g.fill();
+        g.strokeStyle = 'rgba(122,90,30,.75)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, k.r * 0.72, 0, 6.2832); g.stroke();
+        g.restore(); }
+      if (!alive || t > ms + 2500) { g.clearRect(0, 0, 1080, 1920); return false; } return true; });
+  },
+};
+function loop() {
+  const now = performance.now();
+  for (const tw of [...tweens]) {
+    if (now < tw.t0) continue;
+    const t = tw.dur <= 0 ? 1 : Math.min(1, (now - tw.t0) / tw.dur); const e = tw.ease(t); const s = st(tw.el);
+    if (tw.first !== true) { for (const k in tw.to) tw.from[k] = s[k]; tw.first = true; }
+    for (const k in tw.to) s[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * e;
+    apply(tw.el); if (t >= 1) tweens.delete(tw);
+  }
+  for (const tk of [...tickers]) { if (tk() === false) tickers.delete(tk); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.S = S; S.theme('ivory');
+// Yazı tipleri ilk kullanımda yüklenir; ölçüm yapan kodlar için baştan yüklüyoruz.
+window.fontsReady = Promise.all(['500 96px Fraunces', '600 96px Fraunces', '500 40px Inter', '600 40px Inter', '700 40px Inter'].map((f) => document.fonts.load(f, 'KAPAMETRE ığüşöç')));
+</script>
+</body>
+</html>
