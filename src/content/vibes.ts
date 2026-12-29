@@ -92,7 +92,9 @@ export const KAPA_TIERS: KapaTier[] = [
     min: 0,
     emoji: '🕳️',
     title: 'Cepte delik var',
-    line: 'Şu an teknik olarak sıfır paralık adamsın. Ama umut fakirin ekmeği.',
+    // Bu kademe 0 ile 25 bin arasının tamamını kapsıyor; "sıfır paralık" demek
+    // 21 bin liralık birine hemen altındaki "21 bin liralık adamsın" ile çelişiyordu.
+    line: 'Elde avuçta pek bir şey yok. Ama umut fakirin ekmeği.',
   },
   {
     min: 25_000,
