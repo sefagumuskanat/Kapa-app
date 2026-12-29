@@ -1,6 +1,6 @@
 # Reklam videosu üretim hattı
 
-`sosyal-medya/` altındaki videolar buradan çıkar. Kamera, yapay zekâ görseli ya
+`sosyal medya/` altındaki videolar buradan çıkar. Kamera, yapay zekâ görseli ya
 da seslendirme kullanılmaz: uygulamanın kendi web derlemesi bir telefon
 çerçevesinin içinde açılır, senaryo uygulamayı gerçekten kullanır ve ekran kare
 kare kaydedilir. Videodaki her rakam uygulamanın o an hesapladığı rakamdır.
@@ -16,7 +16,7 @@ npx http-server /tmp/kapa-web -p 8123 -s -c-1 &
 KAPA_WEB_DIR=/tmp/kapa-web npm run video -- Y-02
 ```
 
-Çıktı: `sosyal-medya/<klasör>/<klasör>.mp4` (1080×1920, 30 kare/sn, H.264 + AAC)
+Çıktı: `sosyal medya/<klasör>/<klasör>.mp4` (1080×1920, 30 kare/sn, H.264 + AAC)
 ve aynı adla `-kapak.jpg`. Gerekenler: `ffmpeg`, Playwright + Chromium, Python 3
 ile `numpy`.
 

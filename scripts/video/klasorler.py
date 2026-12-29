@@ -1,11 +1,12 @@
-"""pazarlama/video-fikirleri.md içindeki her reklam için sosyal-medya/ altında
-bir klasör ve içinde senaryo.md üretir. Var olan videolara dokunmaz."""
+"""pazarlama/video-fikirleri.md içindeki her reklam için "sosyal medya/" altında
+bir klasör ve içinde senaryo.md üretir. Videosu olanlar üst klasörde, olmayanlar
+"bekleyenler/" içinde durur. Var olan videolara dokunmaz."""
 import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "pazarlama" / "video-fikirleri.md"
-OUT = ROOT / "sosyal-medya"
+OUT = ROOT / "sosyal medya"
 TR = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
 
 
@@ -18,7 +19,8 @@ def main():
     text = SRC.read_text(encoding="utf-8")
     blocks = re.findall(r"^\*\*([YI]-\d\d) · (.+?)\*\* · (.+?)\n((?:- \*\*.+\n(?:  .+\n)*)+)", text, flags=re.M)
     for vid, title, meta, body in blocks:
-        folder = OUT / f"{vid}-{slug(title)}"
+        name = f"{vid}-{slug(title)}"
+        folder = OUT / name if (OUT / name).exists() else OUT / "bekleyenler" / name
         folder.mkdir(parents=True, exist_ok=True)
         kind = "Yapay zekâ / ekran kaydı reklamı" if vid.startswith("Y") else "Influencer reklamı"
         (folder / "senaryo.md").write_text(

@@ -12,9 +12,16 @@ async function main() {
   const file = fs.readdirSync(path.join(__dirname, 'videos')).find((f) => f.startsWith(id));
   if (!file) throw new Error('senaryo yok: ' + id);
   const video = require(path.join(__dirname, 'videos', file));
-  const folder = fs.readdirSync(path.join(ROOT, 'sosyal-medya')).find((f) => f.startsWith(id + '-'));
-  if (!folder) throw new Error('klasör yok: ' + id);
-  const out = path.join(ROOT, 'sosyal-medya', folder, `${folder}.mp4`);
+  const base = path.join(ROOT, 'sosyal medya');
+  const has = (dir) => fs.readdirSync(dir).find((f) => f.startsWith(id + '-'));
+  let folder = has(base);
+  if (!folder) {
+    // Videosu ilk kez üretilen reklam bekleyenlerden üst klasöre taşınır.
+    folder = has(path.join(base, 'bekleyenler'));
+    if (!folder) throw new Error('klasör yok: ' + id);
+    fs.renameSync(path.join(base, 'bekleyenler', folder), path.join(base, folder));
+  }
+  const out = path.join(base, folder, `${folder}.mp4`);
   const open = (capture) => Studio.open({ id, out, theme: video.theme, state: video.state || 'free', capture });
   let vals = {};
   if (video.dry !== false) {
