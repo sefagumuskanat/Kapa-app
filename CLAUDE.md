@@ -1,7 +1,25 @@
 # KAPAMETRE: çalışma notları
 
-Bu dosya her oturumun başında okunur. Ürün kuralları `README.md` içinde;
-burada yalnızca çalışma biçimiyle ilgili kalıcı notlar var.
+Bu dosya her oturumun başında okunur. Ürün kuralları `README.md` içinde,
+projenin durumu ve geçmişi `PROJE-GUNLUGU.md` içinde; burada yalnızca çalışma
+biçimiyle ilgili kalıcı notlar var.
+
+## Günlük tutma
+
+Kullanıcının talimatı (2 Ocak 2027): uygulamayla ilgili yapılan her işlem
+`PROJE-GUNLUGU.md` dosyasına işlenir. Dosya projenin devir notudur; başka bir
+sohbetin ya da başka bir yapay zekânın projeyi oradan sürdürebilmesi için
+tutulur.
+
+- Her işlemden sonra "Günlük" bölümünün en altına tarihli kayıt eklenir: ne
+  yapıldı, neden, sonuç ne oldu. Kod dışı işler de (Play Console, AdMob,
+  derleme, yükleme, video) yazılır.
+- Durum değiştiyse aynı dosyadaki "Şu anki durum" ve "Açık işler" de
+  güncellenir.
+- Kayıt, işi yapan commit ile birlikte gider; iş depoya dokunmuyorsa kayıt
+  ayrı commit olarak gönderilir.
+- Depo herkese açık: günlüğe parola, anahtar, kişisel e-posta, erişim kodu ya
+  da kimlik bilgisi yazılmaz.
 
 ## İşi geri verme
 
@@ -45,9 +63,6 @@ Bulut oturumunda Mac'e bağlantı, oturumun sunucusu değişince kopar;
 Chrome uzantısının tıklama araçları yalnızca Mac'te çalışan yerel oturumda
 vardır.
 
-## Durum (2 Ocak 2027)
+## Durum
 
-- Uygulama Google Play'de yayında: 1.3.1 (5), 1 Ocak 2027. 1.3.2 (6) incelemede.
-- AdMob'da mağaza bağlantısı kuruldu; mağaza sayfasındaki geliştirici sitesinde
-  app-ads.txt hazır.
-- App Store'da yok; ücretli Apple geliştirici hesabı bekliyor.
+Güncel durum, açık işler ve bugüne kadar yapılanlar `PROJE-GUNLUGU.md` içinde.
