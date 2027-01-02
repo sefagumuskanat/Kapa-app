@@ -67,6 +67,13 @@ KAPAMETRE bir banka, yatırım danışmanı ya da alım satım platformu değild
 Ekran görüntülerini yeniden üretmek için: `scripts/store/shots.cjs` ve
 `scripts/store/compose.cjs` (dosyaların başında nasıl çalıştırılacağı yazar).
 
+## Sürüm notu (1.3.2)
+
+```
+• 1 milyon liraya çok yakın toplamlar artık "1000 bin" değil, "1 milyon" diye yazıyor.
+• İlk seviyenin yazısı düzeltildi.
+```
+
 ## Sürüm notu (1.3.1)
 
 ```
